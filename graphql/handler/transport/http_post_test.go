@@ -1,6 +1,7 @@
 package transport_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/handler/testserver"
 	"github.com/99designs/gqlgen/graphql/handler/transport"
 )
@@ -336,6 +338,60 @@ func TestPOST(t *testing.T) {
 		resp := doReq(h, http.MethodPost, "/graphql", `{"query":"{ name }"}`)
 		assert.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
 		assert.JSONEq(t, `{"data":{"name":"test"}}`, resp.Body.String())
+	})
+	t.Run("use custom write func", func(t *testing.T) {
+		srv := testserver.New()
+		srv.AddTransport(transport.POST{
+			WriteResponseFunc: func(_ context.Context, w http.ResponseWriter, resp *graphql.Response) {
+				w.WriteHeader(http.StatusInternalServerError)
+				w.Write(resp.Data)
+			},
+		})
+
+		resp := doRequest(
+			srv,
+			http.MethodPost,
+			"/graphql",
+			`{"query":"{ name }"}`,
+			"application/json",
+			"application/json",
+		)
+		assert.Equal(t, http.StatusInternalServerError, resp.Code)
+		assert.Equal(t, "application/json", resp.Header().Get("Content-Type"))
+		assert.JSONEq(t, `{"name":"test"}`, resp.Body.String())
+	})
+
+	t.Run("custom write func is not called before execution", func(t *testing.T) {
+		srv := testserver.New()
+		called := false
+		srv.AddTransport(transport.POST{
+			MaxBodySize: 64,
+			WriteResponseFunc: func(context.Context, http.ResponseWriter, *graphql.Response) {
+				called = true
+			},
+		})
+
+		for name, tc := range map[string]struct {
+			body       string
+			wantStatus int
+		}{
+			"body too large": {strings.Repeat(" ", 65), http.StatusRequestEntityTooLarge},
+			"invalid JSON":   {"notjson", http.StatusBadRequest},
+			"parse error":    {`{"query":"!"}`, http.StatusUnprocessableEntity},
+		} {
+			t.Run(name, func(t *testing.T) {
+				resp := doRequest(
+					srv,
+					http.MethodPost,
+					"/graphql",
+					tc.body,
+					"application/json",
+					"application/json",
+				)
+				assert.Equal(t, tc.wantStatus, resp.Code, resp.Body.String())
+				assert.False(t, called)
+			})
+		}
 	})
 }
 

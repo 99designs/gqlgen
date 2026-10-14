@@ -2804,6 +2804,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 
 type executionContext struct {
 	*graphql.ExecutionContextState[ResolverRoot, DirectiveRoot, ComplexityRoot]
+	fieldContextDescs []fieldContextDesc
 }
 
 func newExecutionContext(
@@ -2818,6 +2819,7 @@ func newExecutionContext(
 			parsedSchema,
 			deferredResults,
 		),
+		fieldContextDescs: fieldContextDescs,
 	}
 }
 
@@ -3418,22 +3420,431 @@ type iIt {
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
-// childFields_* functions provide shared child field context lookups.
-// Each function is generated once per unique object type, deduplicating the
-// switch statements that were previously inlined in every fieldContext_* function.
+// fieldContextDesc is the request-independent part of a field's graphql.FieldContext.
+type fieldContextDesc struct {
+	object     string
+	child      func(ec *executionContext, ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error)
+	args       func(ec *executionContext, ctx context.Context, rawArgs map[string]any) (map[string]any, error)
+	isMethod   bool
+	isResolver bool
+}
+
+// fieldContextDescs holds one row per schema field, indexed by integer literals at call
+// sites.
+var fieldContextDescs = []fieldContextDesc{
+	0: {object: "A", child: (*executionContext).childFields_ID}, // A.id
+
+	1: {object: "AIt", child: (*executionContext).childFields_ID}, // AIt.id
+
+	2: {object: "AbIt", child: (*executionContext).childFields_ID}, // AbIt.id
+
+	3: {object: "Autobind", child: (*executionContext).childFields_Int}, // Autobind.int
+	4: {object: "Autobind", child: (*executionContext).childFields_Int}, // Autobind.int32
+	5: {object: "Autobind", child: (*executionContext).childFields_Int}, // Autobind.int64
+	6: {object: "Autobind", child: (*executionContext).childFields_ID},  // Autobind.idStr
+	7: {object: "Autobind", child: (*executionContext).childFields_ID},  // Autobind.idInt
+
+	8: {object: "B", child: (*executionContext).childFields_ID}, // B.id
+
+	9:  {object: "BackedByInterface", child: (*executionContext).childFields_String, isMethod: true, isResolver: true}, // BackedByInterface.id
+	10: {object: "BackedByInterface", child: (*executionContext).childFields_String, isMethod: true},                   // BackedByInterface.thisShouldBind
+	11: {object: "BackedByInterface", child: (*executionContext).childFields_String, isMethod: true},                   // BackedByInterface.thisShouldBindWithError
+
+	12: {object: "Cat", child: (*executionContext).childFields_String}, // Cat.species
+	13: {object: "Cat", child: (*executionContext).childFields_Size},   // Cat.size
+	14: {object: "Cat", child: (*executionContext).childFields_String}, // Cat.catBreed
+
+	15: {object: "CheckIssue896", child: (*executionContext).childFields_Int}, // CheckIssue896.id
+
+	16: {object: "Circle", child: (*executionContext).childFields_Float},                 // Circle.radius
+	17: {object: "Circle", child: (*executionContext).childFields_Float, isMethod: true}, // Circle.area
+	18: {object: "Circle", child: (*executionContext).childFields_Coordinates},           // Circle.coordinates
+
+	19: {object: "ConcreteNodeA", child: (*executionContext).childFields_ID},                   // ConcreteNodeA.id
+	20: {object: "ConcreteNodeA", child: (*executionContext).childFields_Node, isMethod: true}, // ConcreteNodeA.child
+	21: {object: "ConcreteNodeA", child: (*executionContext).childFields_String},               // ConcreteNodeA.name
+
+	22: {object: "ConcreteNodeInterface", child: (*executionContext).childFields_ID, isMethod: true},   // ConcreteNodeInterface.id
+	23: {object: "ConcreteNodeInterface", child: (*executionContext).childFields_Node, isMethod: true}, // ConcreteNodeInterface.child
+
+	24: {object: "Content_Post", child: (*executionContext).childFields_String}, // Content_Post.foo
+
+	25: {object: "Content_User", child: (*executionContext).childFields_String}, // Content_User.foo
+
+	26: {object: "Coordinates", child: (*executionContext).childFields_Float}, // Coordinates.x
+	27: {object: "Coordinates", child: (*executionContext).childFields_Float}, // Coordinates.y
+
+	28: {object: "DefaultParametersMirror", child: (*executionContext).childFields_Boolean}, // DefaultParametersMirror.falsyBoolean
+	29: {object: "DefaultParametersMirror", child: (*executionContext).childFields_Boolean}, // DefaultParametersMirror.truthyBoolean
+
+	30: {object: "DeferModel", child: (*executionContext).childFields_ID},                                       // DeferModel.id
+	31: {object: "DeferModel", child: (*executionContext).childFields_String},                                   // DeferModel.name
+	32: {object: "DeferModel", child: (*executionContext).childFields_String, isMethod: true, isResolver: true}, // DeferModel.otherResolvedValue
+	33: {object: "DeferModel", child: (*executionContext).childFields_String, isMethod: true, isResolver: true}, // DeferModel.values
+
+	34: {object: "Dog", child: (*executionContext).childFields_String}, // Dog.species
+	35: {object: "Dog", child: (*executionContext).childFields_Size},   // Dog.size
+	36: {object: "Dog", child: (*executionContext).childFields_String}, // Dog.dogBreed
+
+	37: {object: "EmbeddedCase1", child: (*executionContext).childFields_String, isMethod: true}, // EmbeddedCase1.exportedEmbeddedPointerExportedMethod
+
+	38: {object: "EmbeddedCase2", child: (*executionContext).childFields_String, isMethod: true}, // EmbeddedCase2.unexportedEmbeddedPointerExportedMethod
+
+	39: {object: "EmbeddedCase3", child: (*executionContext).childFields_String, isMethod: true}, // EmbeddedCase3.unexportedEmbeddedInterfaceExportedMethod
+
+	40: {object: "EmbeddedDefaultScalar", child: (*executionContext).childFields_DefaultScalarImplementation}, // EmbeddedDefaultScalar.value
+
+	41: {object: "EmbeddedPointer", child: (*executionContext).childFields_String}, // EmbeddedPointer.ID
+	42: {object: "EmbeddedPointer", child: (*executionContext).childFields_String}, // EmbeddedPointer.Title
+
+	43: {object: "Error", child: (*executionContext).childFields_ID},                     // Error.id
+	44: {object: "Error", child: (*executionContext).childFields_String, isMethod: true}, // Error.errorOnNonRequiredField
+	45: {object: "Error", child: (*executionContext).childFields_String, isMethod: true}, // Error.errorOnRequiredField
+	46: {object: "Error", child: (*executionContext).childFields_String, isMethod: true}, // Error.nilOnRequiredField
+
+	47: {object: "Errors", child: (*executionContext).childFields_Error, isMethod: true, isResolver: true}, // Errors.a
+	48: {object: "Errors", child: (*executionContext).childFields_Error, isMethod: true, isResolver: true}, // Errors.b
+	49: {object: "Errors", child: (*executionContext).childFields_Error, isMethod: true, isResolver: true}, // Errors.c
+	50: {object: "Errors", child: (*executionContext).childFields_Error, isMethod: true, isResolver: true}, // Errors.d
+	51: {object: "Errors", child: (*executionContext).childFields_Error, isMethod: true, isResolver: true}, // Errors.e
+
+	52: {object: "FieldsOrderPayload", child: (*executionContext).childFields_String}, // FieldsOrderPayload.firstFieldValue
+
+	53: {object: "ForcedResolver", child: (*executionContext).childFields_Circle, isMethod: true, isResolver: true}, // ForcedResolver.field
+
+	54: {object: "Horse", child: (*executionContext).childFields_String}, // Horse.species
+	55: {object: "Horse", child: (*executionContext).childFields_Size},   // Horse.size
+	56: {object: "Horse", child: (*executionContext).childFields_String}, // Horse.horseBreed
+
+	57: {object: "InnerObject", child: (*executionContext).childFields_Int}, // InnerObject.id
+
+	58: {object: "InvalidIdentifier", child: (*executionContext).childFields_Int}, // InvalidIdentifier.id
+
+	59: {object: "It", child: (*executionContext).childFields_ID}, // It.id
+
+	60: {object: "LoopA", child: (*executionContext).childFields_LoopB}, // LoopA.b
+
+	61: {object: "LoopB", child: (*executionContext).childFields_LoopA}, // LoopB.a
+
+	62: {object: "Map", child: (*executionContext).childFields_ID}, // Map.id
+
+	63: {object: "MapNested", child: (*executionContext).childFields_CustomScalar}, // MapNested.value
+
+	64: {object: "MapStringInterfaceType", child: (*executionContext).childFields_String},       // MapStringInterfaceType.a
+	65: {object: "MapStringInterfaceType", child: (*executionContext).childFields_Int},          // MapStringInterfaceType.b
+	66: {object: "MapStringInterfaceType", child: (*executionContext).childFields_CustomScalar}, // MapStringInterfaceType.c
+	67: {object: "MapStringInterfaceType", child: (*executionContext).childFields_MapNested},    // MapStringInterfaceType.nested
+
+	68: {object: "ModelMethods", child: (*executionContext).childFields_Boolean, isMethod: true, isResolver: true}, // ModelMethods.resolverField
+	69: {object: "ModelMethods", child: (*executionContext).childFields_Boolean, isMethod: true},                   // ModelMethods.noContext
+	70: {object: "ModelMethods", child: (*executionContext).childFields_Boolean, isMethod: true},                   // ModelMethods.withContext
+
+	71: {object: "Mutation", child: (*executionContext).childFields_DefaultParametersMirror, args: (*executionContext).field_Mutation_defaultInput_args, isMethod: true, isResolver: true},     // Mutation.defaultInput
+	72: {object: "Mutation", child: (*executionContext).childFields_FieldsOrderPayload, args: (*executionContext).field_Mutation_overrideValueViaInput_args, isMethod: true, isResolver: true}, // Mutation.overrideValueViaInput
+	73: {object: "Mutation", child: (*executionContext).childFields_String, args: (*executionContext).field_Mutation_updateProduct_args, isMethod: true, isResolver: true},                     // Mutation.updateProduct
+	74: {object: "Mutation", child: (*executionContext).childFields_Boolean, args: (*executionContext).field_Mutation_issue4053_args, isMethod: true, isResolver: true},                        // Mutation.issue4053
+	75: {object: "Mutation", child: (*executionContext).childFields_String, args: (*executionContext).field_Mutation_updateSomething_args, isMethod: true, isResolver: true},                   // Mutation.updateSomething
+	76: {object: "Mutation", child: (*executionContext).childFields_NestedQueryPayload, isMethod: true, isResolver: true},                                                                      // Mutation.nestedQueryPayload
+	77: {object: "Mutation", child: (*executionContext).childFields_PtrToPtrOuter, args: (*executionContext).field_Mutation_updatePtrToPtr_args, isMethod: true, isResolver: true},             // Mutation.updatePtrToPtr
+
+	78: {object: "NestedQueryPayload", child: (*executionContext).childFields_Query}, // NestedQueryPayload.query
+
+	79: {object: "ObjectDirectives", child: (*executionContext).childFields_String}, // ObjectDirectives.text
+	80: {object: "ObjectDirectives", child: (*executionContext).childFields_String}, // ObjectDirectives.nullableText
+	81: {object: "ObjectDirectives", child: (*executionContext).childFields_String}, // ObjectDirectives.order
+
+	82: {object: "ObjectDirectivesWithCustomGoModel", child: (*executionContext).childFields_String}, // ObjectDirectivesWithCustomGoModel.nullableText
+
+	83: {object: "OuterObject", child: (*executionContext).childFields_InnerObject}, // OuterObject.inner
+
+	84: {object: "OverlappingFields", child: (*executionContext).childFields_Int},                                   // OverlappingFields.oneFoo
+	85: {object: "OverlappingFields", child: (*executionContext).childFields_Int},                                   // OverlappingFields.twoFoo
+	86: {object: "OverlappingFields", child: (*executionContext).childFields_Int, isMethod: true, isResolver: true}, // OverlappingFields.oldFoo
+	87: {object: "OverlappingFields", child: (*executionContext).childFields_Int},                                   // OverlappingFields.newFoo
+	88: {object: "OverlappingFields", child: (*executionContext).childFields_Int},                                   // OverlappingFields.new_foo
+
+	89: {object: "Panics", child: (*executionContext).childFields_MarshalPanic, isMethod: true, isResolver: true},                                                      // Panics.fieldScalarMarshal
+	90: {object: "Panics", child: (*executionContext).childFields_MarshalPanic, args: (*executionContext).field_Panics_fieldFuncMarshal_args, isMethod: true},          // Panics.fieldFuncMarshal
+	91: {object: "Panics", child: (*executionContext).childFields_Boolean, args: (*executionContext).field_Panics_argUnmarshal_args, isMethod: true, isResolver: true}, // Panics.argUnmarshal
+
+	92: {object: "Pet", child: (*executionContext).childFields_Int},                                                                                     // Pet.id
+	93: {object: "Pet", child: (*executionContext).childFields_Pet, args: (*executionContext).field_Pet_friends_args, isMethod: true, isResolver: true}, // Pet.friends
+
+	94: {object: "Primitive", child: (*executionContext).childFields_Int, isMethod: true, isResolver: true}, // Primitive.value
+	95: {object: "Primitive", child: (*executionContext).childFields_Int, isMethod: true},                   // Primitive.squared
+
+	96: {object: "PrimitiveString", child: (*executionContext).childFields_String, isMethod: true, isResolver: true}, // PrimitiveString.value
+	97: {object: "PrimitiveString", child: (*executionContext).childFields_String, isMethod: true},                   // PrimitiveString.doubled
+	98: {object: "PrimitiveString", child: (*executionContext).childFields_Int, isMethod: true, isResolver: true},    // PrimitiveString.len
+
+	99:  {object: "PtrToAnyContainer", child: (*executionContext).childFields_Any},                 // PtrToAnyContainer.ptrToAny
+	100: {object: "PtrToAnyContainer", child: (*executionContext).childFields_Any, isMethod: true}, // PtrToAnyContainer.binding
+
+	101: {object: "PtrToPtrInner", child: (*executionContext).childFields_String}, // PtrToPtrInner.key
+	102: {object: "PtrToPtrInner", child: (*executionContext).childFields_String}, // PtrToPtrInner.value
+
+	103: {object: "PtrToPtrOuter", child: (*executionContext).childFields_String},        // PtrToPtrOuter.name
+	104: {object: "PtrToPtrOuter", child: (*executionContext).childFields_PtrToPtrInner}, // PtrToPtrOuter.inner
+	105: {object: "PtrToPtrOuter", child: (*executionContext).childFields_PtrToPtrInner}, // PtrToPtrOuter.stupidInner
+
+	106: {object: "PtrToSliceContainer", child: (*executionContext).childFields_String}, // PtrToSliceContainer.ptrToSlice
+
+	107: {object: "Query", child: (*executionContext).childFields_InvalidIdentifier, isMethod: true, isResolver: true},                                                                           // Query.invalidIdentifier
+	108: {object: "Query", child: (*executionContext).childFields_It, isMethod: true, isResolver: true},                                                                                          // Query.collision
+	109: {object: "Query", child: (*executionContext).childFields_Boolean, args: (*executionContext).field_Query_mapInput_args, isMethod: true, isResolver: true},                                // Query.mapInput
+	110: {object: "Query", child: (*executionContext).childFields_Boolean, args: (*executionContext).field_Query_recursive_args, isMethod: true, isResolver: true},                               // Query.recursive
+	111: {object: "Query", child: (*executionContext).childFields_Boolean, args: (*executionContext).field_Query_nestedInputs_args, isMethod: true, isResolver: true},                            // Query.nestedInputs
+	112: {object: "Query", child: (*executionContext).childFields_OuterObject, isMethod: true, isResolver: true},                                                                                 // Query.nestedOutputs
+	113: {object: "Query", child: (*executionContext).childFields_ModelMethods, isMethod: true, isResolver: true},                                                                                // Query.modelMethods
+	114: {object: "Query", child: (*executionContext).childFields_User, args: (*executionContext).field_Query_user_args, isMethod: true, isResolver: true},                                       // Query.user
+	115: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_nullableArg_args, isMethod: true, isResolver: true},                              // Query.nullableArg
+	116: {object: "Query", child: (*executionContext).childFields_Boolean, args: (*executionContext).field_Query_inputSlice_args, isMethod: true, isResolver: true},                              // Query.inputSlice
+	117: {object: "Query", child: (*executionContext).childFields_Boolean, args: (*executionContext).field_Query_inputNullableSlice_args, isMethod: true, isResolver: true},                      // Query.inputNullableSlice
+	118: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_inputOmittable_args, isMethod: true, isResolver: true},                           // Query.inputOmittable
+	119: {object: "Query", child: (*executionContext).childFields_ShapeUnion, isMethod: true, isResolver: true},                                                                                  // Query.shapeUnion
+	120: {object: "Query", child: (*executionContext).childFields_Autobind, isMethod: true, isResolver: true},                                                                                    // Query.autobind
+	121: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                                      // Query.deprecatedField
+	122: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_fieldWithDeprecatedArg_args, isMethod: true, isResolver: true},                   // Query.fieldWithDeprecatedArg
+	123: {object: "Query", child: (*executionContext).childFields_OverlappingFields, isMethod: true, isResolver: true},                                                                           // Query.overlapping
+	124: {object: "Query", child: (*executionContext).childFields_DefaultParametersMirror, args: (*executionContext).field_Query_defaultParameters_args, isMethod: true, isResolver: true},       // Query.defaultParameters
+	125: {object: "Query", child: (*executionContext).childFields_DeferModel, isMethod: true, isResolver: true},                                                                                  // Query.deferSingle
+	126: {object: "Query", child: (*executionContext).childFields_DeferModel, isMethod: true, isResolver: true},                                                                                  // Query.deferMultiple
+	127: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_directiveArg_args, isMethod: true, isResolver: true},                             // Query.directiveArg
+	128: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_directiveNullableArg_args, isMethod: true, isResolver: true},                     // Query.directiveNullableArg
+	129: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_directiveSingleNullableArg_args, isMethod: true, isResolver: true},               // Query.directiveSingleNullableArg
+	130: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_directiveInputNullable_args, isMethod: true, isResolver: true},                   // Query.directiveInputNullable
+	131: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_directiveInput_args, isMethod: true, isResolver: true},                           // Query.directiveInput
+	132: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_directiveInputType_args, isMethod: true, isResolver: true},                       // Query.directiveInputType
+	133: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_directiveInputOuter_args, isMethod: true, isResolver: true},                      // Query.directiveInputOuter
+	134: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_directiveInputWithArgs_args, isMethod: true, isResolver: true},                   // Query.directiveInputWithArgs
+	135: {object: "Query", child: (*executionContext).childFields_ObjectDirectives, isMethod: true, isResolver: true},                                                                            // Query.directiveObject
+	136: {object: "Query", child: (*executionContext).childFields_ObjectDirectivesWithCustomGoModel, isMethod: true, isResolver: true},                                                           // Query.directiveObjectWithCustomGoModel
+	137: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_directiveFieldDef_args, isMethod: true, isResolver: true},                        // Query.directiveFieldDef
+	138: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                                      // Query.directiveField
+	139: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                                      // Query.directiveDouble
+	140: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                                      // Query.directiveUnimplemented
+	141: {object: "Query", child: (*executionContext).childFields_EmbeddedCase1, isMethod: true, isResolver: true},                                                                               // Query.embeddedCase1
+	142: {object: "Query", child: (*executionContext).childFields_EmbeddedCase2, isMethod: true, isResolver: true},                                                                               // Query.embeddedCase2
+	143: {object: "Query", child: (*executionContext).childFields_EmbeddedCase3, isMethod: true, isResolver: true},                                                                               // Query.embeddedCase3
+	144: {object: "Query", child: (*executionContext).childFields_EnumTest, args: (*executionContext).field_Query_enumInInput_args, isMethod: true, isResolver: true},                            // Query.enumInInput
+	145: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_searchProducts_args, isMethod: true, isResolver: true},                           // Query.searchProducts
+	146: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_searchRequired_args, isMethod: true, isResolver: true},                           // Query.searchRequired
+	147: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_searchProductsNormal_args, isMethod: true, isResolver: true},                     // Query.searchProductsNormal
+	148: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_searchWithDefaults_args, isMethod: true, isResolver: true},                       // Query.searchWithDefaults
+	149: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_searchMixed_args, isMethod: true, isResolver: true},                              // Query.searchMixed
+	150: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_filterProducts_args, isMethod: true, isResolver: true},                           // Query.filterProducts
+	151: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_findProducts_args, isMethod: true, isResolver: true},                             // Query.findProducts
+	152: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_searchWithDirectives_args, isMethod: true, isResolver: true},                     // Query.searchWithDirectives
+	153: {object: "Query", child: (*executionContext).childFields_Shape, isMethod: true, isResolver: true},                                                                                       // Query.shapes
+	154: {object: "Query", child: (*executionContext).childFields_Shape, isMethod: true, isResolver: true},                                                                                       // Query.noShape
+	155: {object: "Query", child: (*executionContext).childFields_Node, isMethod: true, isResolver: true},                                                                                        // Query.node
+	156: {object: "Query", child: (*executionContext).childFields_Shape, isMethod: true, isResolver: true},                                                                                       // Query.noShapeTypedNil
+	157: {object: "Query", child: (*executionContext).childFields_Animal, isMethod: true, isResolver: true},                                                                                      // Query.animal
+	158: {object: "Query", child: (*executionContext).childFields_BackedByInterface, isMethod: true, isResolver: true},                                                                           // Query.notAnInterface
+	159: {object: "Query", child: (*executionContext).childFields_Dog, isMethod: true, isResolver: true},                                                                                         // Query.dog
+	160: {object: "Query", child: (*executionContext).childFields_CheckIssue896, isMethod: true, isResolver: true},                                                                               // Query.issue896a
+	161: {object: "Query", child: (*executionContext).childFields_MapStringInterfaceType, args: (*executionContext).field_Query_mapStringInterface_args, isMethod: true, isResolver: true},       // Query.mapStringInterface
+	162: {object: "Query", child: (*executionContext).childFields_MapStringInterfaceType, args: (*executionContext).field_Query_mapNestedStringInterface_args, isMethod: true, isResolver: true}, // Query.mapNestedStringInterface
+	163: {object: "Query", child: (*executionContext).childFields_Boolean, args: (*executionContext).field_Query_mapNestedMapSlice_args, isMethod: true, isResolver: true},                       // Query.mapNestedMapSlice
+	164: {object: "Query", child: (*executionContext).childFields_Error, isMethod: true, isResolver: true},                                                                                       // Query.errorBubble
+	165: {object: "Query", child: (*executionContext).childFields_Error, isMethod: true, isResolver: true},                                                                                       // Query.errorBubbleList
+	166: {object: "Query", child: (*executionContext).childFields_Error, isMethod: true, isResolver: true},                                                                                       // Query.errorList
+	167: {object: "Query", child: (*executionContext).childFields_Errors, isMethod: true, isResolver: true},                                                                                      // Query.errors
+	168: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                                      // Query.valid
+	169: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                                      // Query.invalid
+	170: {object: "Query", child: (*executionContext).childFields_Panics, isMethod: true, isResolver: true},                                                                                      // Query.panics
+	171: {object: "Query", child: (*executionContext).childFields_Primitive, isMethod: true, isResolver: true},                                                                                   // Query.primitiveObject
+	172: {object: "Query", child: (*executionContext).childFields_PrimitiveString, isMethod: true, isResolver: true},                                                                             // Query.primitiveStringObject
+	173: {object: "Query", child: (*executionContext).childFields_PtrToAnyContainer, isMethod: true, isResolver: true},                                                                           // Query.ptrToAnyContainer
+	174: {object: "Query", child: (*executionContext).childFields_PtrToSliceContainer, isMethod: true, isResolver: true},                                                                         // Query.ptrToSliceContainer
+	175: {object: "Query", child: (*executionContext).childFields_Float, isMethod: true, isResolver: true},                                                                                       // Query.infinity
+	176: {object: "Query", child: (*executionContext).childFields_StringFromContextInterface, isMethod: true, isResolver: true},                                                                  // Query.stringFromContextInterface
+	177: {object: "Query", child: (*executionContext).childFields_StringFromContextFunction, isMethod: true, isResolver: true},                                                                   // Query.stringFromContextFunction
+	178: {object: "Query", child: (*executionContext).childFields_DefaultScalarImplementation, args: (*executionContext).field_Query_defaultScalar_args, isMethod: true, isResolver: true},       // Query.defaultScalar
+	179: {object: "Query", child: (*executionContext).childFields_SkipIncludeTestType, isMethod: true, isResolver: true},                                                                         // Query.skipInclude
+	180: {object: "Query", child: (*executionContext).childFields_Slices, isMethod: true, isResolver: true},                                                                                      // Query.slices
+	181: {object: "Query", child: (*executionContext).childFields_Bytes, isMethod: true, isResolver: true},                                                                                       // Query.scalarSlice
+	182: {object: "Query", child: (*executionContext).childFields_FallbackToStringEncoding, args: (*executionContext).field_Query_fallback_args, isMethod: true, isResolver: true},               // Query.fallback
+	183: {object: "Query", child: (*executionContext).childFields_TestUnion, isMethod: true, isResolver: true},                                                                                   // Query.optionalUnion
+	184: {object: "Query", child: (*executionContext).childFields_VOkCaseValue, isMethod: true, isResolver: true},                                                                                // Query.vOkCaseValue
+	185: {object: "Query", child: (*executionContext).childFields_VOkCaseNil, isMethod: true, isResolver: true},                                                                                  // Query.vOkCaseNil
+	186: {object: "Query", child: (*executionContext).childFields_ValidType, isMethod: true, isResolver: true},                                                                                   // Query.validType
+	187: {object: "Query", child: (*executionContext).childFields_VariadicModel, isMethod: true, isResolver: true},                                                                               // Query.variadicModel
+	188: {object: "Query", child: (*executionContext).childFields_WrappedStruct, isMethod: true, isResolver: true},                                                                               // Query.wrappedStruct
+	189: {object: "Query", child: (*executionContext).childFields_WrappedScalar, isMethod: true, isResolver: true},                                                                               // Query.wrappedScalar
+	190: {object: "Query", child: (*executionContext).childFields_WrappedMap, isMethod: true, isResolver: true},                                                                                  // Query.wrappedMap
+	191: {object: "Query", child: (*executionContext).childFields_WrappedSlice, isMethod: true, isResolver: true},                                                                                // Query.wrappedSlice
+	192: {object: "Query", child: (*executionContext).childFields___Type, args: (*executionContext).field_Query___type_args, isMethod: true},                                                     // Query.__type
+	193: {object: "Query", child: (*executionContext).childFields___Schema, isMethod: true},                                                                                                      // Query.__schema
+
+	194: {object: "Rectangle", child: (*executionContext).childFields_Float},                 // Rectangle.length
+	195: {object: "Rectangle", child: (*executionContext).childFields_Float},                 // Rectangle.width
+	196: {object: "Rectangle", child: (*executionContext).childFields_Float, isMethod: true}, // Rectangle.area
+	197: {object: "Rectangle", child: (*executionContext).childFields_Coordinates},           // Rectangle.coordinates
+
+	198: {object: "Size", child: (*executionContext).childFields_Int}, // Size.height
+	199: {object: "Size", child: (*executionContext).childFields_Int}, // Size.weight
+
+	200: {object: "SkipIncludeTestType", child: (*executionContext).childFields_String}, // SkipIncludeTestType.a
+	201: {object: "SkipIncludeTestType", child: (*executionContext).childFields_String}, // SkipIncludeTestType.b
+
+	202: {object: "Slices", child: (*executionContext).childFields_String}, // Slices.test1
+	203: {object: "Slices", child: (*executionContext).childFields_String}, // Slices.test2
+	204: {object: "Slices", child: (*executionContext).childFields_String}, // Slices.test3
+	205: {object: "Slices", child: (*executionContext).childFields_String}, // Slices.test4
+
+	206: {object: "Subscription", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                         // Subscription.updated
+	207: {object: "Subscription", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                         // Subscription.initPayload
+	208: {object: "Subscription", child: (*executionContext).childFields_String, args: (*executionContext).field_Subscription_directiveArg_args, isMethod: true, isResolver: true},         // Subscription.directiveArg
+	209: {object: "Subscription", child: (*executionContext).childFields_String, args: (*executionContext).field_Subscription_directiveNullableArg_args, isMethod: true, isResolver: true}, // Subscription.directiveNullableArg
+	210: {object: "Subscription", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                         // Subscription.directiveDouble
+	211: {object: "Subscription", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                         // Subscription.directiveUnimplemented
+	212: {object: "Subscription", child: (*executionContext).childFields_CheckIssue896, isMethod: true, isResolver: true},                                                                  // Subscription.issue896b
+	213: {object: "Subscription", child: (*executionContext).childFields_Error, isMethod: true, isResolver: true},                                                                          // Subscription.errorRequired
+
+	214: {object: "User", child: (*executionContext).childFields_Int},                                                                                   // User.id
+	215: {object: "User", child: (*executionContext).childFields_User, isMethod: true, isResolver: true},                                                // User.friends
+	216: {object: "User", child: (*executionContext).childFields_Time},                                                                                  // User.created
+	217: {object: "User", child: (*executionContext).childFields_Time},                                                                                  // User.updated
+	218: {object: "User", child: (*executionContext).childFields_Pet, args: (*executionContext).field_User_pets_args, isMethod: true, isResolver: true}, // User.pets
+
+	219: {object: "VOkCaseNil", child: (*executionContext).childFields_String, isMethod: true}, // VOkCaseNil.value
+
+	220: {object: "VOkCaseValue", child: (*executionContext).childFields_String, isMethod: true}, // VOkCaseValue.value
+
+	221: {object: "ValidType", child: (*executionContext).childFields_String},                                                                     // ValidType.differentCase
+	222: {object: "ValidType", child: (*executionContext).childFields_String},                                                                     // ValidType.different_case
+	223: {object: "ValidType", child: (*executionContext).childFields_Boolean, args: (*executionContext).field_ValidType_validInputKeywords_args}, // ValidType.validInputKeywords
+	224: {object: "ValidType", child: (*executionContext).childFields_Boolean, args: (*executionContext).field_ValidType_validArgs_args},          // ValidType.validArgs
+
+	225: {object: "VariadicModel", child: (*executionContext).childFields_String, args: (*executionContext).field_VariadicModel_value_args, isMethod: true}, // VariadicModel.value
+
+	226: {object: "WrappedMap", child: (*executionContext).childFields_String, args: (*executionContext).field_WrappedMap_get_args, isMethod: true, isResolver: true}, // WrappedMap.get
+
+	227: {object: "WrappedSlice", child: (*executionContext).childFields_String, args: (*executionContext).field_WrappedSlice_get_args, isMethod: true, isResolver: true}, // WrappedSlice.get
+
+	228: {object: "WrappedStruct", child: (*executionContext).childFields_WrappedScalar}, // WrappedStruct.name
+	229: {object: "WrappedStruct", child: (*executionContext).childFields_WrappedScalar}, // WrappedStruct.desc
+
+	230: {object: "XXIt", child: (*executionContext).childFields_ID}, // XXIt.id
+
+	231: {object: "XxIt", child: (*executionContext).childFields_ID}, // XxIt.id
+
+	232: {object: "__Directive", child: (*executionContext).childFields_String},                                                                              // __Directive.name
+	233: {object: "__Directive", child: (*executionContext).childFields_String, isMethod: true},                                                              // __Directive.description
+	234: {object: "__Directive", child: (*executionContext).childFields_Boolean},                                                                             // __Directive.isRepeatable
+	235: {object: "__Directive", child: (*executionContext).childFields___DirectiveLocation},                                                                 // __Directive.locations
+	236: {object: "__Directive", child: (*executionContext).childFields___InputValue, args: (*executionContext).field___Directive_args_args, isMethod: true}, // __Directive.args
+
+	237: {object: "__EnumValue", child: (*executionContext).childFields_String},                  // __EnumValue.name
+	238: {object: "__EnumValue", child: (*executionContext).childFields_String, isMethod: true},  // __EnumValue.description
+	239: {object: "__EnumValue", child: (*executionContext).childFields_Boolean, isMethod: true}, // __EnumValue.isDeprecated
+	240: {object: "__EnumValue", child: (*executionContext).childFields_String, isMethod: true},  // __EnumValue.deprecationReason
+
+	241: {object: "__Field", child: (*executionContext).childFields_String},                                                                          // __Field.name
+	242: {object: "__Field", child: (*executionContext).childFields_String, isMethod: true},                                                          // __Field.description
+	243: {object: "__Field", child: (*executionContext).childFields___InputValue, args: (*executionContext).field___Field_args_args, isMethod: true}, // __Field.args
+	244: {object: "__Field", child: (*executionContext).childFields___Type},                                                                          // __Field.type
+	245: {object: "__Field", child: (*executionContext).childFields_Boolean, isMethod: true},                                                         // __Field.isDeprecated
+	246: {object: "__Field", child: (*executionContext).childFields_String, isMethod: true},                                                          // __Field.deprecationReason
+
+	247: {object: "__InputValue", child: (*executionContext).childFields_String},                  // __InputValue.name
+	248: {object: "__InputValue", child: (*executionContext).childFields_String, isMethod: true},  // __InputValue.description
+	249: {object: "__InputValue", child: (*executionContext).childFields___Type},                  // __InputValue.type
+	250: {object: "__InputValue", child: (*executionContext).childFields_String},                  // __InputValue.defaultValue
+	251: {object: "__InputValue", child: (*executionContext).childFields_Boolean, isMethod: true}, // __InputValue.isDeprecated
+	252: {object: "__InputValue", child: (*executionContext).childFields_String, isMethod: true},  // __InputValue.deprecationReason
+
+	253: {object: "__Schema", child: (*executionContext).childFields_String, isMethod: true},      // __Schema.description
+	254: {object: "__Schema", child: (*executionContext).childFields___Type, isMethod: true},      // __Schema.types
+	255: {object: "__Schema", child: (*executionContext).childFields___Type, isMethod: true},      // __Schema.queryType
+	256: {object: "__Schema", child: (*executionContext).childFields___Type, isMethod: true},      // __Schema.mutationType
+	257: {object: "__Schema", child: (*executionContext).childFields___Type, isMethod: true},      // __Schema.subscriptionType
+	258: {object: "__Schema", child: (*executionContext).childFields___Directive, isMethod: true}, // __Schema.directives
+
+	259: {object: "__Type", child: (*executionContext).childFields___TypeKind, isMethod: true},                                                            // __Type.kind
+	260: {object: "__Type", child: (*executionContext).childFields_String, isMethod: true},                                                                // __Type.name
+	261: {object: "__Type", child: (*executionContext).childFields_String, isMethod: true},                                                                // __Type.description
+	262: {object: "__Type", child: (*executionContext).childFields_String, isMethod: true},                                                                // __Type.specifiedByURL
+	263: {object: "__Type", child: (*executionContext).childFields___Field, args: (*executionContext).field___Type_fields_args, isMethod: true},           // __Type.fields
+	264: {object: "__Type", child: (*executionContext).childFields___Type, isMethod: true},                                                                // __Type.interfaces
+	265: {object: "__Type", child: (*executionContext).childFields___Type, isMethod: true},                                                                // __Type.possibleTypes
+	266: {object: "__Type", child: (*executionContext).childFields___EnumValue, args: (*executionContext).field___Type_enumValues_args, isMethod: true},   // __Type.enumValues
+	267: {object: "__Type", child: (*executionContext).childFields___InputValue, args: (*executionContext).field___Type_inputFields_args, isMethod: true}, // __Type.inputFields
+	268: {object: "__Type", child: (*executionContext).childFields___Type, isMethod: true},                                                                // __Type.ofType
+	269: {object: "__Type", child: (*executionContext).childFields_Boolean, isMethod: true},                                                               // __Type.isOneOf
+
+	270: {object: "asdfIt", child: (*executionContext).childFields_ID}, // asdfIt.id
+
+	271: {object: "iIt", child: (*executionContext).childFields_ID}, // iIt.id
+}
+
+// fieldContextByID builds the FieldContext of a field without arguments. It is kept
+// small enough to inline, so field resolution gets no extra stack frame.
+func (ec *executionContext) fieldContextByID(ctx context.Context, field graphql.CollectedField, id int) (*graphql.FieldContext, error) {
+	d := &ec.fieldContextDescs[id]
+	return &graphql.FieldContext{
+		Object:     d.object,
+		Field:      field,
+		IsMethod:   d.isMethod,
+		IsResolver: d.isResolver,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return d.child(ec, ctx, field)
+		},
+	}, nil
+}
+
+// fieldContextWithArgsByID builds the FieldContext of a field with arguments and parses
+// them into Args.
+func (ec *executionContext) fieldContextWithArgsByID(ctx context.Context, field graphql.CollectedField, id int) (fc *graphql.FieldContext, err error) {
+	fc, _ = ec.fieldContextByID(ctx, field, id)
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.fieldContextDescs[id].args(ec, ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+// childFieldContextByID is the FieldContext constructor shared by the childFields_*
+// dispatchers. They are off the hot path, so a single non-inlined call keeps
+// fieldContextByID out of each of their cases.
+func (ec *executionContext) childFieldContextByID(ctx context.Context, field graphql.CollectedField, id int) (*graphql.FieldContext, error) {
+	if ec.fieldContextDescs[id].args != nil {
+		return ec.fieldContextWithArgsByID(ctx, field, id)
+	}
+	return ec.fieldContextByID(ctx, field, id)
+}
+
+// childFields_* functions are the FieldContext.Child dispatchers, generated once per type
+// that fields return rather than once per field.
+
+func (ec *executionContext) childFields_Animal(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("FieldContext.Child cannot be called on type INTERFACE")
+}
+
+func (ec *executionContext) childFields_Any(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type Any does not have child fields")
+}
 
 func (ec *executionContext) childFields_Autobind(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "int":
-		return ec.fieldContext_Autobind_int(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 3 /* Autobind.int */)
 	case "int32":
-		return ec.fieldContext_Autobind_int32(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 4 /* Autobind.int32 */)
 	case "int64":
-		return ec.fieldContext_Autobind_int64(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 5 /* Autobind.int64 */)
 	case "idStr":
-		return ec.fieldContext_Autobind_idStr(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 6 /* Autobind.idStr */)
 	case "idInt":
-		return ec.fieldContext_Autobind_idInt(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 7 /* Autobind.idInt */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Autobind", field.Name)
 }
@@ -3441,19 +3852,27 @@ func (ec *executionContext) childFields_Autobind(ctx context.Context, field grap
 func (ec *executionContext) childFields_BackedByInterface(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
-		return ec.fieldContext_BackedByInterface_id(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 9 /* BackedByInterface.id */)
 	case "thisShouldBind":
-		return ec.fieldContext_BackedByInterface_thisShouldBind(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 10 /* BackedByInterface.thisShouldBind */)
 	case "thisShouldBindWithError":
-		return ec.fieldContext_BackedByInterface_thisShouldBindWithError(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 11 /* BackedByInterface.thisShouldBindWithError */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type BackedByInterface", field.Name)
+}
+
+func (ec *executionContext) childFields_Boolean(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type Boolean does not have child fields")
+}
+
+func (ec *executionContext) childFields_Bytes(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type Bytes does not have child fields")
 }
 
 func (ec *executionContext) childFields_CheckIssue896(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
-		return ec.fieldContext_CheckIssue896_id(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 15 /* CheckIssue896.id */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type CheckIssue896", field.Name)
 }
@@ -3461,11 +3880,11 @@ func (ec *executionContext) childFields_CheckIssue896(ctx context.Context, field
 func (ec *executionContext) childFields_Circle(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "radius":
-		return ec.fieldContext_Circle_radius(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 16 /* Circle.radius */)
 	case "area":
-		return ec.fieldContext_Circle_area(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 17 /* Circle.area */)
 	case "coordinates":
-		return ec.fieldContext_Circle_coordinates(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 18 /* Circle.coordinates */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Circle", field.Name)
 }
@@ -3473,33 +3892,41 @@ func (ec *executionContext) childFields_Circle(ctx context.Context, field graphq
 func (ec *executionContext) childFields_Coordinates(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "x":
-		return ec.fieldContext_Coordinates_x(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 26 /* Coordinates.x */)
 	case "y":
-		return ec.fieldContext_Coordinates_y(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 27 /* Coordinates.y */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Coordinates", field.Name)
+}
+
+func (ec *executionContext) childFields_CustomScalar(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type CustomScalar does not have child fields")
 }
 
 func (ec *executionContext) childFields_DefaultParametersMirror(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "falsyBoolean":
-		return ec.fieldContext_DefaultParametersMirror_falsyBoolean(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 28 /* DefaultParametersMirror.falsyBoolean */)
 	case "truthyBoolean":
-		return ec.fieldContext_DefaultParametersMirror_truthyBoolean(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 29 /* DefaultParametersMirror.truthyBoolean */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type DefaultParametersMirror", field.Name)
+}
+
+func (ec *executionContext) childFields_DefaultScalarImplementation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type DefaultScalarImplementation does not have child fields")
 }
 
 func (ec *executionContext) childFields_DeferModel(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
-		return ec.fieldContext_DeferModel_id(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 30 /* DeferModel.id */)
 	case "name":
-		return ec.fieldContext_DeferModel_name(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 31 /* DeferModel.name */)
 	case "otherResolvedValue":
-		return ec.fieldContext_DeferModel_otherResolvedValue(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 32 /* DeferModel.otherResolvedValue */)
 	case "values":
-		return ec.fieldContext_DeferModel_values(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 33 /* DeferModel.values */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type DeferModel", field.Name)
 }
@@ -3507,11 +3934,11 @@ func (ec *executionContext) childFields_DeferModel(ctx context.Context, field gr
 func (ec *executionContext) childFields_Dog(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "species":
-		return ec.fieldContext_Dog_species(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 34 /* Dog.species */)
 	case "size":
-		return ec.fieldContext_Dog_size(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 35 /* Dog.size */)
 	case "dogBreed":
-		return ec.fieldContext_Dog_dogBreed(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 36 /* Dog.dogBreed */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Dog", field.Name)
 }
@@ -3519,7 +3946,7 @@ func (ec *executionContext) childFields_Dog(ctx context.Context, field graphql.C
 func (ec *executionContext) childFields_EmbeddedCase1(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "exportedEmbeddedPointerExportedMethod":
-		return ec.fieldContext_EmbeddedCase1_exportedEmbeddedPointerExportedMethod(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 37 /* EmbeddedCase1.exportedEmbeddedPointerExportedMethod */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type EmbeddedCase1", field.Name)
 }
@@ -3527,7 +3954,7 @@ func (ec *executionContext) childFields_EmbeddedCase1(ctx context.Context, field
 func (ec *executionContext) childFields_EmbeddedCase2(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "unexportedEmbeddedPointerExportedMethod":
-		return ec.fieldContext_EmbeddedCase2_unexportedEmbeddedPointerExportedMethod(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 38 /* EmbeddedCase2.unexportedEmbeddedPointerExportedMethod */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type EmbeddedCase2", field.Name)
 }
@@ -3535,21 +3962,25 @@ func (ec *executionContext) childFields_EmbeddedCase2(ctx context.Context, field
 func (ec *executionContext) childFields_EmbeddedCase3(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "unexportedEmbeddedInterfaceExportedMethod":
-		return ec.fieldContext_EmbeddedCase3_unexportedEmbeddedInterfaceExportedMethod(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 39 /* EmbeddedCase3.unexportedEmbeddedInterfaceExportedMethod */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type EmbeddedCase3", field.Name)
+}
+
+func (ec *executionContext) childFields_EnumTest(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type EnumTest does not have child fields")
 }
 
 func (ec *executionContext) childFields_Error(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
-		return ec.fieldContext_Error_id(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 43 /* Error.id */)
 	case "errorOnNonRequiredField":
-		return ec.fieldContext_Error_errorOnNonRequiredField(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 44 /* Error.errorOnNonRequiredField */)
 	case "errorOnRequiredField":
-		return ec.fieldContext_Error_errorOnRequiredField(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 45 /* Error.errorOnRequiredField */)
 	case "nilOnRequiredField":
-		return ec.fieldContext_Error_nilOnRequiredField(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 46 /* Error.nilOnRequiredField */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Error", field.Name)
 }
@@ -3557,39 +3988,55 @@ func (ec *executionContext) childFields_Error(ctx context.Context, field graphql
 func (ec *executionContext) childFields_Errors(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "a":
-		return ec.fieldContext_Errors_a(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 47 /* Errors.a */)
 	case "b":
-		return ec.fieldContext_Errors_b(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 48 /* Errors.b */)
 	case "c":
-		return ec.fieldContext_Errors_c(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 49 /* Errors.c */)
 	case "d":
-		return ec.fieldContext_Errors_d(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 50 /* Errors.d */)
 	case "e":
-		return ec.fieldContext_Errors_e(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 51 /* Errors.e */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Errors", field.Name)
+}
+
+func (ec *executionContext) childFields_FallbackToStringEncoding(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type FallbackToStringEncoding does not have child fields")
 }
 
 func (ec *executionContext) childFields_FieldsOrderPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "firstFieldValue":
-		return ec.fieldContext_FieldsOrderPayload_firstFieldValue(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 52 /* FieldsOrderPayload.firstFieldValue */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type FieldsOrderPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_Float(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type Float does not have child fields")
+}
+
+func (ec *executionContext) childFields_ID(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type ID does not have child fields")
 }
 
 func (ec *executionContext) childFields_InnerObject(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
-		return ec.fieldContext_InnerObject_id(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 57 /* InnerObject.id */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type InnerObject", field.Name)
+}
+
+func (ec *executionContext) childFields_Int(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type Int does not have child fields")
 }
 
 func (ec *executionContext) childFields_InvalidIdentifier(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
-		return ec.fieldContext_InvalidIdentifier_id(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 58 /* InvalidIdentifier.id */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type InvalidIdentifier", field.Name)
 }
@@ -3597,7 +4044,7 @@ func (ec *executionContext) childFields_InvalidIdentifier(ctx context.Context, f
 func (ec *executionContext) childFields_It(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
-		return ec.fieldContext_It_id(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 59 /* It.id */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type It", field.Name)
 }
@@ -3605,7 +4052,7 @@ func (ec *executionContext) childFields_It(ctx context.Context, field graphql.Co
 func (ec *executionContext) childFields_LoopA(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "b":
-		return ec.fieldContext_LoopA_b(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 60 /* LoopA.b */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type LoopA", field.Name)
 }
@@ -3613,7 +4060,7 @@ func (ec *executionContext) childFields_LoopA(ctx context.Context, field graphql
 func (ec *executionContext) childFields_LoopB(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "a":
-		return ec.fieldContext_LoopB_a(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 61 /* LoopB.a */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type LoopB", field.Name)
 }
@@ -3621,7 +4068,7 @@ func (ec *executionContext) childFields_LoopB(ctx context.Context, field graphql
 func (ec *executionContext) childFields_MapNested(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "value":
-		return ec.fieldContext_MapNested_value(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 63 /* MapNested.value */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type MapNested", field.Name)
 }
@@ -3629,25 +4076,29 @@ func (ec *executionContext) childFields_MapNested(ctx context.Context, field gra
 func (ec *executionContext) childFields_MapStringInterfaceType(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "a":
-		return ec.fieldContext_MapStringInterfaceType_a(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 64 /* MapStringInterfaceType.a */)
 	case "b":
-		return ec.fieldContext_MapStringInterfaceType_b(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 65 /* MapStringInterfaceType.b */)
 	case "c":
-		return ec.fieldContext_MapStringInterfaceType_c(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 66 /* MapStringInterfaceType.c */)
 	case "nested":
-		return ec.fieldContext_MapStringInterfaceType_nested(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 67 /* MapStringInterfaceType.nested */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type MapStringInterfaceType", field.Name)
+}
+
+func (ec *executionContext) childFields_MarshalPanic(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type MarshalPanic does not have child fields")
 }
 
 func (ec *executionContext) childFields_ModelMethods(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "resolverField":
-		return ec.fieldContext_ModelMethods_resolverField(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 68 /* ModelMethods.resolverField */)
 	case "noContext":
-		return ec.fieldContext_ModelMethods_noContext(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 69 /* ModelMethods.noContext */)
 	case "withContext":
-		return ec.fieldContext_ModelMethods_withContext(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 70 /* ModelMethods.withContext */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ModelMethods", field.Name)
 }
@@ -3655,19 +4106,23 @@ func (ec *executionContext) childFields_ModelMethods(ctx context.Context, field 
 func (ec *executionContext) childFields_NestedQueryPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "query":
-		return ec.fieldContext_NestedQueryPayload_query(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 78 /* NestedQueryPayload.query */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type NestedQueryPayload", field.Name)
+}
+
+func (ec *executionContext) childFields_Node(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("FieldContext.Child cannot be called on type INTERFACE")
 }
 
 func (ec *executionContext) childFields_ObjectDirectives(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "text":
-		return ec.fieldContext_ObjectDirectives_text(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 79 /* ObjectDirectives.text */)
 	case "nullableText":
-		return ec.fieldContext_ObjectDirectives_nullableText(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 80 /* ObjectDirectives.nullableText */)
 	case "order":
-		return ec.fieldContext_ObjectDirectives_order(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 81 /* ObjectDirectives.order */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ObjectDirectives", field.Name)
 }
@@ -3675,7 +4130,7 @@ func (ec *executionContext) childFields_ObjectDirectives(ctx context.Context, fi
 func (ec *executionContext) childFields_ObjectDirectivesWithCustomGoModel(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "nullableText":
-		return ec.fieldContext_ObjectDirectivesWithCustomGoModel_nullableText(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 82 /* ObjectDirectivesWithCustomGoModel.nullableText */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ObjectDirectivesWithCustomGoModel", field.Name)
 }
@@ -3683,7 +4138,7 @@ func (ec *executionContext) childFields_ObjectDirectivesWithCustomGoModel(ctx co
 func (ec *executionContext) childFields_OuterObject(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "inner":
-		return ec.fieldContext_OuterObject_inner(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 83 /* OuterObject.inner */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type OuterObject", field.Name)
 }
@@ -3691,15 +4146,15 @@ func (ec *executionContext) childFields_OuterObject(ctx context.Context, field g
 func (ec *executionContext) childFields_OverlappingFields(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "oneFoo":
-		return ec.fieldContext_OverlappingFields_oneFoo(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 84 /* OverlappingFields.oneFoo */)
 	case "twoFoo":
-		return ec.fieldContext_OverlappingFields_twoFoo(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 85 /* OverlappingFields.twoFoo */)
 	case "oldFoo":
-		return ec.fieldContext_OverlappingFields_oldFoo(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 86 /* OverlappingFields.oldFoo */)
 	case "newFoo":
-		return ec.fieldContext_OverlappingFields_newFoo(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 87 /* OverlappingFields.newFoo */)
 	case "new_foo":
-		return ec.fieldContext_OverlappingFields_new_foo(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 88 /* OverlappingFields.new_foo */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type OverlappingFields", field.Name)
 }
@@ -3707,11 +4162,11 @@ func (ec *executionContext) childFields_OverlappingFields(ctx context.Context, f
 func (ec *executionContext) childFields_Panics(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "fieldScalarMarshal":
-		return ec.fieldContext_Panics_fieldScalarMarshal(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 89 /* Panics.fieldScalarMarshal */)
 	case "fieldFuncMarshal":
-		return ec.fieldContext_Panics_fieldFuncMarshal(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 90 /* Panics.fieldFuncMarshal */)
 	case "argUnmarshal":
-		return ec.fieldContext_Panics_argUnmarshal(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 91 /* Panics.argUnmarshal */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Panics", field.Name)
 }
@@ -3719,9 +4174,9 @@ func (ec *executionContext) childFields_Panics(ctx context.Context, field graphq
 func (ec *executionContext) childFields_Pet(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
-		return ec.fieldContext_Pet_id(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 92 /* Pet.id */)
 	case "friends":
-		return ec.fieldContext_Pet_friends(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 93 /* Pet.friends */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Pet", field.Name)
 }
@@ -3729,9 +4184,9 @@ func (ec *executionContext) childFields_Pet(ctx context.Context, field graphql.C
 func (ec *executionContext) childFields_Primitive(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "value":
-		return ec.fieldContext_Primitive_value(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 94 /* Primitive.value */)
 	case "squared":
-		return ec.fieldContext_Primitive_squared(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 95 /* Primitive.squared */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Primitive", field.Name)
 }
@@ -3739,11 +4194,11 @@ func (ec *executionContext) childFields_Primitive(ctx context.Context, field gra
 func (ec *executionContext) childFields_PrimitiveString(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "value":
-		return ec.fieldContext_PrimitiveString_value(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 96 /* PrimitiveString.value */)
 	case "doubled":
-		return ec.fieldContext_PrimitiveString_doubled(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 97 /* PrimitiveString.doubled */)
 	case "len":
-		return ec.fieldContext_PrimitiveString_len(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 98 /* PrimitiveString.len */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type PrimitiveString", field.Name)
 }
@@ -3751,9 +4206,9 @@ func (ec *executionContext) childFields_PrimitiveString(ctx context.Context, fie
 func (ec *executionContext) childFields_PtrToAnyContainer(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "ptrToAny":
-		return ec.fieldContext_PtrToAnyContainer_ptrToAny(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 99 /* PtrToAnyContainer.ptrToAny */)
 	case "binding":
-		return ec.fieldContext_PtrToAnyContainer_binding(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 100 /* PtrToAnyContainer.binding */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type PtrToAnyContainer", field.Name)
 }
@@ -3761,9 +4216,9 @@ func (ec *executionContext) childFields_PtrToAnyContainer(ctx context.Context, f
 func (ec *executionContext) childFields_PtrToPtrInner(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "key":
-		return ec.fieldContext_PtrToPtrInner_key(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 101 /* PtrToPtrInner.key */)
 	case "value":
-		return ec.fieldContext_PtrToPtrInner_value(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 102 /* PtrToPtrInner.value */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type PtrToPtrInner", field.Name)
 }
@@ -3771,11 +4226,11 @@ func (ec *executionContext) childFields_PtrToPtrInner(ctx context.Context, field
 func (ec *executionContext) childFields_PtrToPtrOuter(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.fieldContext_PtrToPtrOuter_name(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 103 /* PtrToPtrOuter.name */)
 	case "inner":
-		return ec.fieldContext_PtrToPtrOuter_inner(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 104 /* PtrToPtrOuter.inner */)
 	case "stupidInner":
-		return ec.fieldContext_PtrToPtrOuter_stupidInner(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 105 /* PtrToPtrOuter.stupidInner */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type PtrToPtrOuter", field.Name)
 }
@@ -3783,7 +4238,7 @@ func (ec *executionContext) childFields_PtrToPtrOuter(ctx context.Context, field
 func (ec *executionContext) childFields_PtrToSliceContainer(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "ptrToSlice":
-		return ec.fieldContext_PtrToSliceContainer_ptrToSlice(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 106 /* PtrToSliceContainer.ptrToSlice */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type PtrToSliceContainer", field.Name)
 }
@@ -3791,189 +4246,197 @@ func (ec *executionContext) childFields_PtrToSliceContainer(ctx context.Context,
 func (ec *executionContext) childFields_Query(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "invalidIdentifier":
-		return ec.fieldContext_Query_invalidIdentifier(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 107 /* Query.invalidIdentifier */)
 	case "collision":
-		return ec.fieldContext_Query_collision(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 108 /* Query.collision */)
 	case "mapInput":
-		return ec.fieldContext_Query_mapInput(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 109 /* Query.mapInput */)
 	case "recursive":
-		return ec.fieldContext_Query_recursive(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 110 /* Query.recursive */)
 	case "nestedInputs":
-		return ec.fieldContext_Query_nestedInputs(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 111 /* Query.nestedInputs */)
 	case "nestedOutputs":
-		return ec.fieldContext_Query_nestedOutputs(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 112 /* Query.nestedOutputs */)
 	case "modelMethods":
-		return ec.fieldContext_Query_modelMethods(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 113 /* Query.modelMethods */)
 	case "user":
-		return ec.fieldContext_Query_user(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 114 /* Query.user */)
 	case "nullableArg":
-		return ec.fieldContext_Query_nullableArg(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 115 /* Query.nullableArg */)
 	case "inputSlice":
-		return ec.fieldContext_Query_inputSlice(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 116 /* Query.inputSlice */)
 	case "inputNullableSlice":
-		return ec.fieldContext_Query_inputNullableSlice(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 117 /* Query.inputNullableSlice */)
 	case "inputOmittable":
-		return ec.fieldContext_Query_inputOmittable(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 118 /* Query.inputOmittable */)
 	case "shapeUnion":
-		return ec.fieldContext_Query_shapeUnion(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 119 /* Query.shapeUnion */)
 	case "autobind":
-		return ec.fieldContext_Query_autobind(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 120 /* Query.autobind */)
 	case "deprecatedField":
-		return ec.fieldContext_Query_deprecatedField(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 121 /* Query.deprecatedField */)
 	case "fieldWithDeprecatedArg":
-		return ec.fieldContext_Query_fieldWithDeprecatedArg(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 122 /* Query.fieldWithDeprecatedArg */)
 	case "overlapping":
-		return ec.fieldContext_Query_overlapping(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 123 /* Query.overlapping */)
 	case "defaultParameters":
-		return ec.fieldContext_Query_defaultParameters(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 124 /* Query.defaultParameters */)
 	case "deferSingle":
-		return ec.fieldContext_Query_deferSingle(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 125 /* Query.deferSingle */)
 	case "deferMultiple":
-		return ec.fieldContext_Query_deferMultiple(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 126 /* Query.deferMultiple */)
 	case "directiveArg":
-		return ec.fieldContext_Query_directiveArg(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 127 /* Query.directiveArg */)
 	case "directiveNullableArg":
-		return ec.fieldContext_Query_directiveNullableArg(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 128 /* Query.directiveNullableArg */)
 	case "directiveSingleNullableArg":
-		return ec.fieldContext_Query_directiveSingleNullableArg(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 129 /* Query.directiveSingleNullableArg */)
 	case "directiveInputNullable":
-		return ec.fieldContext_Query_directiveInputNullable(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 130 /* Query.directiveInputNullable */)
 	case "directiveInput":
-		return ec.fieldContext_Query_directiveInput(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 131 /* Query.directiveInput */)
 	case "directiveInputType":
-		return ec.fieldContext_Query_directiveInputType(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 132 /* Query.directiveInputType */)
 	case "directiveInputOuter":
-		return ec.fieldContext_Query_directiveInputOuter(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 133 /* Query.directiveInputOuter */)
 	case "directiveInputWithArgs":
-		return ec.fieldContext_Query_directiveInputWithArgs(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 134 /* Query.directiveInputWithArgs */)
 	case "directiveObject":
-		return ec.fieldContext_Query_directiveObject(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 135 /* Query.directiveObject */)
 	case "directiveObjectWithCustomGoModel":
-		return ec.fieldContext_Query_directiveObjectWithCustomGoModel(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 136 /* Query.directiveObjectWithCustomGoModel */)
 	case "directiveFieldDef":
-		return ec.fieldContext_Query_directiveFieldDef(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 137 /* Query.directiveFieldDef */)
 	case "directiveField":
-		return ec.fieldContext_Query_directiveField(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 138 /* Query.directiveField */)
 	case "directiveDouble":
-		return ec.fieldContext_Query_directiveDouble(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 139 /* Query.directiveDouble */)
 	case "directiveUnimplemented":
-		return ec.fieldContext_Query_directiveUnimplemented(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 140 /* Query.directiveUnimplemented */)
 	case "embeddedCase1":
-		return ec.fieldContext_Query_embeddedCase1(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 141 /* Query.embeddedCase1 */)
 	case "embeddedCase2":
-		return ec.fieldContext_Query_embeddedCase2(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 142 /* Query.embeddedCase2 */)
 	case "embeddedCase3":
-		return ec.fieldContext_Query_embeddedCase3(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 143 /* Query.embeddedCase3 */)
 	case "enumInInput":
-		return ec.fieldContext_Query_enumInInput(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 144 /* Query.enumInInput */)
 	case "searchProducts":
-		return ec.fieldContext_Query_searchProducts(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 145 /* Query.searchProducts */)
 	case "searchRequired":
-		return ec.fieldContext_Query_searchRequired(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 146 /* Query.searchRequired */)
 	case "searchProductsNormal":
-		return ec.fieldContext_Query_searchProductsNormal(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 147 /* Query.searchProductsNormal */)
 	case "searchWithDefaults":
-		return ec.fieldContext_Query_searchWithDefaults(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 148 /* Query.searchWithDefaults */)
 	case "searchMixed":
-		return ec.fieldContext_Query_searchMixed(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 149 /* Query.searchMixed */)
 	case "filterProducts":
-		return ec.fieldContext_Query_filterProducts(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 150 /* Query.filterProducts */)
 	case "findProducts":
-		return ec.fieldContext_Query_findProducts(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 151 /* Query.findProducts */)
 	case "searchWithDirectives":
-		return ec.fieldContext_Query_searchWithDirectives(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 152 /* Query.searchWithDirectives */)
 	case "shapes":
-		return ec.fieldContext_Query_shapes(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 153 /* Query.shapes */)
 	case "noShape":
-		return ec.fieldContext_Query_noShape(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 154 /* Query.noShape */)
 	case "node":
-		return ec.fieldContext_Query_node(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 155 /* Query.node */)
 	case "noShapeTypedNil":
-		return ec.fieldContext_Query_noShapeTypedNil(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 156 /* Query.noShapeTypedNil */)
 	case "animal":
-		return ec.fieldContext_Query_animal(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 157 /* Query.animal */)
 	case "notAnInterface":
-		return ec.fieldContext_Query_notAnInterface(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 158 /* Query.notAnInterface */)
 	case "dog":
-		return ec.fieldContext_Query_dog(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 159 /* Query.dog */)
 	case "issue896a":
-		return ec.fieldContext_Query_issue896a(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 160 /* Query.issue896a */)
 	case "mapStringInterface":
-		return ec.fieldContext_Query_mapStringInterface(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 161 /* Query.mapStringInterface */)
 	case "mapNestedStringInterface":
-		return ec.fieldContext_Query_mapNestedStringInterface(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 162 /* Query.mapNestedStringInterface */)
 	case "mapNestedMapSlice":
-		return ec.fieldContext_Query_mapNestedMapSlice(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 163 /* Query.mapNestedMapSlice */)
 	case "errorBubble":
-		return ec.fieldContext_Query_errorBubble(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 164 /* Query.errorBubble */)
 	case "errorBubbleList":
-		return ec.fieldContext_Query_errorBubbleList(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 165 /* Query.errorBubbleList */)
 	case "errorList":
-		return ec.fieldContext_Query_errorList(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 166 /* Query.errorList */)
 	case "errors":
-		return ec.fieldContext_Query_errors(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 167 /* Query.errors */)
 	case "valid":
-		return ec.fieldContext_Query_valid(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 168 /* Query.valid */)
 	case "invalid":
-		return ec.fieldContext_Query_invalid(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 169 /* Query.invalid */)
 	case "panics":
-		return ec.fieldContext_Query_panics(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 170 /* Query.panics */)
 	case "primitiveObject":
-		return ec.fieldContext_Query_primitiveObject(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 171 /* Query.primitiveObject */)
 	case "primitiveStringObject":
-		return ec.fieldContext_Query_primitiveStringObject(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 172 /* Query.primitiveStringObject */)
 	case "ptrToAnyContainer":
-		return ec.fieldContext_Query_ptrToAnyContainer(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 173 /* Query.ptrToAnyContainer */)
 	case "ptrToSliceContainer":
-		return ec.fieldContext_Query_ptrToSliceContainer(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 174 /* Query.ptrToSliceContainer */)
 	case "infinity":
-		return ec.fieldContext_Query_infinity(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 175 /* Query.infinity */)
 	case "stringFromContextInterface":
-		return ec.fieldContext_Query_stringFromContextInterface(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 176 /* Query.stringFromContextInterface */)
 	case "stringFromContextFunction":
-		return ec.fieldContext_Query_stringFromContextFunction(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 177 /* Query.stringFromContextFunction */)
 	case "defaultScalar":
-		return ec.fieldContext_Query_defaultScalar(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 178 /* Query.defaultScalar */)
 	case "skipInclude":
-		return ec.fieldContext_Query_skipInclude(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 179 /* Query.skipInclude */)
 	case "slices":
-		return ec.fieldContext_Query_slices(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 180 /* Query.slices */)
 	case "scalarSlice":
-		return ec.fieldContext_Query_scalarSlice(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 181 /* Query.scalarSlice */)
 	case "fallback":
-		return ec.fieldContext_Query_fallback(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 182 /* Query.fallback */)
 	case "optionalUnion":
-		return ec.fieldContext_Query_optionalUnion(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 183 /* Query.optionalUnion */)
 	case "vOkCaseValue":
-		return ec.fieldContext_Query_vOkCaseValue(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 184 /* Query.vOkCaseValue */)
 	case "vOkCaseNil":
-		return ec.fieldContext_Query_vOkCaseNil(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 185 /* Query.vOkCaseNil */)
 	case "validType":
-		return ec.fieldContext_Query_validType(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 186 /* Query.validType */)
 	case "variadicModel":
-		return ec.fieldContext_Query_variadicModel(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 187 /* Query.variadicModel */)
 	case "wrappedStruct":
-		return ec.fieldContext_Query_wrappedStruct(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 188 /* Query.wrappedStruct */)
 	case "wrappedScalar":
-		return ec.fieldContext_Query_wrappedScalar(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 189 /* Query.wrappedScalar */)
 	case "wrappedMap":
-		return ec.fieldContext_Query_wrappedMap(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 190 /* Query.wrappedMap */)
 	case "wrappedSlice":
-		return ec.fieldContext_Query_wrappedSlice(ctx, field)
-	case "__schema":
-		return ec.fieldContext_Query___schema(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 191 /* Query.wrappedSlice */)
 	case "__type":
-		return ec.fieldContext_Query___type(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 192 /* Query.__type */)
+	case "__schema":
+		return ec.childFieldContextByID(ctx, field, 193 /* Query.__schema */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Query", field.Name)
+}
+
+func (ec *executionContext) childFields_Shape(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("FieldContext.Child cannot be called on type INTERFACE")
+}
+
+func (ec *executionContext) childFields_ShapeUnion(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type ShapeUnion does not have child fields")
 }
 
 func (ec *executionContext) childFields_Size(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "height":
-		return ec.fieldContext_Size_height(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 198 /* Size.height */)
 	case "weight":
-		return ec.fieldContext_Size_weight(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 199 /* Size.weight */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Size", field.Name)
 }
@@ -3981,9 +4444,9 @@ func (ec *executionContext) childFields_Size(ctx context.Context, field graphql.
 func (ec *executionContext) childFields_SkipIncludeTestType(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "a":
-		return ec.fieldContext_SkipIncludeTestType_a(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 200 /* SkipIncludeTestType.a */)
 	case "b":
-		return ec.fieldContext_SkipIncludeTestType_b(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 201 /* SkipIncludeTestType.b */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type SkipIncludeTestType", field.Name)
 }
@@ -3991,29 +4454,49 @@ func (ec *executionContext) childFields_SkipIncludeTestType(ctx context.Context,
 func (ec *executionContext) childFields_Slices(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "test1":
-		return ec.fieldContext_Slices_test1(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 202 /* Slices.test1 */)
 	case "test2":
-		return ec.fieldContext_Slices_test2(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 203 /* Slices.test2 */)
 	case "test3":
-		return ec.fieldContext_Slices_test3(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 204 /* Slices.test3 */)
 	case "test4":
-		return ec.fieldContext_Slices_test4(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 205 /* Slices.test4 */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Slices", field.Name)
+}
+
+func (ec *executionContext) childFields_String(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type String does not have child fields")
+}
+
+func (ec *executionContext) childFields_StringFromContextFunction(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type StringFromContextFunction does not have child fields")
+}
+
+func (ec *executionContext) childFields_StringFromContextInterface(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type StringFromContextInterface does not have child fields")
+}
+
+func (ec *executionContext) childFields_TestUnion(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type TestUnion does not have child fields")
+}
+
+func (ec *executionContext) childFields_Time(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type Time does not have child fields")
 }
 
 func (ec *executionContext) childFields_User(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
-		return ec.fieldContext_User_id(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 214 /* User.id */)
 	case "friends":
-		return ec.fieldContext_User_friends(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 215 /* User.friends */)
 	case "created":
-		return ec.fieldContext_User_created(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 216 /* User.created */)
 	case "updated":
-		return ec.fieldContext_User_updated(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 217 /* User.updated */)
 	case "pets":
-		return ec.fieldContext_User_pets(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 218 /* User.pets */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type User", field.Name)
 }
@@ -4021,7 +4504,7 @@ func (ec *executionContext) childFields_User(ctx context.Context, field graphql.
 func (ec *executionContext) childFields_VOkCaseNil(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "value":
-		return ec.fieldContext_VOkCaseNil_value(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 219 /* VOkCaseNil.value */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type VOkCaseNil", field.Name)
 }
@@ -4029,7 +4512,7 @@ func (ec *executionContext) childFields_VOkCaseNil(ctx context.Context, field gr
 func (ec *executionContext) childFields_VOkCaseValue(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "value":
-		return ec.fieldContext_VOkCaseValue_value(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 220 /* VOkCaseValue.value */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type VOkCaseValue", field.Name)
 }
@@ -4037,13 +4520,13 @@ func (ec *executionContext) childFields_VOkCaseValue(ctx context.Context, field 
 func (ec *executionContext) childFields_ValidType(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "differentCase":
-		return ec.fieldContext_ValidType_differentCase(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 221 /* ValidType.differentCase */)
 	case "different_case":
-		return ec.fieldContext_ValidType_different_case(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 222 /* ValidType.different_case */)
 	case "validInputKeywords":
-		return ec.fieldContext_ValidType_validInputKeywords(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 223 /* ValidType.validInputKeywords */)
 	case "validArgs":
-		return ec.fieldContext_ValidType_validArgs(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 224 /* ValidType.validArgs */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ValidType", field.Name)
 }
@@ -4051,7 +4534,7 @@ func (ec *executionContext) childFields_ValidType(ctx context.Context, field gra
 func (ec *executionContext) childFields_VariadicModel(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "value":
-		return ec.fieldContext_VariadicModel_value(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 225 /* VariadicModel.value */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type VariadicModel", field.Name)
 }
@@ -4059,15 +4542,19 @@ func (ec *executionContext) childFields_VariadicModel(ctx context.Context, field
 func (ec *executionContext) childFields_WrappedMap(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "get":
-		return ec.fieldContext_WrappedMap_get(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 226 /* WrappedMap.get */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type WrappedMap", field.Name)
+}
+
+func (ec *executionContext) childFields_WrappedScalar(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type WrappedScalar does not have child fields")
 }
 
 func (ec *executionContext) childFields_WrappedSlice(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "get":
-		return ec.fieldContext_WrappedSlice_get(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 227 /* WrappedSlice.get */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type WrappedSlice", field.Name)
 }
@@ -4075,9 +4562,9 @@ func (ec *executionContext) childFields_WrappedSlice(ctx context.Context, field 
 func (ec *executionContext) childFields_WrappedStruct(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.fieldContext_WrappedStruct_name(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 228 /* WrappedStruct.name */)
 	case "desc":
-		return ec.fieldContext_WrappedStruct_desc(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 229 /* WrappedStruct.desc */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type WrappedStruct", field.Name)
 }
@@ -4085,29 +4572,33 @@ func (ec *executionContext) childFields_WrappedStruct(ctx context.Context, field
 func (ec *executionContext) childFields___Directive(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.fieldContext___Directive_name(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 232 /* __Directive.name */)
 	case "description":
-		return ec.fieldContext___Directive_description(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 233 /* __Directive.description */)
 	case "isRepeatable":
-		return ec.fieldContext___Directive_isRepeatable(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 234 /* __Directive.isRepeatable */)
 	case "locations":
-		return ec.fieldContext___Directive_locations(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 235 /* __Directive.locations */)
 	case "args":
-		return ec.fieldContext___Directive_args(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 236 /* __Directive.args */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type __Directive", field.Name)
+}
+
+func (ec *executionContext) childFields___DirectiveLocation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type __DirectiveLocation does not have child fields")
 }
 
 func (ec *executionContext) childFields___EnumValue(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.fieldContext___EnumValue_name(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 237 /* __EnumValue.name */)
 	case "description":
-		return ec.fieldContext___EnumValue_description(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 238 /* __EnumValue.description */)
 	case "isDeprecated":
-		return ec.fieldContext___EnumValue_isDeprecated(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 239 /* __EnumValue.isDeprecated */)
 	case "deprecationReason":
-		return ec.fieldContext___EnumValue_deprecationReason(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 240 /* __EnumValue.deprecationReason */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type __EnumValue", field.Name)
 }
@@ -4115,17 +4606,17 @@ func (ec *executionContext) childFields___EnumValue(ctx context.Context, field g
 func (ec *executionContext) childFields___Field(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.fieldContext___Field_name(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 241 /* __Field.name */)
 	case "description":
-		return ec.fieldContext___Field_description(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 242 /* __Field.description */)
 	case "args":
-		return ec.fieldContext___Field_args(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 243 /* __Field.args */)
 	case "type":
-		return ec.fieldContext___Field_type(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 244 /* __Field.type */)
 	case "isDeprecated":
-		return ec.fieldContext___Field_isDeprecated(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 245 /* __Field.isDeprecated */)
 	case "deprecationReason":
-		return ec.fieldContext___Field_deprecationReason(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 246 /* __Field.deprecationReason */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type __Field", field.Name)
 }
@@ -4133,17 +4624,17 @@ func (ec *executionContext) childFields___Field(ctx context.Context, field graph
 func (ec *executionContext) childFields___InputValue(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.fieldContext___InputValue_name(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 247 /* __InputValue.name */)
 	case "description":
-		return ec.fieldContext___InputValue_description(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 248 /* __InputValue.description */)
 	case "type":
-		return ec.fieldContext___InputValue_type(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 249 /* __InputValue.type */)
 	case "defaultValue":
-		return ec.fieldContext___InputValue_defaultValue(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 250 /* __InputValue.defaultValue */)
 	case "isDeprecated":
-		return ec.fieldContext___InputValue_isDeprecated(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 251 /* __InputValue.isDeprecated */)
 	case "deprecationReason":
-		return ec.fieldContext___InputValue_deprecationReason(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 252 /* __InputValue.deprecationReason */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type __InputValue", field.Name)
 }
@@ -4151,17 +4642,17 @@ func (ec *executionContext) childFields___InputValue(ctx context.Context, field 
 func (ec *executionContext) childFields___Schema(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "description":
-		return ec.fieldContext___Schema_description(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 253 /* __Schema.description */)
 	case "types":
-		return ec.fieldContext___Schema_types(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 254 /* __Schema.types */)
 	case "queryType":
-		return ec.fieldContext___Schema_queryType(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 255 /* __Schema.queryType */)
 	case "mutationType":
-		return ec.fieldContext___Schema_mutationType(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 256 /* __Schema.mutationType */)
 	case "subscriptionType":
-		return ec.fieldContext___Schema_subscriptionType(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 257 /* __Schema.subscriptionType */)
 	case "directives":
-		return ec.fieldContext___Schema_directives(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 258 /* __Schema.directives */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type __Schema", field.Name)
 }
@@ -4169,29 +4660,33 @@ func (ec *executionContext) childFields___Schema(ctx context.Context, field grap
 func (ec *executionContext) childFields___Type(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "kind":
-		return ec.fieldContext___Type_kind(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 259 /* __Type.kind */)
 	case "name":
-		return ec.fieldContext___Type_name(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 260 /* __Type.name */)
 	case "description":
-		return ec.fieldContext___Type_description(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 261 /* __Type.description */)
 	case "specifiedByURL":
-		return ec.fieldContext___Type_specifiedByURL(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 262 /* __Type.specifiedByURL */)
 	case "fields":
-		return ec.fieldContext___Type_fields(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 263 /* __Type.fields */)
 	case "interfaces":
-		return ec.fieldContext___Type_interfaces(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 264 /* __Type.interfaces */)
 	case "possibleTypes":
-		return ec.fieldContext___Type_possibleTypes(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 265 /* __Type.possibleTypes */)
 	case "enumValues":
-		return ec.fieldContext___Type_enumValues(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 266 /* __Type.enumValues */)
 	case "inputFields":
-		return ec.fieldContext___Type_inputFields(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 267 /* __Type.inputFields */)
 	case "ofType":
-		return ec.fieldContext___Type_ofType(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 268 /* __Type.ofType */)
 	case "isOneOf":
-		return ec.fieldContext___Type_isOneOf(ctx, field)
+		return ec.childFieldContextByID(ctx, field, 269 /* __Type.isOneOf */)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type __Type", field.Name)
+}
+
+func (ec *executionContext) childFields___TypeKind(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type __TypeKind does not have child fields")
 }
 
 func (ec *executionContext) _queryMiddleware(ctx context.Context, obj *ast.OperationDefinition, next func(ctx context.Context) (any, error)) graphql.Marshaler {

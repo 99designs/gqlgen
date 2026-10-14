@@ -27,7 +27,9 @@ func (ec *executionContext) _SkipIncludeTestType_a(ctx context.Context, field gr
 		ctx,
 		ec.OperationContext,
 		field,
-		ec.fieldContext_SkipIncludeTestType_a,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContextByID(ctx, field, 200 /* SkipIncludeTestType.a */)
+		},
 		func(ctx context.Context) (any, error) {
 			return obj.A, nil
 		},
@@ -40,16 +42,15 @@ func (ec *executionContext) _SkipIncludeTestType_a(ctx context.Context, field gr
 		false,
 	)
 }
-func (ec *executionContext) fieldContext_SkipIncludeTestType_a(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("SkipIncludeTestType", field, false, false, "String")
-}
 
 func (ec *executionContext) _SkipIncludeTestType_b(ctx context.Context, field graphql.CollectedField, obj *SkipIncludeTestType) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
 		field,
-		ec.fieldContext_SkipIncludeTestType_b,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContextByID(ctx, field, 201 /* SkipIncludeTestType.b */)
+		},
 		func(ctx context.Context) (any, error) {
 			return obj.B, nil
 		},
@@ -61,9 +62,6 @@ func (ec *executionContext) _SkipIncludeTestType_b(ctx context.Context, field gr
 		true,
 		false,
 	)
-}
-func (ec *executionContext) fieldContext_SkipIncludeTestType_b(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("SkipIncludeTestType", field, false, false, "String")
 }
 
 // endregion **************************** field.gotpl *****************************

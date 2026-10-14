@@ -23,7 +23,7 @@ import (
 // region    **************************** field.gotpl *****************************
 
 func (ec *executionContext) _NestedQueryPayload_query(ctx context.Context, field graphql.CollectedField, obj *NestedQueryPayload) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContext_NestedQueryPayload_query(ctx, field)
+	fc, err := ec.fieldContextByID(ctx, field, 78 /* NestedQueryPayload.query */)
 	if err != nil {
 		return graphql.Null
 	}
@@ -37,18 +37,6 @@ func (ec *executionContext) _NestedQueryPayload_query(ctx context.Context, field
 	res := &Query{}
 	fc.Result = res
 	return ec.marshalOQuery2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐQuery(ctx, field.Selections, res)
-}
-func (ec *executionContext) fieldContext_NestedQueryPayload_query(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "NestedQueryPayload",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.childFields_Query(ctx, field)
-		},
-	}
-	return fc, nil
 }
 
 // endregion **************************** field.gotpl *****************************

@@ -140,6 +140,9 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 	if len(dg.Defers) == 0 {
 		return
 	}
+	if dg.Path == nil {
+		dg.Path = GetPath(dg.Context)
+	}
 
 	groupCtx, stop := dg.Context, func() {}
 	var q *deferQueue

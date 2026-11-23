@@ -23,7 +23,7 @@ import (
 // region    **************************** field.gotpl *****************************
 
 func (ec *executionContext) _NestedQueryPayload_query(ctx context.Context, field graphql.CollectedField, obj *NestedQueryPayload) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContextByID(ctx, field, 78 /* NestedQueryPayload.query */)
+	fc, err := graphql.NewFieldContext(field, "NestedQueryPayload", ec.childFields_Query, false, false)
 	if err != nil {
 		return graphql.Null
 	}

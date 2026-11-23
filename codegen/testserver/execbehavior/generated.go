@@ -1516,7 +1516,6 @@ func (e *executableSchema) ExecWithEventContext(ctx context.Context) graphql.Res
 
 type executionContext struct {
 	*graphql.ExecutionContextState[ResolverRoot, DirectiveRoot, ComplexityRoot]
-	fieldContextDescs []fieldContextDesc
 }
 
 func newExecutionContext(
@@ -1531,7 +1530,6 @@ func newExecutionContext(
 			parsedSchema,
 			deferredResults,
 		),
-		fieldContextDescs: fieldContextDescs,
 	}
 }
 
@@ -1578,287 +1576,37 @@ var sources = []*ast.Source{
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
-// fieldContextDesc is the request-independent part of a field's graphql.FieldContext.
-type fieldContextDesc struct {
-	object     string
-	child      func(ec *executionContext, ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error)
-	args       func(ec *executionContext, ctx context.Context, rawArgs map[string]any) (map[string]any, error)
-	isMethod   bool
-	isResolver bool
-}
-
-// fieldContextDescs holds one row per schema field, indexed by integer literals at call
-// sites.
-var fieldContextDescs = []fieldContextDesc{
-	0: {object: "ArgObject", child: (*executionContext).childFields_String, args: (*executionContext).field_ArgObject_echo_args, isMethod: true, isResolver: true}, // ArgObject.echo
-	1: {object: "ArgObject", child: (*executionContext).childFields_String},                                                                                        // ArgObject.ok
-
-	2: {object: "Cat", child: (*executionContext).childFields_String}, // Cat.name
-	3: {object: "Cat", child: (*executionContext).childFields_Int},    // Cat.lives
-
-	4: {object: "ChildProbe", child: (*executionContext).childFields_String},           // ChildProbe.scalar
-	5: {object: "ChildProbe", child: (*executionContext).childFields_ProbeEnum},        // ChildProbe.enumValue
-	6: {object: "ChildProbe", child: (*executionContext).childFields_ProbeUnion},       // ChildProbe.union
-	7: {object: "ChildProbe", child: (*executionContext).childFields_MarkedNode},       // ChildProbe.iface
-	8: {object: "ChildProbe", child: (*executionContext).childFields_ChildProbeObject}, // ChildProbe.object
-	9: {object: "ChildProbe", child: (*executionContext).childFields_ChildProbeObject}, // ChildProbe.list
-
-	10: {object: "ChildProbeObject", child: (*executionContext).childFields_ID},                                                                   // ChildProbeObject.id
-	11: {object: "ChildProbeObject", child: (*executionContext).childFields_String, args: (*executionContext).field_ChildProbeObject_nested_args}, // ChildProbeObject.nested
-
-	12: {object: "DeferItem", child: (*executionContext).childFields_Int},                                      // DeferItem.id
-	13: {object: "DeferItem", child: (*executionContext).childFields_String, isMethod: true, isResolver: true}, // DeferItem.slow
-	14: {object: "DeferItem", child: (*executionContext).childFields_String, isMethod: true, isResolver: true}, // DeferItem.failing
-	15: {object: "DeferItem", child: (*executionContext).childFields_String, isMethod: true, isResolver: true}, // DeferItem.nonNullFailing
-
-	16: {object: "Described", child: (*executionContext).childFields_String, args: (*executionContext).field_Described_name_args}, // Described.name
-	17: {object: "Described", child: (*executionContext).childFields_String},                                                      // Described.oldName
-	18: {object: "Described", child: (*executionContext).childFields_Url},                                                         // Described.link
-
-	19: {object: "Dog", child: (*executionContext).childFields_String},  // Dog.name
-	20: {object: "Dog", child: (*executionContext).childFields_Boolean}, // Dog.barks
-
-	21: {object: "ErrorProbe", child: (*executionContext).childFields_String},                                   // ErrorProbe.ok
-	22: {object: "ErrorProbe", child: (*executionContext).childFields_String, isMethod: true, isResolver: true}, // ErrorProbe.failing
-	23: {object: "ErrorProbe", child: (*executionContext).childFields_String, isMethod: true, isResolver: true}, // ErrorProbe.failingNonNull
-	24: {object: "ErrorProbe", child: (*executionContext).childFields_String, isMethod: true, isResolver: true}, // ErrorProbe.withExtensions
-	25: {object: "ErrorProbe", child: (*executionContext).childFields_String, isMethod: true, isResolver: true}, // ErrorProbe.multiple
-	26: {object: "ErrorProbe", child: (*executionContext).childFields_String, isMethod: true, isResolver: true}, // ErrorProbe.valueAndError
-
-	27: {object: "IntWidths", child: (*executionContext).childFields_Int}, // IntWidths.narrow
-	28: {object: "IntWidths", child: (*executionContext).childFields_Int}, // IntWidths.wide
-	29: {object: "IntWidths", child: (*executionContext).childFields_Int}, // IntWidths.optional
-	30: {object: "IntWidths", child: (*executionContext).childFields_Int}, // IntWidths.list
-
-	31: {object: "LimitedItem", child: (*executionContext).childFields_Int},                                   // LimitedItem.id
-	32: {object: "LimitedItem", child: (*executionContext).childFields_Int, isMethod: true, isResolver: true}, // LimitedItem.slow
-
-	33: {object: "MapOut", child: (*executionContext).childFields_String}, // MapOut.text
-	34: {object: "MapOut", child: (*executionContext).childFields_Int},    // MapOut.count
-
-	35: {object: "MarkedChild", child: (*executionContext).childFields_String},                                       // MarkedChild.value
-	36: {object: "MarkedChild", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},     // MarkedChild.resolvedValue
-	37: {object: "MarkedChild", child: (*executionContext).childFields_MarkedNode, isMethod: true, isResolver: true}, // MarkedChild.node
-	38: {object: "MarkedChild", child: (*executionContext).childFields_MarkedNode},                                   // MarkedChild.plainNode
-
-	39: {object: "MarkedLeaf", child: (*executionContext).childFields_ID}, // MarkedLeaf.id
-
-	40: {object: "MarkedParent", child: (*executionContext).childFields_String},      // MarkedParent.name
-	41: {object: "MarkedParent", child: (*executionContext).childFields_MarkedChild}, // MarkedParent.child
-
-	42: {object: "Mutation", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                          // Mutation.touch
-	43: {object: "Mutation", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                          // Mutation.panicking
-	44: {object: "Mutation", child: (*executionContext).childFields_String, args: (*executionContext).field_Mutation_appendLog_args, isMethod: true, isResolver: true}, // Mutation.appendLog
-
-	45: {object: "Nullability", child: (*executionContext).childFields_String}, // Nullability.optional
-	46: {object: "Nullability", child: (*executionContext).childFields_String}, // Nullability.required
-	47: {object: "Nullability", child: (*executionContext).childFields_String}, // Nullability.requiredElems
-	48: {object: "Nullability", child: (*executionContext).childFields_String}, // Nullability.requiredList
-	49: {object: "Nullability", child: (*executionContext).childFields_String}, // Nullability.nested
-	50: {object: "Nullability", child: (*executionContext).childFields_Dog},    // Nullability.requiredObject
-	51: {object: "Nullability", child: (*executionContext).childFields_Dog},    // Nullability.requiredDogs
-
-	52: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                 // Query.ping
-	53: {object: "Query", child: (*executionContext).childFields_Animal, isMethod: true, isResolver: true},                                                                 // Query.animals
-	54: {object: "Query", child: (*executionContext).childFields_Pet, isMethod: true, isResolver: true},                                                                    // Query.pets
-	55: {object: "Query", child: (*executionContext).childFields_Animal, args: (*executionContext).field_Query_strangeAnimal_args, isMethod: true, isResolver: true},       // Query.strangeAnimal
-	56: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_argProbe_args, isMethod: true, isResolver: true},            // Query.argProbe
-	57: {object: "Query", child: (*executionContext).childFields_ArgObject, isMethod: true, isResolver: true},                                                              // Query.argObject
-	58: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                 // Query.strictDirective
-	59: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                 // Query.badStrictDirective
-	60: {object: "Query", child: (*executionContext).childFields_DeferItem, isMethod: true, isResolver: true},                                                              // Query.deferItem
-	61: {object: "Query", child: (*executionContext).childFields_DeferItem, isMethod: true, isResolver: true},                                                              // Query.deferItems
-	62: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                 // Query.wrapped
-	63: {object: "Query", child: (*executionContext).childFields_ChildProbe, isMethod: true, isResolver: true},                                                             // Query.childProbe
-	64: {object: "Query", child: (*executionContext).childFields_Maybe, args: (*executionContext).field_Query_maybe_args, isMethod: true, isResolver: true},                // Query.maybe
-	65: {object: "Query", child: (*executionContext).childFields_Maybe, args: (*executionContext).field_Query_maybeNonNull_args, isMethod: true, isResolver: true},         // Query.maybeNonNull
-	66: {object: "Query", child: (*executionContext).childFields_CtxMaybe, args: (*executionContext).field_Query_ctxMaybe_args, isMethod: true, isResolver: true},          // Query.ctxMaybe
-	67: {object: "Query", child: (*executionContext).childFields_CtxMaybe, args: (*executionContext).field_Query_ctxMaybeNonNull_args, isMethod: true, isResolver: true},   // Query.ctxMaybeNonNull
-	68: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_coerce_args, isMethod: true, isResolver: true},              // Query.coerce
-	69: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_resolvedInput_args, isMethod: true, isResolver: true},       // Query.resolvedInput
-	70: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_checkedInput_args, isMethod: true, isResolver: true},        // Query.checkedInput
-	71: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_coordinates_args, isMethod: true, isResolver: true},         // Query.coordinates
-	72: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_nullableCoordinates_args, isMethod: true, isResolver: true}, // Query.nullableCoordinates
-	73: {object: "Query", child: (*executionContext).childFields_IntWidths, args: (*executionContext).field_Query_intWidths_args, isMethod: true, isResolver: true},        // Query.intWidths
-	74: {object: "Query", child: (*executionContext).childFields_Described, args: (*executionContext).field_Query_described_args, isMethod: true, isResolver: true},        // Query.described
-	75: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_mapNote_args, isMethod: true, isResolver: true},             // Query.mapNote
-	76: {object: "Query", child: (*executionContext).childFields_MarkedParent, isMethod: true, isResolver: true},                                                           // Query.markedParent
-	77: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_unmarshalNamed_args, isMethod: true, isResolver: true},      // Query.unmarshalNamed
-	78: {object: "Query", child: (*executionContext).childFields_Nullability, args: (*executionContext).field_Query_nullability_args, isMethod: true, isResolver: true},    // Query.nullability
-	79: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_omittable_args, isMethod: true, isResolver: true},           // Query.omittable
-	80: {object: "Query", child: (*executionContext).childFields_MapOut, isMethod: true, isResolver: true},                                                                 // Query.mapOut
-	81: {object: "Query", child: (*executionContext).childFields_Float, isMethod: true, isResolver: true},                                                                  // Query.infinite
-	82: {object: "Query", child: (*executionContext).childFields_Float, isMethod: true, isResolver: true},                                                                  // Query.nullableInfinite
-	83: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                 // Query.panicking
-	84: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                 // Query.panickingNonNull
-	85: {object: "Query", child: (*executionContext).childFields_ErrorProbe, isMethod: true, isResolver: true},                                                             // Query.errorProbe
-	86: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                 // Query.failingRoot
-	87: {object: "Query", child: (*executionContext).childFields_Viewer, isMethod: true, isResolver: true},                                                                 // Query.viewer
-	88: {object: "Query", child: (*executionContext).childFields_ValueViewer, isMethod: true, isResolver: true},                                                            // Query.valueViewer
-	89: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                 // Query.anyArgAbsent
-	90: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                 // Query.anyArgNull
-	91: {object: "Query", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                                 // Query.anyArgMap
-	92: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_defaultMap_args, isMethod: true, isResolver: true},          // Query.defaultMap
-	93: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_generationOnly_args, isMethod: true, isResolver: true},      // Query.generationOnly
-	94: {object: "Query", child: (*executionContext).childFields_LimitedItem, args: (*executionContext).field_Query_limitedItems_args, isMethod: true, isResolver: true},   // Query.limitedItems
-	95: {object: "Query", child: (*executionContext).childFields_WrongTypes, isMethod: true, isResolver: true},                                                             // Query.wrongTypes
-	96: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_wrongTypeArg_args, isMethod: true, isResolver: true},        // Query.wrongTypeArg
-	97: {object: "Query", child: (*executionContext).childFields_String, args: (*executionContext).field_Query_wrongTypeInput_args, isMethod: true, isResolver: true},      // Query.wrongTypeInput
-	98: {object: "Query", child: (*executionContext).childFields___Type, args: (*executionContext).field_Query___type_args, isMethod: true},                                // Query.__type
-	99: {object: "Query", child: (*executionContext).childFields___Schema, isMethod: true},                                                                                 // Query.__schema
-
-	100: {object: "Subscription", child: (*executionContext).childFields_Int, args: (*executionContext).field_Subscription_count_args, isMethod: true, isResolver: true},  // Subscription.count
-	101: {object: "Subscription", child: (*executionContext).childFields_Int, args: (*executionContext).field_Subscription_events_args, isMethod: true, isResolver: true}, // Subscription.events
-	102: {object: "Subscription", child: (*executionContext).childFields_Int, isMethod: true, isResolver: true},                                                           // Subscription.failing
-	103: {object: "Subscription", child: (*executionContext).childFields_Int, isMethod: true, isResolver: true},                                                           // Subscription.failingEvents
-	104: {object: "Subscription", child: (*executionContext).childFields_Int, isMethod: true, isResolver: true},                                                           // Subscription.nilStream
-	105: {object: "Subscription", child: (*executionContext).childFields_Int, isMethod: true, isResolver: true},                                                           // Subscription.nullableNilStream
-	106: {object: "Subscription", child: (*executionContext).childFields_Int, isMethod: true, isResolver: true},                                                           // Subscription.nilEvents
-	107: {object: "Subscription", child: (*executionContext).childFields_Int, isMethod: true, isResolver: true},                                                           // Subscription.panicking
-	108: {object: "Subscription", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                        // Subscription.replacedStream
-	109: {object: "Subscription", child: (*executionContext).childFields_String, isMethod: true, isResolver: true},                                                        // Subscription.replacedEvents
-	110: {object: "Subscription", child: (*executionContext).childFields_Int, isMethod: true, isResolver: true},                                                           // Subscription.wrongType
-	111: {object: "Subscription", child: (*executionContext).childFields_Int, isMethod: true, isResolver: true},                                                           // Subscription.wrongTypeEvents
-	112: {object: "Subscription", child: (*executionContext).childFields_Int, isMethod: true, isResolver: true},                                                           // Subscription.silentEvents
-	113: {object: "Subscription", child: (*executionContext).childFields_Animal, isMethod: true, isResolver: true},                                                        // Subscription.nilAnimal
-	114: {object: "Subscription", child: (*executionContext).childFields_Animal, isMethod: true, isResolver: true},                                                        // Subscription.nullableNilAnimal
-
-	115: {object: "ValueViewer", child: (*executionContext).childFields_String}, // ValueViewer.name
-	116: {object: "ValueViewer", child: (*executionContext).childFields_Query},  // ValueViewer.query
-
-	117: {object: "Viewer", child: (*executionContext).childFields_String},   // Viewer.name
-	118: {object: "Viewer", child: (*executionContext).childFields_Query},    // Viewer.query
-	119: {object: "Viewer", child: (*executionContext).childFields_Query},    // Viewer.optionalQuery
-	120: {object: "Viewer", child: (*executionContext).childFields_Mutation}, // Viewer.mutation
-
-	121: {object: "WrongTypes", child: (*executionContext).childFields_String}, // WrongTypes.intAsString
-	122: {object: "WrongTypes", child: (*executionContext).childFields_String}, // WrongTypes.nonNullIntAsString
-	123: {object: "WrongTypes", child: (*executionContext).childFields_String}, // WrongTypes.marshaler
-	124: {object: "WrongTypes", child: (*executionContext).childFields_String}, // WrongTypes.replacedByMiddleware
-
-	125: {object: "__Directive", child: (*executionContext).childFields_String},                                                                              // __Directive.name
-	126: {object: "__Directive", child: (*executionContext).childFields_String, isMethod: true},                                                              // __Directive.description
-	127: {object: "__Directive", child: (*executionContext).childFields_Boolean},                                                                             // __Directive.isRepeatable
-	128: {object: "__Directive", child: (*executionContext).childFields___DirectiveLocation},                                                                 // __Directive.locations
-	129: {object: "__Directive", child: (*executionContext).childFields___InputValue, args: (*executionContext).field___Directive_args_args, isMethod: true}, // __Directive.args
-
-	130: {object: "__EnumValue", child: (*executionContext).childFields_String},                  // __EnumValue.name
-	131: {object: "__EnumValue", child: (*executionContext).childFields_String, isMethod: true},  // __EnumValue.description
-	132: {object: "__EnumValue", child: (*executionContext).childFields_Boolean, isMethod: true}, // __EnumValue.isDeprecated
-	133: {object: "__EnumValue", child: (*executionContext).childFields_String, isMethod: true},  // __EnumValue.deprecationReason
-
-	134: {object: "__Field", child: (*executionContext).childFields_String},                                                                          // __Field.name
-	135: {object: "__Field", child: (*executionContext).childFields_String, isMethod: true},                                                          // __Field.description
-	136: {object: "__Field", child: (*executionContext).childFields___InputValue, args: (*executionContext).field___Field_args_args, isMethod: true}, // __Field.args
-	137: {object: "__Field", child: (*executionContext).childFields___Type},                                                                          // __Field.type
-	138: {object: "__Field", child: (*executionContext).childFields_Boolean, isMethod: true},                                                         // __Field.isDeprecated
-	139: {object: "__Field", child: (*executionContext).childFields_String, isMethod: true},                                                          // __Field.deprecationReason
-
-	140: {object: "__InputValue", child: (*executionContext).childFields_String},                  // __InputValue.name
-	141: {object: "__InputValue", child: (*executionContext).childFields_String, isMethod: true},  // __InputValue.description
-	142: {object: "__InputValue", child: (*executionContext).childFields___Type},                  // __InputValue.type
-	143: {object: "__InputValue", child: (*executionContext).childFields_String},                  // __InputValue.defaultValue
-	144: {object: "__InputValue", child: (*executionContext).childFields_Boolean, isMethod: true}, // __InputValue.isDeprecated
-	145: {object: "__InputValue", child: (*executionContext).childFields_String, isMethod: true},  // __InputValue.deprecationReason
-
-	146: {object: "__Schema", child: (*executionContext).childFields_String, isMethod: true},      // __Schema.description
-	147: {object: "__Schema", child: (*executionContext).childFields___Type, isMethod: true},      // __Schema.types
-	148: {object: "__Schema", child: (*executionContext).childFields___Type, isMethod: true},      // __Schema.queryType
-	149: {object: "__Schema", child: (*executionContext).childFields___Type, isMethod: true},      // __Schema.mutationType
-	150: {object: "__Schema", child: (*executionContext).childFields___Type, isMethod: true},      // __Schema.subscriptionType
-	151: {object: "__Schema", child: (*executionContext).childFields___Directive, isMethod: true}, // __Schema.directives
-
-	152: {object: "__Type", child: (*executionContext).childFields___TypeKind, isMethod: true},                                                            // __Type.kind
-	153: {object: "__Type", child: (*executionContext).childFields_String, isMethod: true},                                                                // __Type.name
-	154: {object: "__Type", child: (*executionContext).childFields_String, isMethod: true},                                                                // __Type.description
-	155: {object: "__Type", child: (*executionContext).childFields_String, isMethod: true},                                                                // __Type.specifiedByURL
-	156: {object: "__Type", child: (*executionContext).childFields___Field, args: (*executionContext).field___Type_fields_args, isMethod: true},           // __Type.fields
-	157: {object: "__Type", child: (*executionContext).childFields___Type, isMethod: true},                                                                // __Type.interfaces
-	158: {object: "__Type", child: (*executionContext).childFields___Type, isMethod: true},                                                                // __Type.possibleTypes
-	159: {object: "__Type", child: (*executionContext).childFields___EnumValue, args: (*executionContext).field___Type_enumValues_args, isMethod: true},   // __Type.enumValues
-	160: {object: "__Type", child: (*executionContext).childFields___InputValue, args: (*executionContext).field___Type_inputFields_args, isMethod: true}, // __Type.inputFields
-	161: {object: "__Type", child: (*executionContext).childFields___Type, isMethod: true},                                                                // __Type.ofType
-	162: {object: "__Type", child: (*executionContext).childFields_Boolean, isMethod: true},                                                               // __Type.isOneOf
-}
-
-// fieldContextByID builds the FieldContext of a field without arguments. It is kept
-// small enough to inline, so field resolution gets no extra stack frame.
-func (ec *executionContext) fieldContextByID(ctx context.Context, field graphql.CollectedField, id int) (*graphql.FieldContext, error) {
-	d := &ec.fieldContextDescs[id]
-	return &graphql.FieldContext{
-		Object:     d.object,
-		Field:      field,
-		IsMethod:   d.isMethod,
-		IsResolver: d.isResolver,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return d.child(ec, ctx, field)
-		},
-	}, nil
-}
-
-// fieldContextWithArgsByID builds the FieldContext of a field with arguments and parses
-// them into Args.
-func (ec *executionContext) fieldContextWithArgsByID(ctx context.Context, field graphql.CollectedField, id int) (fc *graphql.FieldContext, err error) {
-	fc, _ = ec.fieldContextByID(ctx, field, id)
-	defer func() {
-		if r := recover(); r != nil {
-			err = ec.Recover(ctx, r)
-			ec.Error(ctx, err)
-		}
-	}()
-	ctx = graphql.WithFieldContext(ctx, fc)
-	if fc.Args, err = ec.fieldContextDescs[id].args(ec, ctx, field.ArgumentMap(ec.Variables)); err != nil {
-		ec.Error(ctx, err)
-		return fc, err
-	}
-	return fc, nil
-}
-
-// childFieldContextByID is the FieldContext constructor shared by the childFields_*
-// dispatchers. They are off the hot path, so a single non-inlined call keeps
-// fieldContextByID out of each of their cases.
-func (ec *executionContext) childFieldContextByID(ctx context.Context, field graphql.CollectedField, id int) (*graphql.FieldContext, error) {
-	if ec.fieldContextDescs[id].args != nil {
-		return ec.fieldContextWithArgsByID(ctx, field, id)
-	}
-	return ec.fieldContextByID(ctx, field, id)
-}
-
-// childFields_* functions are the FieldContext.Child dispatchers, generated once per type
-// that fields return rather than once per field.
-
-func (ec *executionContext) childFields_Animal(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("FieldContext.Child cannot be called on type INTERFACE")
-}
+// childFields_* are the FieldContext.Child values, one per type that fields return rather
+// than one per field: a shared value for scalars, enums, interfaces and unions, and a
+// dispatcher over the type's fields for objects.
+var childFields_Animal = graphql.AbstractChildFields("INTERFACE")
 
 func (ec *executionContext) childFields_ArgObject(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "echo":
-		return ec.childFieldContextByID(ctx, field, 0 /* ArgObject.echo */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_ArgObject_echo_args, "ArgObject", childFields_String, true, true, true)
 	case "ok":
-		return ec.childFieldContextByID(ctx, field, 1 /* ArgObject.ok */)
+		return graphql.NewChildFieldContext(field, "ArgObject", childFields_String, false, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ArgObject", field.Name)
 }
 
-func (ec *executionContext) childFields_Boolean(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("field of type Boolean does not have child fields")
-}
+var childFields_Boolean = graphql.NoChildFields("Boolean")
 
 func (ec *executionContext) childFields_ChildProbe(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "scalar":
-		return ec.childFieldContextByID(ctx, field, 4 /* ChildProbe.scalar */)
+		return graphql.NewChildFieldContext(field, "ChildProbe", childFields_String, false, false)
 	case "enumValue":
-		return ec.childFieldContextByID(ctx, field, 5 /* ChildProbe.enumValue */)
+		return graphql.NewChildFieldContext(field, "ChildProbe", childFields_ProbeEnum, false, false)
 	case "union":
-		return ec.childFieldContextByID(ctx, field, 6 /* ChildProbe.union */)
+		return graphql.NewChildFieldContext(field, "ChildProbe", childFields_ProbeUnion, false, false)
 	case "iface":
-		return ec.childFieldContextByID(ctx, field, 7 /* ChildProbe.iface */)
+		return graphql.NewChildFieldContext(field, "ChildProbe", childFields_MarkedNode, false, false)
 	case "object":
-		return ec.childFieldContextByID(ctx, field, 8 /* ChildProbe.object */)
+		return graphql.NewChildFieldContext(field, "ChildProbe", ec.childFields_ChildProbeObject, false, false)
 	case "list":
-		return ec.childFieldContextByID(ctx, field, 9 /* ChildProbe.list */)
+		return graphql.NewChildFieldContext(field, "ChildProbe", ec.childFields_ChildProbeObject, false, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ChildProbe", field.Name)
 }
@@ -1866,27 +1614,25 @@ func (ec *executionContext) childFields_ChildProbe(ctx context.Context, field gr
 func (ec *executionContext) childFields_ChildProbeObject(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
-		return ec.childFieldContextByID(ctx, field, 10 /* ChildProbeObject.id */)
+		return graphql.NewChildFieldContext(field, "ChildProbeObject", childFields_ID, false, false)
 	case "nested":
-		return ec.childFieldContextByID(ctx, field, 11 /* ChildProbeObject.nested */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_ChildProbeObject_nested_args, "ChildProbeObject", childFields_String, false, false, true)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ChildProbeObject", field.Name)
 }
 
-func (ec *executionContext) childFields_CtxMaybe(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("field of type CtxMaybe does not have child fields")
-}
+var childFields_CtxMaybe = graphql.NoChildFields("CtxMaybe")
 
 func (ec *executionContext) childFields_DeferItem(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
-		return ec.childFieldContextByID(ctx, field, 12 /* DeferItem.id */)
+		return graphql.NewChildFieldContext(field, "DeferItem", childFields_Int, false, false)
 	case "slow":
-		return ec.childFieldContextByID(ctx, field, 13 /* DeferItem.slow */)
+		return graphql.NewChildFieldContext(field, "DeferItem", childFields_String, true, true)
 	case "failing":
-		return ec.childFieldContextByID(ctx, field, 14 /* DeferItem.failing */)
+		return graphql.NewChildFieldContext(field, "DeferItem", childFields_String, true, true)
 	case "nonNullFailing":
-		return ec.childFieldContextByID(ctx, field, 15 /* DeferItem.nonNullFailing */)
+		return graphql.NewChildFieldContext(field, "DeferItem", childFields_String, true, true)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type DeferItem", field.Name)
 }
@@ -1894,11 +1640,11 @@ func (ec *executionContext) childFields_DeferItem(ctx context.Context, field gra
 func (ec *executionContext) childFields_Described(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.childFieldContextByID(ctx, field, 16 /* Described.name */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Described_name_args, "Described", childFields_String, false, false, true)
 	case "oldName":
-		return ec.childFieldContextByID(ctx, field, 17 /* Described.oldName */)
+		return graphql.NewChildFieldContext(field, "Described", childFields_String, false, false)
 	case "link":
-		return ec.childFieldContextByID(ctx, field, 18 /* Described.link */)
+		return graphql.NewChildFieldContext(field, "Described", childFields_Url, false, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Described", field.Name)
 }
@@ -1906,9 +1652,9 @@ func (ec *executionContext) childFields_Described(ctx context.Context, field gra
 func (ec *executionContext) childFields_Dog(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.childFieldContextByID(ctx, field, 19 /* Dog.name */)
+		return graphql.NewChildFieldContext(field, "Dog", childFields_String, false, false)
 	case "barks":
-		return ec.childFieldContextByID(ctx, field, 20 /* Dog.barks */)
+		return graphql.NewChildFieldContext(field, "Dog", childFields_Boolean, false, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Dog", field.Name)
 }
@@ -1916,43 +1662,35 @@ func (ec *executionContext) childFields_Dog(ctx context.Context, field graphql.C
 func (ec *executionContext) childFields_ErrorProbe(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "ok":
-		return ec.childFieldContextByID(ctx, field, 21 /* ErrorProbe.ok */)
+		return graphql.NewChildFieldContext(field, "ErrorProbe", childFields_String, false, false)
 	case "failing":
-		return ec.childFieldContextByID(ctx, field, 22 /* ErrorProbe.failing */)
+		return graphql.NewChildFieldContext(field, "ErrorProbe", childFields_String, true, true)
 	case "failingNonNull":
-		return ec.childFieldContextByID(ctx, field, 23 /* ErrorProbe.failingNonNull */)
+		return graphql.NewChildFieldContext(field, "ErrorProbe", childFields_String, true, true)
 	case "withExtensions":
-		return ec.childFieldContextByID(ctx, field, 24 /* ErrorProbe.withExtensions */)
+		return graphql.NewChildFieldContext(field, "ErrorProbe", childFields_String, true, true)
 	case "multiple":
-		return ec.childFieldContextByID(ctx, field, 25 /* ErrorProbe.multiple */)
+		return graphql.NewChildFieldContext(field, "ErrorProbe", childFields_String, true, true)
 	case "valueAndError":
-		return ec.childFieldContextByID(ctx, field, 26 /* ErrorProbe.valueAndError */)
+		return graphql.NewChildFieldContext(field, "ErrorProbe", childFields_String, true, true)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ErrorProbe", field.Name)
 }
 
-func (ec *executionContext) childFields_Float(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("field of type Float does not have child fields")
-}
-
-func (ec *executionContext) childFields_ID(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("field of type ID does not have child fields")
-}
-
-func (ec *executionContext) childFields_Int(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("field of type Int does not have child fields")
-}
+var childFields_Float = graphql.NoChildFields("Float")
+var childFields_ID = graphql.NoChildFields("ID")
+var childFields_Int = graphql.NoChildFields("Int")
 
 func (ec *executionContext) childFields_IntWidths(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "narrow":
-		return ec.childFieldContextByID(ctx, field, 27 /* IntWidths.narrow */)
+		return graphql.NewChildFieldContext(field, "IntWidths", childFields_Int, false, false)
 	case "wide":
-		return ec.childFieldContextByID(ctx, field, 28 /* IntWidths.wide */)
+		return graphql.NewChildFieldContext(field, "IntWidths", childFields_Int, false, false)
 	case "optional":
-		return ec.childFieldContextByID(ctx, field, 29 /* IntWidths.optional */)
+		return graphql.NewChildFieldContext(field, "IntWidths", childFields_Int, false, false)
 	case "list":
-		return ec.childFieldContextByID(ctx, field, 30 /* IntWidths.list */)
+		return graphql.NewChildFieldContext(field, "IntWidths", childFields_Int, false, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type IntWidths", field.Name)
 }
@@ -1960,9 +1698,9 @@ func (ec *executionContext) childFields_IntWidths(ctx context.Context, field gra
 func (ec *executionContext) childFields_LimitedItem(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
-		return ec.childFieldContextByID(ctx, field, 31 /* LimitedItem.id */)
+		return graphql.NewChildFieldContext(field, "LimitedItem", childFields_Int, false, false)
 	case "slow":
-		return ec.childFieldContextByID(ctx, field, 32 /* LimitedItem.slow */)
+		return graphql.NewChildFieldContext(field, "LimitedItem", childFields_Int, true, true)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type LimitedItem", field.Name)
 }
@@ -1970,9 +1708,9 @@ func (ec *executionContext) childFields_LimitedItem(ctx context.Context, field g
 func (ec *executionContext) childFields_MapOut(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "text":
-		return ec.childFieldContextByID(ctx, field, 33 /* MapOut.text */)
+		return graphql.NewChildFieldContext(field, "MapOut", childFields_String, false, false)
 	case "count":
-		return ec.childFieldContextByID(ctx, field, 34 /* MapOut.count */)
+		return graphql.NewChildFieldContext(field, "MapOut", childFields_Int, false, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type MapOut", field.Name)
 }
@@ -1980,43 +1718,39 @@ func (ec *executionContext) childFields_MapOut(ctx context.Context, field graphq
 func (ec *executionContext) childFields_MarkedChild(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "value":
-		return ec.childFieldContextByID(ctx, field, 35 /* MarkedChild.value */)
+		return graphql.NewChildFieldContext(field, "MarkedChild", childFields_String, false, false)
 	case "resolvedValue":
-		return ec.childFieldContextByID(ctx, field, 36 /* MarkedChild.resolvedValue */)
+		return graphql.NewChildFieldContext(field, "MarkedChild", childFields_String, true, true)
 	case "node":
-		return ec.childFieldContextByID(ctx, field, 37 /* MarkedChild.node */)
+		return graphql.NewChildFieldContext(field, "MarkedChild", childFields_MarkedNode, true, true)
 	case "plainNode":
-		return ec.childFieldContextByID(ctx, field, 38 /* MarkedChild.plainNode */)
+		return graphql.NewChildFieldContext(field, "MarkedChild", childFields_MarkedNode, false, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type MarkedChild", field.Name)
 }
 
-func (ec *executionContext) childFields_MarkedNode(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("FieldContext.Child cannot be called on type INTERFACE")
-}
+var childFields_MarkedNode = graphql.AbstractChildFields("INTERFACE")
 
 func (ec *executionContext) childFields_MarkedParent(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.childFieldContextByID(ctx, field, 40 /* MarkedParent.name */)
+		return graphql.NewChildFieldContext(field, "MarkedParent", childFields_String, false, false)
 	case "child":
-		return ec.childFieldContextByID(ctx, field, 41 /* MarkedParent.child */)
+		return graphql.NewChildFieldContext(field, "MarkedParent", ec.childFields_MarkedChild, false, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type MarkedParent", field.Name)
 }
 
-func (ec *executionContext) childFields_Maybe(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("field of type Maybe does not have child fields")
-}
+var childFields_Maybe = graphql.NoChildFields("Maybe")
 
 func (ec *executionContext) childFields_Mutation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "touch":
-		return ec.childFieldContextByID(ctx, field, 42 /* Mutation.touch */)
+		return graphql.NewChildFieldContext(field, "Mutation", childFields_String, true, true)
 	case "panicking":
-		return ec.childFieldContextByID(ctx, field, 43 /* Mutation.panicking */)
+		return graphql.NewChildFieldContext(field, "Mutation", childFields_String, true, true)
 	case "appendLog":
-		return ec.childFieldContextByID(ctx, field, 44 /* Mutation.appendLog */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Mutation_appendLog_args, "Mutation", childFields_String, true, true, true)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Mutation", field.Name)
 }
@@ -2024,151 +1758,138 @@ func (ec *executionContext) childFields_Mutation(ctx context.Context, field grap
 func (ec *executionContext) childFields_Nullability(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "optional":
-		return ec.childFieldContextByID(ctx, field, 45 /* Nullability.optional */)
+		return graphql.NewChildFieldContext(field, "Nullability", childFields_String, false, false)
 	case "required":
-		return ec.childFieldContextByID(ctx, field, 46 /* Nullability.required */)
+		return graphql.NewChildFieldContext(field, "Nullability", childFields_String, false, false)
 	case "requiredElems":
-		return ec.childFieldContextByID(ctx, field, 47 /* Nullability.requiredElems */)
+		return graphql.NewChildFieldContext(field, "Nullability", childFields_String, false, false)
 	case "requiredList":
-		return ec.childFieldContextByID(ctx, field, 48 /* Nullability.requiredList */)
+		return graphql.NewChildFieldContext(field, "Nullability", childFields_String, false, false)
 	case "nested":
-		return ec.childFieldContextByID(ctx, field, 49 /* Nullability.nested */)
+		return graphql.NewChildFieldContext(field, "Nullability", childFields_String, false, false)
 	case "requiredObject":
-		return ec.childFieldContextByID(ctx, field, 50 /* Nullability.requiredObject */)
+		return graphql.NewChildFieldContext(field, "Nullability", ec.childFields_Dog, false, false)
 	case "requiredDogs":
-		return ec.childFieldContextByID(ctx, field, 51 /* Nullability.requiredDogs */)
+		return graphql.NewChildFieldContext(field, "Nullability", ec.childFields_Dog, false, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Nullability", field.Name)
 }
 
-func (ec *executionContext) childFields_Pet(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("field of type Pet does not have child fields")
-}
-
-func (ec *executionContext) childFields_ProbeEnum(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("field of type ProbeEnum does not have child fields")
-}
-
-func (ec *executionContext) childFields_ProbeUnion(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("field of type ProbeUnion does not have child fields")
-}
+var childFields_Pet = graphql.NoChildFields("Pet")
+var childFields_ProbeEnum = graphql.NoChildFields("ProbeEnum")
+var childFields_ProbeUnion = graphql.NoChildFields("ProbeUnion")
 
 func (ec *executionContext) childFields_Query(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "ping":
-		return ec.childFieldContextByID(ctx, field, 52 /* Query.ping */)
+		return graphql.NewChildFieldContext(field, "Query", childFields_String, true, true)
 	case "animals":
-		return ec.childFieldContextByID(ctx, field, 53 /* Query.animals */)
+		return graphql.NewChildFieldContext(field, "Query", childFields_Animal, true, true)
 	case "pets":
-		return ec.childFieldContextByID(ctx, field, 54 /* Query.pets */)
+		return graphql.NewChildFieldContext(field, "Query", childFields_Pet, true, true)
 	case "strangeAnimal":
-		return ec.childFieldContextByID(ctx, field, 55 /* Query.strangeAnimal */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_strangeAnimal_args, "Query", childFields_Animal, true, true, true)
 	case "argProbe":
-		return ec.childFieldContextByID(ctx, field, 56 /* Query.argProbe */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_argProbe_args, "Query", childFields_String, true, true, true)
 	case "argObject":
-		return ec.childFieldContextByID(ctx, field, 57 /* Query.argObject */)
+		return graphql.NewChildFieldContext(field, "Query", ec.childFields_ArgObject, true, true)
 	case "strictDirective":
-		return ec.childFieldContextByID(ctx, field, 58 /* Query.strictDirective */)
+		return graphql.NewChildFieldContext(field, "Query", childFields_String, true, true)
 	case "badStrictDirective":
-		return ec.childFieldContextByID(ctx, field, 59 /* Query.badStrictDirective */)
+		return graphql.NewChildFieldContext(field, "Query", childFields_String, true, true)
 	case "deferItem":
-		return ec.childFieldContextByID(ctx, field, 60 /* Query.deferItem */)
+		return graphql.NewChildFieldContext(field, "Query", ec.childFields_DeferItem, true, true)
 	case "deferItems":
-		return ec.childFieldContextByID(ctx, field, 61 /* Query.deferItems */)
+		return graphql.NewChildFieldContext(field, "Query", ec.childFields_DeferItem, true, true)
 	case "wrapped":
-		return ec.childFieldContextByID(ctx, field, 62 /* Query.wrapped */)
+		return graphql.NewChildFieldContext(field, "Query", childFields_String, true, true)
 	case "childProbe":
-		return ec.childFieldContextByID(ctx, field, 63 /* Query.childProbe */)
+		return graphql.NewChildFieldContext(field, "Query", ec.childFields_ChildProbe, true, true)
 	case "maybe":
-		return ec.childFieldContextByID(ctx, field, 64 /* Query.maybe */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_maybe_args, "Query", childFields_Maybe, true, true, true)
 	case "maybeNonNull":
-		return ec.childFieldContextByID(ctx, field, 65 /* Query.maybeNonNull */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_maybeNonNull_args, "Query", childFields_Maybe, true, true, true)
 	case "ctxMaybe":
-		return ec.childFieldContextByID(ctx, field, 66 /* Query.ctxMaybe */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_ctxMaybe_args, "Query", childFields_CtxMaybe, true, true, true)
 	case "ctxMaybeNonNull":
-		return ec.childFieldContextByID(ctx, field, 67 /* Query.ctxMaybeNonNull */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_ctxMaybeNonNull_args, "Query", childFields_CtxMaybe, true, true, true)
 	case "coerce":
-		return ec.childFieldContextByID(ctx, field, 68 /* Query.coerce */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_coerce_args, "Query", childFields_String, true, true, true)
 	case "resolvedInput":
-		return ec.childFieldContextByID(ctx, field, 69 /* Query.resolvedInput */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_resolvedInput_args, "Query", childFields_String, true, true, true)
 	case "checkedInput":
-		return ec.childFieldContextByID(ctx, field, 70 /* Query.checkedInput */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_checkedInput_args, "Query", childFields_String, true, true, true)
 	case "coordinates":
-		return ec.childFieldContextByID(ctx, field, 71 /* Query.coordinates */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_coordinates_args, "Query", childFields_String, true, true, true)
 	case "nullableCoordinates":
-		return ec.childFieldContextByID(ctx, field, 72 /* Query.nullableCoordinates */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_nullableCoordinates_args, "Query", childFields_String, true, true, true)
 	case "intWidths":
-		return ec.childFieldContextByID(ctx, field, 73 /* Query.intWidths */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_intWidths_args, "Query", ec.childFields_IntWidths, true, true, true)
 	case "described":
-		return ec.childFieldContextByID(ctx, field, 74 /* Query.described */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_described_args, "Query", ec.childFields_Described, true, true, true)
 	case "mapNote":
-		return ec.childFieldContextByID(ctx, field, 75 /* Query.mapNote */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_mapNote_args, "Query", childFields_String, true, true, true)
 	case "markedParent":
-		return ec.childFieldContextByID(ctx, field, 76 /* Query.markedParent */)
+		return graphql.NewChildFieldContext(field, "Query", ec.childFields_MarkedParent, true, true)
 	case "unmarshalNamed":
-		return ec.childFieldContextByID(ctx, field, 77 /* Query.unmarshalNamed */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_unmarshalNamed_args, "Query", childFields_String, true, true, true)
 	case "nullability":
-		return ec.childFieldContextByID(ctx, field, 78 /* Query.nullability */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_nullability_args, "Query", ec.childFields_Nullability, true, true, true)
 	case "omittable":
-		return ec.childFieldContextByID(ctx, field, 79 /* Query.omittable */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_omittable_args, "Query", childFields_String, true, true, true)
 	case "mapOut":
-		return ec.childFieldContextByID(ctx, field, 80 /* Query.mapOut */)
+		return graphql.NewChildFieldContext(field, "Query", ec.childFields_MapOut, true, true)
 	case "infinite":
-		return ec.childFieldContextByID(ctx, field, 81 /* Query.infinite */)
+		return graphql.NewChildFieldContext(field, "Query", childFields_Float, true, true)
 	case "nullableInfinite":
-		return ec.childFieldContextByID(ctx, field, 82 /* Query.nullableInfinite */)
+		return graphql.NewChildFieldContext(field, "Query", childFields_Float, true, true)
 	case "panicking":
-		return ec.childFieldContextByID(ctx, field, 83 /* Query.panicking */)
+		return graphql.NewChildFieldContext(field, "Query", childFields_String, true, true)
 	case "panickingNonNull":
-		return ec.childFieldContextByID(ctx, field, 84 /* Query.panickingNonNull */)
+		return graphql.NewChildFieldContext(field, "Query", childFields_String, true, true)
 	case "errorProbe":
-		return ec.childFieldContextByID(ctx, field, 85 /* Query.errorProbe */)
+		return graphql.NewChildFieldContext(field, "Query", ec.childFields_ErrorProbe, true, true)
 	case "failingRoot":
-		return ec.childFieldContextByID(ctx, field, 86 /* Query.failingRoot */)
+		return graphql.NewChildFieldContext(field, "Query", childFields_String, true, true)
 	case "viewer":
-		return ec.childFieldContextByID(ctx, field, 87 /* Query.viewer */)
+		return graphql.NewChildFieldContext(field, "Query", ec.childFields_Viewer, true, true)
 	case "valueViewer":
-		return ec.childFieldContextByID(ctx, field, 88 /* Query.valueViewer */)
+		return graphql.NewChildFieldContext(field, "Query", ec.childFields_ValueViewer, true, true)
 	case "anyArgAbsent":
-		return ec.childFieldContextByID(ctx, field, 89 /* Query.anyArgAbsent */)
+		return graphql.NewChildFieldContext(field, "Query", childFields_String, true, true)
 	case "anyArgNull":
-		return ec.childFieldContextByID(ctx, field, 90 /* Query.anyArgNull */)
+		return graphql.NewChildFieldContext(field, "Query", childFields_String, true, true)
 	case "anyArgMap":
-		return ec.childFieldContextByID(ctx, field, 91 /* Query.anyArgMap */)
+		return graphql.NewChildFieldContext(field, "Query", childFields_String, true, true)
 	case "defaultMap":
-		return ec.childFieldContextByID(ctx, field, 92 /* Query.defaultMap */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_defaultMap_args, "Query", childFields_String, true, true, true)
 	case "generationOnly":
-		return ec.childFieldContextByID(ctx, field, 93 /* Query.generationOnly */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_generationOnly_args, "Query", childFields_String, true, true, true)
 	case "limitedItems":
-		return ec.childFieldContextByID(ctx, field, 94 /* Query.limitedItems */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_limitedItems_args, "Query", ec.childFields_LimitedItem, true, true, true)
 	case "wrongTypes":
-		return ec.childFieldContextByID(ctx, field, 95 /* Query.wrongTypes */)
+		return graphql.NewChildFieldContext(field, "Query", ec.childFields_WrongTypes, true, true)
 	case "wrongTypeArg":
-		return ec.childFieldContextByID(ctx, field, 96 /* Query.wrongTypeArg */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_wrongTypeArg_args, "Query", childFields_String, true, true, true)
 	case "wrongTypeInput":
-		return ec.childFieldContextByID(ctx, field, 97 /* Query.wrongTypeInput */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_wrongTypeInput_args, "Query", childFields_String, true, true, true)
 	case "__type":
-		return ec.childFieldContextByID(ctx, field, 98 /* Query.__type */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query___type_args, "Query", ec.childFields___Type, true, false, true)
 	case "__schema":
-		return ec.childFieldContextByID(ctx, field, 99 /* Query.__schema */)
+		return graphql.NewChildFieldContext(field, "Query", ec.childFields___Schema, true, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Query", field.Name)
 }
 
-func (ec *executionContext) childFields_String(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("field of type String does not have child fields")
-}
-
-func (ec *executionContext) childFields_Url(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("field of type Url does not have child fields")
-}
+var childFields_String = graphql.NoChildFields("String")
+var childFields_Url = graphql.NoChildFields("Url")
 
 func (ec *executionContext) childFields_ValueViewer(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.childFieldContextByID(ctx, field, 115 /* ValueViewer.name */)
+		return graphql.NewChildFieldContext(field, "ValueViewer", childFields_String, false, false)
 	case "query":
-		return ec.childFieldContextByID(ctx, field, 116 /* ValueViewer.query */)
+		return graphql.NewChildFieldContext(field, "ValueViewer", ec.childFields_Query, false, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type ValueViewer", field.Name)
 }
@@ -2176,13 +1897,13 @@ func (ec *executionContext) childFields_ValueViewer(ctx context.Context, field g
 func (ec *executionContext) childFields_Viewer(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.childFieldContextByID(ctx, field, 117 /* Viewer.name */)
+		return graphql.NewChildFieldContext(field, "Viewer", childFields_String, false, false)
 	case "query":
-		return ec.childFieldContextByID(ctx, field, 118 /* Viewer.query */)
+		return graphql.NewChildFieldContext(field, "Viewer", ec.childFields_Query, false, false)
 	case "optionalQuery":
-		return ec.childFieldContextByID(ctx, field, 119 /* Viewer.optionalQuery */)
+		return graphql.NewChildFieldContext(field, "Viewer", ec.childFields_Query, false, false)
 	case "mutation":
-		return ec.childFieldContextByID(ctx, field, 120 /* Viewer.mutation */)
+		return graphql.NewChildFieldContext(field, "Viewer", ec.childFields_Mutation, false, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Viewer", field.Name)
 }
@@ -2190,13 +1911,13 @@ func (ec *executionContext) childFields_Viewer(ctx context.Context, field graphq
 func (ec *executionContext) childFields_WrongTypes(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "intAsString":
-		return ec.childFieldContextByID(ctx, field, 121 /* WrongTypes.intAsString */)
+		return graphql.NewChildFieldContext(field, "WrongTypes", childFields_String, false, false)
 	case "nonNullIntAsString":
-		return ec.childFieldContextByID(ctx, field, 122 /* WrongTypes.nonNullIntAsString */)
+		return graphql.NewChildFieldContext(field, "WrongTypes", childFields_String, false, false)
 	case "marshaler":
-		return ec.childFieldContextByID(ctx, field, 123 /* WrongTypes.marshaler */)
+		return graphql.NewChildFieldContext(field, "WrongTypes", childFields_String, false, false)
 	case "replacedByMiddleware":
-		return ec.childFieldContextByID(ctx, field, 124 /* WrongTypes.replacedByMiddleware */)
+		return graphql.NewChildFieldContext(field, "WrongTypes", childFields_String, false, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type WrongTypes", field.Name)
 }
@@ -2204,33 +1925,31 @@ func (ec *executionContext) childFields_WrongTypes(ctx context.Context, field gr
 func (ec *executionContext) childFields___Directive(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.childFieldContextByID(ctx, field, 125 /* __Directive.name */)
+		return graphql.NewChildFieldContext(field, "__Directive", childFields_String, false, false)
 	case "description":
-		return ec.childFieldContextByID(ctx, field, 126 /* __Directive.description */)
+		return graphql.NewChildFieldContext(field, "__Directive", childFields_String, true, false)
 	case "isRepeatable":
-		return ec.childFieldContextByID(ctx, field, 127 /* __Directive.isRepeatable */)
+		return graphql.NewChildFieldContext(field, "__Directive", childFields_Boolean, false, false)
 	case "locations":
-		return ec.childFieldContextByID(ctx, field, 128 /* __Directive.locations */)
+		return graphql.NewChildFieldContext(field, "__Directive", childFields___DirectiveLocation, false, false)
 	case "args":
-		return ec.childFieldContextByID(ctx, field, 129 /* __Directive.args */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Directive_args_args, "__Directive", ec.childFields___InputValue, true, false, true)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type __Directive", field.Name)
 }
 
-func (ec *executionContext) childFields___DirectiveLocation(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("field of type __DirectiveLocation does not have child fields")
-}
+var childFields___DirectiveLocation = graphql.NoChildFields("__DirectiveLocation")
 
 func (ec *executionContext) childFields___EnumValue(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.childFieldContextByID(ctx, field, 130 /* __EnumValue.name */)
+		return graphql.NewChildFieldContext(field, "__EnumValue", childFields_String, false, false)
 	case "description":
-		return ec.childFieldContextByID(ctx, field, 131 /* __EnumValue.description */)
+		return graphql.NewChildFieldContext(field, "__EnumValue", childFields_String, true, false)
 	case "isDeprecated":
-		return ec.childFieldContextByID(ctx, field, 132 /* __EnumValue.isDeprecated */)
+		return graphql.NewChildFieldContext(field, "__EnumValue", childFields_Boolean, true, false)
 	case "deprecationReason":
-		return ec.childFieldContextByID(ctx, field, 133 /* __EnumValue.deprecationReason */)
+		return graphql.NewChildFieldContext(field, "__EnumValue", childFields_String, true, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type __EnumValue", field.Name)
 }
@@ -2238,17 +1957,17 @@ func (ec *executionContext) childFields___EnumValue(ctx context.Context, field g
 func (ec *executionContext) childFields___Field(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.childFieldContextByID(ctx, field, 134 /* __Field.name */)
+		return graphql.NewChildFieldContext(field, "__Field", childFields_String, false, false)
 	case "description":
-		return ec.childFieldContextByID(ctx, field, 135 /* __Field.description */)
+		return graphql.NewChildFieldContext(field, "__Field", childFields_String, true, false)
 	case "args":
-		return ec.childFieldContextByID(ctx, field, 136 /* __Field.args */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Field_args_args, "__Field", ec.childFields___InputValue, true, false, true)
 	case "type":
-		return ec.childFieldContextByID(ctx, field, 137 /* __Field.type */)
+		return graphql.NewChildFieldContext(field, "__Field", ec.childFields___Type, false, false)
 	case "isDeprecated":
-		return ec.childFieldContextByID(ctx, field, 138 /* __Field.isDeprecated */)
+		return graphql.NewChildFieldContext(field, "__Field", childFields_Boolean, true, false)
 	case "deprecationReason":
-		return ec.childFieldContextByID(ctx, field, 139 /* __Field.deprecationReason */)
+		return graphql.NewChildFieldContext(field, "__Field", childFields_String, true, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type __Field", field.Name)
 }
@@ -2256,17 +1975,17 @@ func (ec *executionContext) childFields___Field(ctx context.Context, field graph
 func (ec *executionContext) childFields___InputValue(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
-		return ec.childFieldContextByID(ctx, field, 140 /* __InputValue.name */)
+		return graphql.NewChildFieldContext(field, "__InputValue", childFields_String, false, false)
 	case "description":
-		return ec.childFieldContextByID(ctx, field, 141 /* __InputValue.description */)
+		return graphql.NewChildFieldContext(field, "__InputValue", childFields_String, true, false)
 	case "type":
-		return ec.childFieldContextByID(ctx, field, 142 /* __InputValue.type */)
+		return graphql.NewChildFieldContext(field, "__InputValue", ec.childFields___Type, false, false)
 	case "defaultValue":
-		return ec.childFieldContextByID(ctx, field, 143 /* __InputValue.defaultValue */)
+		return graphql.NewChildFieldContext(field, "__InputValue", childFields_String, false, false)
 	case "isDeprecated":
-		return ec.childFieldContextByID(ctx, field, 144 /* __InputValue.isDeprecated */)
+		return graphql.NewChildFieldContext(field, "__InputValue", childFields_Boolean, true, false)
 	case "deprecationReason":
-		return ec.childFieldContextByID(ctx, field, 145 /* __InputValue.deprecationReason */)
+		return graphql.NewChildFieldContext(field, "__InputValue", childFields_String, true, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type __InputValue", field.Name)
 }
@@ -2274,17 +1993,17 @@ func (ec *executionContext) childFields___InputValue(ctx context.Context, field 
 func (ec *executionContext) childFields___Schema(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "description":
-		return ec.childFieldContextByID(ctx, field, 146 /* __Schema.description */)
+		return graphql.NewChildFieldContext(field, "__Schema", childFields_String, true, false)
 	case "types":
-		return ec.childFieldContextByID(ctx, field, 147 /* __Schema.types */)
+		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Type, true, false)
 	case "queryType":
-		return ec.childFieldContextByID(ctx, field, 148 /* __Schema.queryType */)
+		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Type, true, false)
 	case "mutationType":
-		return ec.childFieldContextByID(ctx, field, 149 /* __Schema.mutationType */)
+		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Type, true, false)
 	case "subscriptionType":
-		return ec.childFieldContextByID(ctx, field, 150 /* __Schema.subscriptionType */)
+		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Type, true, false)
 	case "directives":
-		return ec.childFieldContextByID(ctx, field, 151 /* __Schema.directives */)
+		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Directive, true, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type __Schema", field.Name)
 }
@@ -2292,34 +2011,32 @@ func (ec *executionContext) childFields___Schema(ctx context.Context, field grap
 func (ec *executionContext) childFields___Type(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "kind":
-		return ec.childFieldContextByID(ctx, field, 152 /* __Type.kind */)
+		return graphql.NewChildFieldContext(field, "__Type", childFields___TypeKind, true, false)
 	case "name":
-		return ec.childFieldContextByID(ctx, field, 153 /* __Type.name */)
+		return graphql.NewChildFieldContext(field, "__Type", childFields_String, true, false)
 	case "description":
-		return ec.childFieldContextByID(ctx, field, 154 /* __Type.description */)
+		return graphql.NewChildFieldContext(field, "__Type", childFields_String, true, false)
 	case "specifiedByURL":
-		return ec.childFieldContextByID(ctx, field, 155 /* __Type.specifiedByURL */)
+		return graphql.NewChildFieldContext(field, "__Type", childFields_String, true, false)
 	case "fields":
-		return ec.childFieldContextByID(ctx, field, 156 /* __Type.fields */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_fields_args, "__Type", ec.childFields___Field, true, false, true)
 	case "interfaces":
-		return ec.childFieldContextByID(ctx, field, 157 /* __Type.interfaces */)
+		return graphql.NewChildFieldContext(field, "__Type", ec.childFields___Type, true, false)
 	case "possibleTypes":
-		return ec.childFieldContextByID(ctx, field, 158 /* __Type.possibleTypes */)
+		return graphql.NewChildFieldContext(field, "__Type", ec.childFields___Type, true, false)
 	case "enumValues":
-		return ec.childFieldContextByID(ctx, field, 159 /* __Type.enumValues */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_enumValues_args, "__Type", ec.childFields___EnumValue, true, false, true)
 	case "inputFields":
-		return ec.childFieldContextByID(ctx, field, 160 /* __Type.inputFields */)
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_inputFields_args, "__Type", ec.childFields___InputValue, true, false, true)
 	case "ofType":
-		return ec.childFieldContextByID(ctx, field, 161 /* __Type.ofType */)
+		return graphql.NewChildFieldContext(field, "__Type", ec.childFields___Type, true, false)
 	case "isOneOf":
-		return ec.childFieldContextByID(ctx, field, 162 /* __Type.isOneOf */)
+		return graphql.NewChildFieldContext(field, "__Type", childFields_Boolean, true, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type __Type", field.Name)
 }
 
-func (ec *executionContext) childFields___TypeKind(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	return nil, errors.New("field of type __TypeKind does not have child fields")
-}
+var childFields___TypeKind = graphql.NoChildFields("__TypeKind")
 
 func (ec *executionContext) _queryMiddleware(ctx context.Context, obj *ast.OperationDefinition, next func(ctx context.Context) (any, error)) graphql.Marshaler {
 
@@ -3186,7 +2903,7 @@ func (ec *executionContext) _ArgObject_echo(ctx context.Context, field graphql.C
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 0 /* ArgObject.echo */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_ArgObject_echo_args, "ArgObject", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -3208,7 +2925,7 @@ func (ec *executionContext) _ArgObject_ok(ctx context.Context, field graphql.Col
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 1 /* ArgObject.ok */)
+			return graphql.NewFieldContext(field, "ArgObject", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Ok, nil
@@ -3229,7 +2946,7 @@ func (ec *executionContext) _Cat_name(ctx context.Context, field graphql.Collect
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 2 /* Cat.name */)
+			return graphql.NewFieldContext(field, "Cat", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
@@ -3250,7 +2967,7 @@ func (ec *executionContext) _Cat_lives(ctx context.Context, field graphql.Collec
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 3 /* Cat.lives */)
+			return graphql.NewFieldContext(field, "Cat", childFields_Int, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Lives, nil
@@ -3271,7 +2988,7 @@ func (ec *executionContext) _ChildProbe_scalar(ctx context.Context, field graphq
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 4 /* ChildProbe.scalar */)
+			return graphql.NewFieldContext(field, "ChildProbe", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Scalar, nil
@@ -3292,7 +3009,7 @@ func (ec *executionContext) _ChildProbe_enumValue(ctx context.Context, field gra
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 5 /* ChildProbe.enumValue */)
+			return graphql.NewFieldContext(field, "ChildProbe", childFields_ProbeEnum, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.EnumValue, nil
@@ -3313,7 +3030,7 @@ func (ec *executionContext) _ChildProbe_union(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 6 /* ChildProbe.union */)
+			return graphql.NewFieldContext(field, "ChildProbe", childFields_ProbeUnion, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Union, nil
@@ -3334,7 +3051,7 @@ func (ec *executionContext) _ChildProbe_iface(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 7 /* ChildProbe.iface */)
+			return graphql.NewFieldContext(field, "ChildProbe", childFields_MarkedNode, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Iface, nil
@@ -3355,7 +3072,7 @@ func (ec *executionContext) _ChildProbe_object(ctx context.Context, field graphq
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 8 /* ChildProbe.object */)
+			return graphql.NewFieldContext(field, "ChildProbe", ec.childFields_ChildProbeObject, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Object, nil
@@ -3376,7 +3093,7 @@ func (ec *executionContext) _ChildProbe_list(ctx context.Context, field graphql.
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 9 /* ChildProbe.list */)
+			return graphql.NewFieldContext(field, "ChildProbe", ec.childFields_ChildProbeObject, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.List, nil
@@ -3397,7 +3114,7 @@ func (ec *executionContext) _ChildProbeObject_id(ctx context.Context, field grap
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 10 /* ChildProbeObject.id */)
+			return graphql.NewFieldContext(field, "ChildProbeObject", childFields_ID, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
@@ -3418,7 +3135,7 @@ func (ec *executionContext) _ChildProbeObject_nested(ctx context.Context, field 
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 11 /* ChildProbeObject.nested */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_ChildProbeObject_nested_args, "ChildProbeObject", childFields_String, false, false, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Nested, nil
@@ -3439,7 +3156,7 @@ func (ec *executionContext) _DeferItem_id(ctx context.Context, field graphql.Col
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 12 /* DeferItem.id */)
+			return graphql.NewFieldContext(field, "DeferItem", childFields_Int, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
@@ -3460,7 +3177,7 @@ func (ec *executionContext) _DeferItem_slow(ctx context.Context, field graphql.C
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 13 /* DeferItem.slow */)
+			return graphql.NewFieldContext(field, "DeferItem", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.DeferItem().Slow(ctx, obj)
@@ -3481,7 +3198,7 @@ func (ec *executionContext) _DeferItem_failing(ctx context.Context, field graphq
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 14 /* DeferItem.failing */)
+			return graphql.NewFieldContext(field, "DeferItem", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.DeferItem().Failing(ctx, obj)
@@ -3502,7 +3219,7 @@ func (ec *executionContext) _DeferItem_nonNullFailing(ctx context.Context, field
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 15 /* DeferItem.nonNullFailing */)
+			return graphql.NewFieldContext(field, "DeferItem", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.DeferItem().NonNullFailing(ctx, obj)
@@ -3523,7 +3240,7 @@ func (ec *executionContext) _Described_name(ctx context.Context, field graphql.C
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 16 /* Described.name */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Described_name_args, "Described", childFields_String, false, false, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
@@ -3560,7 +3277,7 @@ func (ec *executionContext) _Described_oldName(ctx context.Context, field graphq
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 17 /* Described.oldName */)
+			return graphql.NewFieldContext(field, "Described", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.OldName, nil
@@ -3581,7 +3298,7 @@ func (ec *executionContext) _Described_link(ctx context.Context, field graphql.C
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 18 /* Described.link */)
+			return graphql.NewFieldContext(field, "Described", childFields_Url, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Link, nil
@@ -3602,7 +3319,7 @@ func (ec *executionContext) _Dog_name(ctx context.Context, field graphql.Collect
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 19 /* Dog.name */)
+			return graphql.NewFieldContext(field, "Dog", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
@@ -3623,7 +3340,7 @@ func (ec *executionContext) _Dog_barks(ctx context.Context, field graphql.Collec
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 20 /* Dog.barks */)
+			return graphql.NewFieldContext(field, "Dog", childFields_Boolean, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Barks, nil
@@ -3644,7 +3361,7 @@ func (ec *executionContext) _ErrorProbe_ok(ctx context.Context, field graphql.Co
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 21 /* ErrorProbe.ok */)
+			return graphql.NewFieldContext(field, "ErrorProbe", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Ok, nil
@@ -3665,7 +3382,7 @@ func (ec *executionContext) _ErrorProbe_failing(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 22 /* ErrorProbe.failing */)
+			return graphql.NewFieldContext(field, "ErrorProbe", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.ErrorProbe().Failing(ctx, obj)
@@ -3686,7 +3403,7 @@ func (ec *executionContext) _ErrorProbe_failingNonNull(ctx context.Context, fiel
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 23 /* ErrorProbe.failingNonNull */)
+			return graphql.NewFieldContext(field, "ErrorProbe", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.ErrorProbe().FailingNonNull(ctx, obj)
@@ -3707,7 +3424,7 @@ func (ec *executionContext) _ErrorProbe_withExtensions(ctx context.Context, fiel
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 24 /* ErrorProbe.withExtensions */)
+			return graphql.NewFieldContext(field, "ErrorProbe", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.ErrorProbe().WithExtensions(ctx, obj)
@@ -3728,7 +3445,7 @@ func (ec *executionContext) _ErrorProbe_multiple(ctx context.Context, field grap
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 25 /* ErrorProbe.multiple */)
+			return graphql.NewFieldContext(field, "ErrorProbe", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.ErrorProbe().Multiple(ctx, obj)
@@ -3749,7 +3466,7 @@ func (ec *executionContext) _ErrorProbe_valueAndError(ctx context.Context, field
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 26 /* ErrorProbe.valueAndError */)
+			return graphql.NewFieldContext(field, "ErrorProbe", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.ErrorProbe().ValueAndError(ctx, obj)
@@ -3770,7 +3487,7 @@ func (ec *executionContext) _IntWidths_narrow(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 27 /* IntWidths.narrow */)
+			return graphql.NewFieldContext(field, "IntWidths", childFields_Int, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Narrow, nil
@@ -3791,7 +3508,7 @@ func (ec *executionContext) _IntWidths_wide(ctx context.Context, field graphql.C
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 28 /* IntWidths.wide */)
+			return graphql.NewFieldContext(field, "IntWidths", childFields_Int, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Wide, nil
@@ -3812,7 +3529,7 @@ func (ec *executionContext) _IntWidths_optional(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 29 /* IntWidths.optional */)
+			return graphql.NewFieldContext(field, "IntWidths", childFields_Int, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Optional, nil
@@ -3833,7 +3550,7 @@ func (ec *executionContext) _IntWidths_list(ctx context.Context, field graphql.C
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 30 /* IntWidths.list */)
+			return graphql.NewFieldContext(field, "IntWidths", childFields_Int, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.List, nil
@@ -3854,7 +3571,7 @@ func (ec *executionContext) _LimitedItem_id(ctx context.Context, field graphql.C
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 31 /* LimitedItem.id */)
+			return graphql.NewFieldContext(field, "LimitedItem", childFields_Int, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
@@ -3875,7 +3592,7 @@ func (ec *executionContext) _LimitedItem_slow(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 32 /* LimitedItem.slow */)
+			return graphql.NewFieldContext(field, "LimitedItem", childFields_Int, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.LimitedItem().Slow(ctx, obj)
@@ -3896,7 +3613,7 @@ func (ec *executionContext) _MapOut_text(ctx context.Context, field graphql.Coll
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 33 /* MapOut.text */)
+			return graphql.NewFieldContext(field, "MapOut", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			switch v := obj["text"].(type) {
@@ -3926,7 +3643,7 @@ func (ec *executionContext) _MapOut_count(ctx context.Context, field graphql.Col
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 34 /* MapOut.count */)
+			return graphql.NewFieldContext(field, "MapOut", childFields_Int, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			switch v := obj["count"].(type) {
@@ -3956,7 +3673,7 @@ func (ec *executionContext) _MarkedChild_value(ctx context.Context, field graphq
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 35 /* MarkedChild.value */)
+			return graphql.NewFieldContext(field, "MarkedChild", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Value, nil
@@ -3977,7 +3694,7 @@ func (ec *executionContext) _MarkedChild_resolvedValue(ctx context.Context, fiel
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 36 /* MarkedChild.resolvedValue */)
+			return graphql.NewFieldContext(field, "MarkedChild", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.MarkedChild().ResolvedValue(ctx, obj)
@@ -3998,7 +3715,7 @@ func (ec *executionContext) _MarkedChild_node(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 37 /* MarkedChild.node */)
+			return graphql.NewFieldContext(field, "MarkedChild", childFields_MarkedNode, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.MarkedChild().Node(ctx, obj)
@@ -4019,7 +3736,7 @@ func (ec *executionContext) _MarkedChild_plainNode(ctx context.Context, field gr
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 38 /* MarkedChild.plainNode */)
+			return graphql.NewFieldContext(field, "MarkedChild", childFields_MarkedNode, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.PlainNode, nil
@@ -4040,7 +3757,7 @@ func (ec *executionContext) _MarkedLeaf_id(ctx context.Context, field graphql.Co
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 39 /* MarkedLeaf.id */)
+			return graphql.NewFieldContext(field, "MarkedLeaf", childFields_ID, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
@@ -4061,7 +3778,7 @@ func (ec *executionContext) _MarkedParent_name(ctx context.Context, field graphq
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 40 /* MarkedParent.name */)
+			return graphql.NewFieldContext(field, "MarkedParent", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
@@ -4082,7 +3799,7 @@ func (ec *executionContext) _MarkedParent_child(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 41 /* MarkedParent.child */)
+			return graphql.NewFieldContext(field, "MarkedParent", ec.childFields_MarkedChild, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Child, nil
@@ -4103,7 +3820,7 @@ func (ec *executionContext) _Mutation_touch(ctx context.Context, field graphql.C
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 42 /* Mutation.touch */)
+			return graphql.NewFieldContext(field, "Mutation", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Mutation().Touch(ctx)
@@ -4124,7 +3841,7 @@ func (ec *executionContext) _Mutation_panicking(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 43 /* Mutation.panicking */)
+			return graphql.NewFieldContext(field, "Mutation", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Mutation().Panicking(ctx)
@@ -4145,7 +3862,7 @@ func (ec *executionContext) _Mutation_appendLog(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 44 /* Mutation.appendLog */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Mutation_appendLog_args, "Mutation", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4167,7 +3884,7 @@ func (ec *executionContext) _Nullability_optional(ctx context.Context, field gra
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 45 /* Nullability.optional */)
+			return graphql.NewFieldContext(field, "Nullability", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Optional, nil
@@ -4188,7 +3905,7 @@ func (ec *executionContext) _Nullability_required(ctx context.Context, field gra
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 46 /* Nullability.required */)
+			return graphql.NewFieldContext(field, "Nullability", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Required, nil
@@ -4209,7 +3926,7 @@ func (ec *executionContext) _Nullability_requiredElems(ctx context.Context, fiel
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 47 /* Nullability.requiredElems */)
+			return graphql.NewFieldContext(field, "Nullability", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.RequiredElems, nil
@@ -4230,7 +3947,7 @@ func (ec *executionContext) _Nullability_requiredList(ctx context.Context, field
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 48 /* Nullability.requiredList */)
+			return graphql.NewFieldContext(field, "Nullability", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.RequiredList, nil
@@ -4251,7 +3968,7 @@ func (ec *executionContext) _Nullability_nested(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 49 /* Nullability.nested */)
+			return graphql.NewFieldContext(field, "Nullability", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Nested, nil
@@ -4272,7 +3989,7 @@ func (ec *executionContext) _Nullability_requiredObject(ctx context.Context, fie
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 50 /* Nullability.requiredObject */)
+			return graphql.NewFieldContext(field, "Nullability", ec.childFields_Dog, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.RequiredObject, nil
@@ -4293,7 +4010,7 @@ func (ec *executionContext) _Nullability_requiredDogs(ctx context.Context, field
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 51 /* Nullability.requiredDogs */)
+			return graphql.NewFieldContext(field, "Nullability", ec.childFields_Dog, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.RequiredDogs, nil
@@ -4314,7 +4031,7 @@ func (ec *executionContext) _Query_ping(ctx context.Context, field graphql.Colle
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 52 /* Query.ping */)
+			return graphql.NewFieldContext(field, "Query", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Ping(ctx)
@@ -4335,7 +4052,7 @@ func (ec *executionContext) _Query_animals(ctx context.Context, field graphql.Co
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 53 /* Query.animals */)
+			return graphql.NewFieldContext(field, "Query", childFields_Animal, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Animals(ctx)
@@ -4356,7 +4073,7 @@ func (ec *executionContext) _Query_pets(ctx context.Context, field graphql.Colle
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 54 /* Query.pets */)
+			return graphql.NewFieldContext(field, "Query", childFields_Pet, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Pets(ctx)
@@ -4377,7 +4094,7 @@ func (ec *executionContext) _Query_strangeAnimal(ctx context.Context, field grap
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 55 /* Query.strangeAnimal */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_strangeAnimal_args, "Query", childFields_Animal, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4399,7 +4116,7 @@ func (ec *executionContext) _Query_argProbe(ctx context.Context, field graphql.C
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 56 /* Query.argProbe */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_argProbe_args, "Query", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4421,7 +4138,7 @@ func (ec *executionContext) _Query_argObject(ctx context.Context, field graphql.
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 57 /* Query.argObject */)
+			return graphql.NewFieldContext(field, "Query", ec.childFields_ArgObject, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().ArgObject(ctx)
@@ -4442,7 +4159,7 @@ func (ec *executionContext) _Query_strictDirective(ctx context.Context, field gr
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 58 /* Query.strictDirective */)
+			return graphql.NewFieldContext(field, "Query", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().StrictDirective(ctx)
@@ -4479,7 +4196,7 @@ func (ec *executionContext) _Query_badStrictDirective(ctx context.Context, field
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 59 /* Query.badStrictDirective */)
+			return graphql.NewFieldContext(field, "Query", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().BadStrictDirective(ctx)
@@ -4516,7 +4233,7 @@ func (ec *executionContext) _Query_deferItem(ctx context.Context, field graphql.
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 60 /* Query.deferItem */)
+			return graphql.NewFieldContext(field, "Query", ec.childFields_DeferItem, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().DeferItem(ctx)
@@ -4537,7 +4254,7 @@ func (ec *executionContext) _Query_deferItems(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 61 /* Query.deferItems */)
+			return graphql.NewFieldContext(field, "Query", ec.childFields_DeferItem, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().DeferItems(ctx)
@@ -4558,7 +4275,7 @@ func (ec *executionContext) _Query_wrapped(ctx context.Context, field graphql.Co
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 62 /* Query.wrapped */)
+			return graphql.NewFieldContext(field, "Query", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Wrapped(ctx)
@@ -4590,7 +4307,7 @@ func (ec *executionContext) _Query_childProbe(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 63 /* Query.childProbe */)
+			return graphql.NewFieldContext(field, "Query", ec.childFields_ChildProbe, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().ChildProbe(ctx)
@@ -4611,7 +4328,7 @@ func (ec *executionContext) _Query_maybe(ctx context.Context, field graphql.Coll
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 64 /* Query.maybe */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_maybe_args, "Query", childFields_Maybe, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4633,7 +4350,7 @@ func (ec *executionContext) _Query_maybeNonNull(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 65 /* Query.maybeNonNull */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_maybeNonNull_args, "Query", childFields_Maybe, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4655,7 +4372,7 @@ func (ec *executionContext) _Query_ctxMaybe(ctx context.Context, field graphql.C
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 66 /* Query.ctxMaybe */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_ctxMaybe_args, "Query", childFields_CtxMaybe, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4677,7 +4394,7 @@ func (ec *executionContext) _Query_ctxMaybeNonNull(ctx context.Context, field gr
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 67 /* Query.ctxMaybeNonNull */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_ctxMaybeNonNull_args, "Query", childFields_CtxMaybe, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4699,7 +4416,7 @@ func (ec *executionContext) _Query_coerce(ctx context.Context, field graphql.Col
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 68 /* Query.coerce */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_coerce_args, "Query", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4721,7 +4438,7 @@ func (ec *executionContext) _Query_resolvedInput(ctx context.Context, field grap
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 69 /* Query.resolvedInput */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_resolvedInput_args, "Query", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4743,7 +4460,7 @@ func (ec *executionContext) _Query_checkedInput(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 70 /* Query.checkedInput */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_checkedInput_args, "Query", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4765,7 +4482,7 @@ func (ec *executionContext) _Query_coordinates(ctx context.Context, field graphq
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 71 /* Query.coordinates */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_coordinates_args, "Query", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4787,7 +4504,7 @@ func (ec *executionContext) _Query_nullableCoordinates(ctx context.Context, fiel
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 72 /* Query.nullableCoordinates */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_nullableCoordinates_args, "Query", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4809,7 +4526,7 @@ func (ec *executionContext) _Query_intWidths(ctx context.Context, field graphql.
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 73 /* Query.intWidths */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_intWidths_args, "Query", ec.childFields_IntWidths, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4831,7 +4548,7 @@ func (ec *executionContext) _Query_described(ctx context.Context, field graphql.
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 74 /* Query.described */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_described_args, "Query", ec.childFields_Described, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4881,7 +4598,7 @@ func (ec *executionContext) _Query_mapNote(ctx context.Context, field graphql.Co
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 75 /* Query.mapNote */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_mapNote_args, "Query", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4903,7 +4620,7 @@ func (ec *executionContext) _Query_markedParent(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 76 /* Query.markedParent */)
+			return graphql.NewFieldContext(field, "Query", ec.childFields_MarkedParent, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().MarkedParent(ctx)
@@ -4924,7 +4641,7 @@ func (ec *executionContext) _Query_unmarshalNamed(ctx context.Context, field gra
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 77 /* Query.unmarshalNamed */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_unmarshalNamed_args, "Query", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4946,7 +4663,7 @@ func (ec *executionContext) _Query_nullability(ctx context.Context, field graphq
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 78 /* Query.nullability */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_nullability_args, "Query", ec.childFields_Nullability, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4968,7 +4685,7 @@ func (ec *executionContext) _Query_omittable(ctx context.Context, field graphql.
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 79 /* Query.omittable */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_omittable_args, "Query", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -4990,7 +4707,7 @@ func (ec *executionContext) _Query_mapOut(ctx context.Context, field graphql.Col
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 80 /* Query.mapOut */)
+			return graphql.NewFieldContext(field, "Query", ec.childFields_MapOut, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().MapOut(ctx)
@@ -5011,7 +4728,7 @@ func (ec *executionContext) _Query_infinite(ctx context.Context, field graphql.C
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 81 /* Query.infinite */)
+			return graphql.NewFieldContext(field, "Query", childFields_Float, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Infinite(ctx)
@@ -5032,7 +4749,7 @@ func (ec *executionContext) _Query_nullableInfinite(ctx context.Context, field g
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 82 /* Query.nullableInfinite */)
+			return graphql.NewFieldContext(field, "Query", childFields_Float, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().NullableInfinite(ctx)
@@ -5053,7 +4770,7 @@ func (ec *executionContext) _Query_panicking(ctx context.Context, field graphql.
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 83 /* Query.panicking */)
+			return graphql.NewFieldContext(field, "Query", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Panicking(ctx)
@@ -5074,7 +4791,7 @@ func (ec *executionContext) _Query_panickingNonNull(ctx context.Context, field g
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 84 /* Query.panickingNonNull */)
+			return graphql.NewFieldContext(field, "Query", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().PanickingNonNull(ctx)
@@ -5095,7 +4812,7 @@ func (ec *executionContext) _Query_errorProbe(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 85 /* Query.errorProbe */)
+			return graphql.NewFieldContext(field, "Query", ec.childFields_ErrorProbe, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().ErrorProbe(ctx)
@@ -5116,7 +4833,7 @@ func (ec *executionContext) _Query_failingRoot(ctx context.Context, field graphq
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 86 /* Query.failingRoot */)
+			return graphql.NewFieldContext(field, "Query", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().FailingRoot(ctx)
@@ -5137,7 +4854,7 @@ func (ec *executionContext) _Query_viewer(ctx context.Context, field graphql.Col
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 87 /* Query.viewer */)
+			return graphql.NewFieldContext(field, "Query", ec.childFields_Viewer, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Viewer(ctx)
@@ -5158,7 +4875,7 @@ func (ec *executionContext) _Query_valueViewer(ctx context.Context, field graphq
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 88 /* Query.valueViewer */)
+			return graphql.NewFieldContext(field, "Query", ec.childFields_ValueViewer, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().ValueViewer(ctx)
@@ -5179,7 +4896,7 @@ func (ec *executionContext) _Query_anyArgAbsent(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 89 /* Query.anyArgAbsent */)
+			return graphql.NewFieldContext(field, "Query", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().AnyArgAbsent(ctx)
@@ -5211,7 +4928,7 @@ func (ec *executionContext) _Query_anyArgNull(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 90 /* Query.anyArgNull */)
+			return graphql.NewFieldContext(field, "Query", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().AnyArgNull(ctx)
@@ -5243,7 +4960,7 @@ func (ec *executionContext) _Query_anyArgMap(ctx context.Context, field graphql.
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 91 /* Query.anyArgMap */)
+			return graphql.NewFieldContext(field, "Query", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().AnyArgMap(ctx)
@@ -5280,7 +4997,7 @@ func (ec *executionContext) _Query_defaultMap(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 92 /* Query.defaultMap */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_defaultMap_args, "Query", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -5302,7 +5019,7 @@ func (ec *executionContext) _Query_generationOnly(ctx context.Context, field gra
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 93 /* Query.generationOnly */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_generationOnly_args, "Query", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -5324,7 +5041,7 @@ func (ec *executionContext) _Query_limitedItems(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 94 /* Query.limitedItems */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_limitedItems_args, "Query", ec.childFields_LimitedItem, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -5346,7 +5063,7 @@ func (ec *executionContext) _Query_wrongTypes(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 95 /* Query.wrongTypes */)
+			return graphql.NewFieldContext(field, "Query", ec.childFields_WrongTypes, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().WrongTypes(ctx)
@@ -5367,7 +5084,7 @@ func (ec *executionContext) _Query_wrongTypeArg(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 96 /* Query.wrongTypeArg */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_wrongTypeArg_args, "Query", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -5389,7 +5106,7 @@ func (ec *executionContext) _Query_wrongTypeInput(ctx context.Context, field gra
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 97 /* Query.wrongTypeInput */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_wrongTypeInput_args, "Query", childFields_String, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -5411,7 +5128,7 @@ func (ec *executionContext) _Query___type(ctx context.Context, field graphql.Col
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 98 /* Query.__type */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query___type_args, "Query", ec.childFields___Type, true, false, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -5433,7 +5150,7 @@ func (ec *executionContext) _Query___schema(ctx context.Context, field graphql.C
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 99 /* Query.__schema */)
+			return graphql.NewFieldContext(field, "Query", ec.childFields___Schema, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.IntrospectSchema()
@@ -5454,7 +5171,7 @@ func (ec *executionContext) _Subscription_count(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 100 /* Subscription.count */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Subscription_count_args, "Subscription", childFields_Int, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -5476,7 +5193,7 @@ func (ec *executionContext) _Subscription_events(ctx context.Context, field grap
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 101 /* Subscription.events */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Subscription_events_args, "Subscription", childFields_Int, true, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -5498,7 +5215,7 @@ func (ec *executionContext) _Subscription_failing(ctx context.Context, field gra
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 102 /* Subscription.failing */)
+			return graphql.NewFieldContext(field, "Subscription", childFields_Int, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().Failing(ctx)
@@ -5519,7 +5236,7 @@ func (ec *executionContext) _Subscription_failingEvents(ctx context.Context, fie
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 103 /* Subscription.failingEvents */)
+			return graphql.NewFieldContext(field, "Subscription", childFields_Int, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().FailingEvents(ctx)
@@ -5540,7 +5257,7 @@ func (ec *executionContext) _Subscription_nilStream(ctx context.Context, field g
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 104 /* Subscription.nilStream */)
+			return graphql.NewFieldContext(field, "Subscription", childFields_Int, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().NilStream(ctx)
@@ -5577,7 +5294,7 @@ func (ec *executionContext) _Subscription_nullableNilStream(ctx context.Context,
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 105 /* Subscription.nullableNilStream */)
+			return graphql.NewFieldContext(field, "Subscription", childFields_Int, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().NullableNilStream(ctx)
@@ -5614,7 +5331,7 @@ func (ec *executionContext) _Subscription_nilEvents(ctx context.Context, field g
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 106 /* Subscription.nilEvents */)
+			return graphql.NewFieldContext(field, "Subscription", childFields_Int, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().NilEvents(ctx)
@@ -5651,7 +5368,7 @@ func (ec *executionContext) _Subscription_panicking(ctx context.Context, field g
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 107 /* Subscription.panicking */)
+			return graphql.NewFieldContext(field, "Subscription", childFields_Int, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().Panicking(ctx)
@@ -5672,7 +5389,7 @@ func (ec *executionContext) _Subscription_replacedStream(ctx context.Context, fi
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 108 /* Subscription.replacedStream */)
+			return graphql.NewFieldContext(field, "Subscription", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().ReplacedStream(ctx)
@@ -5709,7 +5426,7 @@ func (ec *executionContext) _Subscription_replacedEvents(ctx context.Context, fi
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 109 /* Subscription.replacedEvents */)
+			return graphql.NewFieldContext(field, "Subscription", childFields_String, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().ReplacedEvents(ctx)
@@ -5746,7 +5463,7 @@ func (ec *executionContext) _Subscription_wrongType(ctx context.Context, field g
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 110 /* Subscription.wrongType */)
+			return graphql.NewFieldContext(field, "Subscription", childFields_Int, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().WrongType(ctx)
@@ -5783,7 +5500,7 @@ func (ec *executionContext) _Subscription_wrongTypeEvents(ctx context.Context, f
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 111 /* Subscription.wrongTypeEvents */)
+			return graphql.NewFieldContext(field, "Subscription", childFields_Int, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().WrongTypeEvents(ctx)
@@ -5820,7 +5537,7 @@ func (ec *executionContext) _Subscription_silentEvents(ctx context.Context, fiel
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 112 /* Subscription.silentEvents */)
+			return graphql.NewFieldContext(field, "Subscription", childFields_Int, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().SilentEvents(ctx)
@@ -5841,7 +5558,7 @@ func (ec *executionContext) _Subscription_nilAnimal(ctx context.Context, field g
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 113 /* Subscription.nilAnimal */)
+			return graphql.NewFieldContext(field, "Subscription", childFields_Animal, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().NilAnimal(ctx)
@@ -5862,7 +5579,7 @@ func (ec *executionContext) _Subscription_nullableNilAnimal(ctx context.Context,
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 114 /* Subscription.nullableNilAnimal */)
+			return graphql.NewFieldContext(field, "Subscription", childFields_Animal, true, true)
 		},
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().NullableNilAnimal(ctx)
@@ -5883,7 +5600,7 @@ func (ec *executionContext) _ValueViewer_name(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 115 /* ValueViewer.name */)
+			return graphql.NewFieldContext(field, "ValueViewer", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
@@ -5899,7 +5616,7 @@ func (ec *executionContext) _ValueViewer_name(ctx context.Context, field graphql
 }
 
 func (ec *executionContext) _ValueViewer_query(ctx context.Context, field graphql.CollectedField, obj *ValueViewer) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContextByID(ctx, field, 116 /* ValueViewer.query */)
+	fc, err := graphql.NewFieldContext(field, "ValueViewer", ec.childFields_Query, false, false)
 	if err != nil {
 		return graphql.Null
 	}
@@ -5921,7 +5638,7 @@ func (ec *executionContext) _Viewer_name(ctx context.Context, field graphql.Coll
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 117 /* Viewer.name */)
+			return graphql.NewFieldContext(field, "Viewer", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
@@ -5937,7 +5654,7 @@ func (ec *executionContext) _Viewer_name(ctx context.Context, field graphql.Coll
 }
 
 func (ec *executionContext) _Viewer_query(ctx context.Context, field graphql.CollectedField, obj *Viewer) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContextByID(ctx, field, 118 /* Viewer.query */)
+	fc, err := graphql.NewFieldContext(field, "Viewer", ec.childFields_Query, false, false)
 	if err != nil {
 		return graphql.Null
 	}
@@ -5954,7 +5671,7 @@ func (ec *executionContext) _Viewer_query(ctx context.Context, field graphql.Col
 }
 
 func (ec *executionContext) _Viewer_optionalQuery(ctx context.Context, field graphql.CollectedField, obj *Viewer) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContextByID(ctx, field, 119 /* Viewer.optionalQuery */)
+	fc, err := graphql.NewFieldContext(field, "Viewer", ec.childFields_Query, false, false)
 	if err != nil {
 		return graphql.Null
 	}
@@ -5971,7 +5688,7 @@ func (ec *executionContext) _Viewer_optionalQuery(ctx context.Context, field gra
 }
 
 func (ec *executionContext) _Viewer_mutation(ctx context.Context, field graphql.CollectedField, obj *Viewer) (ret graphql.Marshaler) {
-	fc, err := ec.fieldContextByID(ctx, field, 120 /* Viewer.mutation */)
+	fc, err := graphql.NewFieldContext(field, "Viewer", ec.childFields_Mutation, false, false)
 	if err != nil {
 		return graphql.Null
 	}
@@ -5993,7 +5710,7 @@ func (ec *executionContext) _WrongTypes_intAsString(ctx context.Context, field g
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 121 /* WrongTypes.intAsString */)
+			return graphql.NewFieldContext(field, "WrongTypes", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.IntAsString, nil
@@ -6030,7 +5747,7 @@ func (ec *executionContext) _WrongTypes_nonNullIntAsString(ctx context.Context, 
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 122 /* WrongTypes.nonNullIntAsString */)
+			return graphql.NewFieldContext(field, "WrongTypes", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.NonNullIntAsString, nil
@@ -6067,7 +5784,7 @@ func (ec *executionContext) _WrongTypes_marshaler(ctx context.Context, field gra
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 123 /* WrongTypes.marshaler */)
+			return graphql.NewFieldContext(field, "WrongTypes", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Marshaler, nil
@@ -6104,7 +5821,7 @@ func (ec *executionContext) _WrongTypes_replacedByMiddleware(ctx context.Context
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 124 /* WrongTypes.replacedByMiddleware */)
+			return graphql.NewFieldContext(field, "WrongTypes", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.ReplacedByMiddleware, nil
@@ -6125,7 +5842,7 @@ func (ec *executionContext) ___Directive_name(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 125 /* __Directive.name */)
+			return graphql.NewFieldContext(field, "__Directive", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
@@ -6146,7 +5863,7 @@ func (ec *executionContext) ___Directive_description(ctx context.Context, field 
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 126 /* __Directive.description */)
+			return graphql.NewFieldContext(field, "__Directive", childFields_String, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
@@ -6167,7 +5884,7 @@ func (ec *executionContext) ___Directive_isRepeatable(ctx context.Context, field
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 127 /* __Directive.isRepeatable */)
+			return graphql.NewFieldContext(field, "__Directive", childFields_Boolean, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.IsRepeatable, nil
@@ -6188,7 +5905,7 @@ func (ec *executionContext) ___Directive_locations(ctx context.Context, field gr
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 128 /* __Directive.locations */)
+			return graphql.NewFieldContext(field, "__Directive", childFields___DirectiveLocation, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Locations, nil
@@ -6209,7 +5926,7 @@ func (ec *executionContext) ___Directive_args(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 129 /* __Directive.args */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Directive_args_args, "__Directive", ec.childFields___InputValue, true, false, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -6231,7 +5948,7 @@ func (ec *executionContext) ___EnumValue_name(ctx context.Context, field graphql
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 130 /* __EnumValue.name */)
+			return graphql.NewFieldContext(field, "__EnumValue", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
@@ -6252,7 +5969,7 @@ func (ec *executionContext) ___EnumValue_description(ctx context.Context, field 
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 131 /* __EnumValue.description */)
+			return graphql.NewFieldContext(field, "__EnumValue", childFields_String, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
@@ -6273,7 +5990,7 @@ func (ec *executionContext) ___EnumValue_isDeprecated(ctx context.Context, field
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 132 /* __EnumValue.isDeprecated */)
+			return graphql.NewFieldContext(field, "__EnumValue", childFields_Boolean, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.IsDeprecated(), nil
@@ -6294,7 +6011,7 @@ func (ec *executionContext) ___EnumValue_deprecationReason(ctx context.Context, 
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 133 /* __EnumValue.deprecationReason */)
+			return graphql.NewFieldContext(field, "__EnumValue", childFields_String, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.DeprecationReason(), nil
@@ -6315,7 +6032,7 @@ func (ec *executionContext) ___Field_name(ctx context.Context, field graphql.Col
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 134 /* __Field.name */)
+			return graphql.NewFieldContext(field, "__Field", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
@@ -6336,7 +6053,7 @@ func (ec *executionContext) ___Field_description(ctx context.Context, field grap
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 135 /* __Field.description */)
+			return graphql.NewFieldContext(field, "__Field", childFields_String, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
@@ -6357,7 +6074,7 @@ func (ec *executionContext) ___Field_args(ctx context.Context, field graphql.Col
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 136 /* __Field.args */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Field_args_args, "__Field", ec.childFields___InputValue, true, false, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -6379,7 +6096,7 @@ func (ec *executionContext) ___Field_type(ctx context.Context, field graphql.Col
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 137 /* __Field.type */)
+			return graphql.NewFieldContext(field, "__Field", ec.childFields___Type, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Type, nil
@@ -6400,7 +6117,7 @@ func (ec *executionContext) ___Field_isDeprecated(ctx context.Context, field gra
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 138 /* __Field.isDeprecated */)
+			return graphql.NewFieldContext(field, "__Field", childFields_Boolean, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.IsDeprecated(), nil
@@ -6421,7 +6138,7 @@ func (ec *executionContext) ___Field_deprecationReason(ctx context.Context, fiel
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 139 /* __Field.deprecationReason */)
+			return graphql.NewFieldContext(field, "__Field", childFields_String, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.DeprecationReason(), nil
@@ -6442,7 +6159,7 @@ func (ec *executionContext) ___InputValue_name(ctx context.Context, field graphq
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 140 /* __InputValue.name */)
+			return graphql.NewFieldContext(field, "__InputValue", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
@@ -6463,7 +6180,7 @@ func (ec *executionContext) ___InputValue_description(ctx context.Context, field
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 141 /* __InputValue.description */)
+			return graphql.NewFieldContext(field, "__InputValue", childFields_String, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
@@ -6484,7 +6201,7 @@ func (ec *executionContext) ___InputValue_type(ctx context.Context, field graphq
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 142 /* __InputValue.type */)
+			return graphql.NewFieldContext(field, "__InputValue", ec.childFields___Type, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Type, nil
@@ -6505,7 +6222,7 @@ func (ec *executionContext) ___InputValue_defaultValue(ctx context.Context, fiel
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 143 /* __InputValue.defaultValue */)
+			return graphql.NewFieldContext(field, "__InputValue", childFields_String, false, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.DefaultValue, nil
@@ -6526,7 +6243,7 @@ func (ec *executionContext) ___InputValue_isDeprecated(ctx context.Context, fiel
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 144 /* __InputValue.isDeprecated */)
+			return graphql.NewFieldContext(field, "__InputValue", childFields_Boolean, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.IsDeprecated(), nil
@@ -6547,7 +6264,7 @@ func (ec *executionContext) ___InputValue_deprecationReason(ctx context.Context,
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 145 /* __InputValue.deprecationReason */)
+			return graphql.NewFieldContext(field, "__InputValue", childFields_String, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.DeprecationReason(), nil
@@ -6568,7 +6285,7 @@ func (ec *executionContext) ___Schema_description(ctx context.Context, field gra
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 146 /* __Schema.description */)
+			return graphql.NewFieldContext(field, "__Schema", childFields_String, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
@@ -6589,7 +6306,7 @@ func (ec *executionContext) ___Schema_types(ctx context.Context, field graphql.C
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 147 /* __Schema.types */)
+			return graphql.NewFieldContext(field, "__Schema", ec.childFields___Type, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Types(), nil
@@ -6610,7 +6327,7 @@ func (ec *executionContext) ___Schema_queryType(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 148 /* __Schema.queryType */)
+			return graphql.NewFieldContext(field, "__Schema", ec.childFields___Type, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.QueryType(), nil
@@ -6631,7 +6348,7 @@ func (ec *executionContext) ___Schema_mutationType(ctx context.Context, field gr
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 149 /* __Schema.mutationType */)
+			return graphql.NewFieldContext(field, "__Schema", ec.childFields___Type, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.MutationType(), nil
@@ -6652,7 +6369,7 @@ func (ec *executionContext) ___Schema_subscriptionType(ctx context.Context, fiel
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 150 /* __Schema.subscriptionType */)
+			return graphql.NewFieldContext(field, "__Schema", ec.childFields___Type, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.SubscriptionType(), nil
@@ -6673,7 +6390,7 @@ func (ec *executionContext) ___Schema_directives(ctx context.Context, field grap
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 151 /* __Schema.directives */)
+			return graphql.NewFieldContext(field, "__Schema", ec.childFields___Directive, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Directives(), nil
@@ -6694,7 +6411,7 @@ func (ec *executionContext) ___Type_kind(ctx context.Context, field graphql.Coll
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 152 /* __Type.kind */)
+			return graphql.NewFieldContext(field, "__Type", childFields___TypeKind, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Kind(), nil
@@ -6715,7 +6432,7 @@ func (ec *executionContext) ___Type_name(ctx context.Context, field graphql.Coll
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 153 /* __Type.name */)
+			return graphql.NewFieldContext(field, "__Type", childFields_String, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Name(), nil
@@ -6736,7 +6453,7 @@ func (ec *executionContext) ___Type_description(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 154 /* __Type.description */)
+			return graphql.NewFieldContext(field, "__Type", childFields_String, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
@@ -6757,7 +6474,7 @@ func (ec *executionContext) ___Type_specifiedByURL(ctx context.Context, field gr
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 155 /* __Type.specifiedByURL */)
+			return graphql.NewFieldContext(field, "__Type", childFields_String, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.SpecifiedByURL(), nil
@@ -6778,7 +6495,7 @@ func (ec *executionContext) ___Type_fields(ctx context.Context, field graphql.Co
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 156 /* __Type.fields */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_fields_args, "__Type", ec.childFields___Field, true, false, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -6800,7 +6517,7 @@ func (ec *executionContext) ___Type_interfaces(ctx context.Context, field graphq
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 157 /* __Type.interfaces */)
+			return graphql.NewFieldContext(field, "__Type", ec.childFields___Type, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.Interfaces(), nil
@@ -6821,7 +6538,7 @@ func (ec *executionContext) ___Type_possibleTypes(ctx context.Context, field gra
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 158 /* __Type.possibleTypes */)
+			return graphql.NewFieldContext(field, "__Type", ec.childFields___Type, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.PossibleTypes(), nil
@@ -6842,7 +6559,7 @@ func (ec *executionContext) ___Type_enumValues(ctx context.Context, field graphq
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 159 /* __Type.enumValues */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_enumValues_args, "__Type", ec.childFields___EnumValue, true, false, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -6864,7 +6581,7 @@ func (ec *executionContext) ___Type_inputFields(ctx context.Context, field graph
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextWithArgsByID(ctx, field, 160 /* __Type.inputFields */)
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_inputFields_args, "__Type", ec.childFields___InputValue, true, false, true)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
@@ -6886,7 +6603,7 @@ func (ec *executionContext) ___Type_ofType(ctx context.Context, field graphql.Co
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 161 /* __Type.ofType */)
+			return graphql.NewFieldContext(field, "__Type", ec.childFields___Type, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.OfType(), nil
@@ -6907,7 +6624,7 @@ func (ec *executionContext) ___Type_isOneOf(ctx context.Context, field graphql.C
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContextByID(ctx, field, 162 /* __Type.isOneOf */)
+			return graphql.NewFieldContext(field, "__Type", childFields_Boolean, true, false)
 		},
 		func(ctx context.Context) (any, error) {
 			return obj.IsOneOf(), nil

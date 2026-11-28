@@ -13,13 +13,12 @@ updates:
     default-days: 7
 # Maintain dependencies for Go Modules
 - package-ecosystem: "gomod" # See documentation for possible values
-  directory: "/" # Location of package manifests
+  directories:
+    - "/" # Main Go module
+    - "/_examples" # Example Go modules
+    - "/_proptests" # Property test Go module
   schedule:
     interval: "weekly"
-  ignore:
-  - dependency-name: "github.com/gorilla/websocket"
-    # For websocket, v1.5.1 has serious bugs
-    versions: ["v1.5.1"]
   cooldown:
     default-days: 7
 - package-ecosystem: "gomod" # See documentation for possible values
@@ -36,31 +35,21 @@ updates:
     dependency-type: "all"
   cooldown:
     default-days: 7
-- package-ecosystem: "gomod" # See documentation for possible values
-  directory: "/_examples" # Location of package manifests
-  schedule:
-    interval: "weekly"
-  ignore:
-  - dependency-name: "github.com/gorilla/websocket"
-    # For websocket, v1.5.1 has serious bugs
-    versions: ["v1.5.1"]
-  cooldown:
-    default-days: 7
 # Maintain dependencies for npm
 - package-ecosystem: "npm" # See documentation for possible values
-  directory: "integration" # Location of package manifests
+  directory: "integration" # Integration package
   schedule:
     interval: "weekly"
   cooldown:
     default-days: 7
 - package-ecosystem: "npm" # See documentation for possible values
-  directory: "_examples/chat" # Location of package manifests
+  directory: "_examples/chat" # Chat example package
   schedule:
     interval: "weekly"
   cooldown:
     default-days: 7
 - package-ecosystem: "npm" # See documentation for possible values
-  directory: "_examples/federation" # Location of package manifests
+  directory: "_examples/federation" # Federation example package
   schedule:
     interval: "weekly"
   cooldown:

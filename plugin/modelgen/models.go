@@ -156,7 +156,7 @@ func (m *Plugin) MutateConfig(cfg *config.Config) error {
 		switch schemaType.Kind {
 		case ast.Interface, ast.Union:
 			if !userDefined {
-				it, err := m.getInterface(cfg, schemaType)
+				it, err := m.getInterface(cfg, binder, schemaType)
 				if err != nil {
 					return err
 				}
@@ -171,7 +171,7 @@ func (m *Plugin) MutateConfig(cfg *config.Config) error {
 		}
 		switch schemaType.Kind {
 		case ast.Object, ast.InputObject:
-			it, err := m.getObject(cfg, schemaType, b)
+			it, err := m.getObject(cfg, binder, schemaType, b)
 			if err != nil {
 				return err
 			}
@@ -288,12 +288,15 @@ func (m *Plugin) MutateConfig(cfg *config.Config) error {
 	return nil
 }
 
+// generateFields builds the fields of schemaType. binder is shared by all the
+// types of a generation, so that it indexes the definitions of each bound
+// package only once.
 func (m *Plugin) generateFields(
 	cfg *config.Config,
+	binder *config.Binder,
 	schemaType *ast.Definition,
 	model *ModelBuild,
 ) ([]*Field, error) {
-	binder := cfg.NewBinder()
 	embeddedGen := newEmbeddedInterfaceGenerator(cfg, binder, schemaType, model)
 
 	fields := make([]*Field, 0)
@@ -749,12 +752,13 @@ func readModelTemplate(customModelTemplate string) string {
 
 func (m *Plugin) getInterface(
 	cfg *config.Config,
+	binder *config.Binder,
 	schemaType *ast.Definition,
 ) (*Interface, error) {
 	var fields []*Field
 	var err error
 	if !cfg.OmitGetters {
-		fields, err = m.generateFields(cfg, schemaType, nil)
+		fields, err = m.generateFields(cfg, binder, schemaType, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -778,6 +782,7 @@ func (m *Plugin) getInterface(
 
 func (m *Plugin) getObject(
 	cfg *config.Config,
+	binder *config.Binder,
 	schemaType *ast.Definition,
 	b *ModelBuild,
 ) (*Object, error) {
@@ -792,7 +797,7 @@ func (m *Plugin) getObject(
 		return nil, nil
 	}
 
-	fields, err := m.generateFields(cfg, schemaType, b)
+	fields, err := m.generateFields(cfg, binder, schemaType, b)
 	if err != nil {
 		return nil, err
 	}

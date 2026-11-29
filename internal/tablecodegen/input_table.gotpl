@@ -1,0 +1,84 @@
+{{- range $input := .Inputs }}
+	{{- if not .HasUnmarshal }}
+	{{- if not $.Config.OmitTypedInputUnmarshalers }}
+	{{- template "typedInputUnmarshaler" . }}
+	{{- end }}
+	{{- end }}
+{{ end }}
+
+{{- define "tableInput" }}
+{{- $data := .Data }}
+{{- $input := .Input }}
+{{- $T := $input.Type | ref }}
+{{- $sparse := $data.TableInputSparse $input }}
+{{- $fields := $input.Fields }}
+{{- if $sparse }}{{- $fields = $data.TableInputOverrides $input }}{{- end }}
+{{- if $data.TableInputUseInitSparse $input $T }}
+{{- if $fields }}
+	t.{{ $data.TableObjectExpr $input }}.InitSparse(t.schema, {{ $input.Name | quote }}, (*{{ $T }})(nil), []tableInputField{
+	{{- range $field := $fields }}
+		{{- /* The runtime reads the default and directives of the field from the schema. */}}
+		{Name: {{ $field.Name | quote }}{{- with $data.TableInEntry $field.TypeReference }}, {{ . }}{{ end }}
+		{{- with $data.TableInputGoType $field }}, GoType: {{ . | quote }}{{ end }}
+		{{- if $field.IsResolver }}, SetWith: func(ctx context.Context, ec *executionContext, inputValue, v any) error {
+				fieldValue, _ := v.({{ $field.TypeReference.GO | ref }})
+				return ec.Resolvers.{{ $data.TableInputInvocation $field }}
+			}
+		{{- end }}},
+	{{- end }}
+	})
+{{- else }}
+	t.{{ $data.TableObjectExpr $input }}.InitSparse(t.schema, {{ $input.Name | quote }}, (*{{ $T }})(nil), nil)
+{{- end }}
+{{- else if $fields }}
+	t.{{ $data.TableObjectExpr $input }}.Init(t.schema, tableimpl.Input[*executionContext]{Name: {{ $input.Name | quote }}{{ if not ($data.TableInputOmitGoType $input $T) }}, GoType: {{ $T | quote }}{{ end }}, Zero: (*{{ $T }})(nil)
+	{{- if $input.PointersInUnmarshalInput }}, Pointer: true{{ end }}
+	{{- if $input.IsMap }}, IsMap: true{{ end }}
+	{{- if $sparse }}, Sparse: true{{ end }}
+	{{- if $data.TableInputNeedsSet $input }}, Set: {{ $data.TableFunc $input }}{{ end }}}, []tableInputField{
+	{{- range $field := $fields }}
+		{{- /* The runtime reads the default and directives of the field from the schema. */}}
+		{Name: {{ $field.Name | quote }}{{- with $data.TableInEntry $field.TypeReference }}, {{ . }}{{ end }}
+		{{- with $data.TableInputGoType $field }}, GoType: {{ . | quote }}{{ end }}
+		{{- if $field.IsResolver }}, SetWith: func(ctx context.Context, ec *executionContext, inputValue, v any) error {
+				fieldValue, _ := v.({{ $field.TypeReference.GO | ref }})
+				return ec.Resolvers.{{ $data.TableInputInvocation $field }}
+			}
+		{{- end }}},
+	{{- end }}
+	})
+{{- else }}
+	t.{{ $data.TableObjectExpr $input }}.Init(t.schema, tableimpl.Input[*executionContext]{Name: {{ $input.Name | quote }}{{ if not ($data.TableInputOmitGoType $input $T) }}, GoType: {{ $T | quote }}{{ end }}, Zero: (*{{ $T }})(nil)
+	{{- if $input.PointersInUnmarshalInput }}, Pointer: true{{ end }}
+	{{- if $input.IsMap }}, IsMap: true{{ end }}
+	{{- if $sparse }}, Sparse: true{{ end }}
+	{{- if $data.TableInputNeedsSet $input }}, Set: {{ $data.TableFunc $input }}{{ end }}}, nil)
+{{- end }}
+{{- end }}
+
+{{- /* tableInputSet writes the Set of an input, which stores its fields by their index in
+   the table: one function for the input rather than a closure per field, as for the
+   tableimpl.Resolve of an object. See Data.TableSetStmt. */}}
+{{- define "tableInputSet" }}
+{{- $data := .Data }}
+{{- $input := .Input }}
+{{- $T := $input.Type | ref }}
+{{- if $data.TableInputNeedsSet $input }}
+
+func {{ $data.TableFunc $input }}(inputValue any, fieldIndex int, v any) {
+	{{- if $input.IsMap }}
+	m := *inputValue.(*map[string]any)
+	{{- else }}
+	p := inputValue.(*{{ $T }})
+	{{- end }}
+	switch fieldIndex {
+	{{- range $i, $field := $input.Fields }}
+	{{- if not $field.IsResolver }}
+	case {{ $i }}:
+		{{ $data.TableSetStmt $field }}
+	{{- end }}
+	{{- end }}
+	}
+}
+{{- end }}
+{{- end }}

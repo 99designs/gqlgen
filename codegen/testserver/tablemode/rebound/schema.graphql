@@ -1,0 +1,8 @@
+# This schema binds String and Boolean to marshalers of its own, which both exec modes pass
+# the values and arguments of introspection through, once per exec mode, as the schema of
+# the tablemode test server.
+type Query {
+  name: String
+  old: String @deprecated(reason: "use name")
+  flag(on: Boolean): Boolean
+}

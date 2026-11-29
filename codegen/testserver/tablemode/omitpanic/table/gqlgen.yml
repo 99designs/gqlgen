@@ -1,0 +1,12 @@
+schema:
+  - ../schema.graphql
+skip_validation: true
+omit_panic_handler: true
+exec:
+  filename: generated.go
+  package: table
+models:
+  Boom:
+    model: github.com/99designs/gqlgen/codegen/testserver/tablemode/omitpanic/models.Boom
+  Holder:
+    model: github.com/99designs/gqlgen/codegen/testserver/tablemode/omitpanic/models.Holder

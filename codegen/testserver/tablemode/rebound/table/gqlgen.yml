@@ -1,0 +1,11 @@
+schema:
+  - ../schema.graphql
+skip_validation: true
+exec:
+  filename: generated.go
+  package: table
+models:
+  String:
+    model: github.com/99designs/gqlgen/codegen/testserver/tablemode/rebound/scalars.String
+  Boolean:
+    model: github.com/99designs/gqlgen/codegen/testserver/tablemode/rebound/scalars.Boolean

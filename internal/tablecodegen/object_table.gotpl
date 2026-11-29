@@ -1,0 +1,190 @@
+{{- /* Table mode builds the tables of the objects and inputs of the file, and keeps the
+   function of the subscription type. */}}
+{{- template "tableGroups" $ }}
+{{- range $object := .Objects }}
+{{- template "tableSubscription" (dict "Data" $ "Object" $object) }}
+{{- end }}
+
+{{- /* tableGroups builds the tables of the objects and inputs of the file, a group of
+   them per function, and writes the function of each table after the group. */}}
+{{- define "tableGroups" }}
+{{- $data := . }}
+{{- range $group := $data.TableInitGroups }}
+
+func (t *tables) init{{ $data.TableObjectVar (index $group 0) | ucFirst }}() {
+	{{- range $step := $data.TableGroupSteps $group }}
+	{{- if eq $step.Kind "objects" }}
+	tableimpl.InitSparseObjects(t.schema, t.objects[{{ $step.Start }}:{{ $step.End }}], []tableSparseObject{
+		{{- range $o := $step.Items }}
+		{Name: {{ $o.Name | quote }}, Resolve: {{ $data.TableFunc $o }}, Zero: {{ $data.TableObjectZero $o }}},
+		{{- end }}
+	})
+	{{- else if eq $step.Kind "inputs" }}
+	tableimpl.InitSparseInputs(t.schema, t.inputs[{{ $step.Start }}:{{ $step.End }}], []tableimpl.SparseInput{
+		{{- range $o := $step.Items }}
+		{Name: {{ $o.Name | quote }}, Zero: (*{{ $o.Type | ref }})(nil)},
+		{{- end }}
+	})
+	{{- else if eq $step.Kind "input" }}
+	{{- template "tableInput" (dict "Data" $data "Input" $step.Item) }}
+	{{- else }}
+	{{- template "tableObject" (dict "Data" $data "Object" $step.Item) }}
+	{{- end }}
+	{{- end }}
+}
+{{- range $o := $group }}
+{{- if eq $o.Kind "INPUT_OBJECT" }}
+{{- template "tableInputSet" (dict "Data" $data "Input" $o) }}
+{{- else }}
+{{- template "tableObjectResolve" (dict "Data" $data "Object" $o) }}
+{{- template "tableObjectComplexity" (dict "Data" $data "Object" $o) }}
+{{- end }}
+{{- end }}
+{{- with $data.TableInputTypeChecks $group }}
+
+func _() {
+	{{- range . }}
+	{{ . }}
+	{{- end }}
+}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{- define "tableObject" }}
+{{- $data := .Data }}
+{{- $object := .Object }}
+{{- if $data.TableObjectSparse $object }}
+{{- $allResolvers := $data.TableObjectAllResolvers $object }}
+{{- $initFn := "InitSparse" }}{{ if $allResolvers }}{{ $initFn = "InitSparseResolvers" }}{{ end }}
+{{- $overrides := $data.TableObjectOverrides $object }}
+{{- if $overrides }}
+	t.{{ $data.TableObjectExpr $object }}.{{ $initFn }}(t.schema, {{ $object.Name | quote }}, {{ $data.TableFunc $object }}, {{ $data.TableObjectZero $object }}, []tableField{
+	{{- range $field := $overrides }}
+		{{- $entry := dict "Data" $data "Field" $field "Sparse" true "AllResolvers" $allResolvers }}
+		{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}},
+	{{- end }}
+	})
+{{- else }}
+	t.{{ $data.TableObjectExpr $object }}.{{ $initFn }}(t.schema, {{ $object.Name | quote }}, {{ $data.TableFunc $object }}, {{ $data.TableObjectZero $object }}, nil)
+{{- end }}
+{{- else }}
+	t.{{ $data.TableObjectExpr $object }}.Init(t.schema, {{ $object.Name | quote }}, {{ $data.TableFunc $object }}, []tableField{
+	{{- range $field := $object.Fields }}
+		{{- $entry := dict "Data" $data "Field" $field "Sparse" false "AllResolvers" false }}
+		{ {{- template "tableFieldEntry" $entry -}} {{- with $data.TableOutEntry $field.TypeReference }}, {{ . }}{{ end }}
+		{{- if $object.Stream }}, Stream: tableimpl.{{ if $field.UsesSubscriptionContext }}Event{{ end }}StreamOf[{{ $field.TypeReference.GO | ref }}](){{ end }}},
+	{{- end }}
+	})
+{{- end }}
+	{{- if $data.TableNeedSetComplexity $object }}
+	t.{{ $data.TableObjectExpr $object }}.SetComplexity({{ $data.TableSetComplexity $object }})
+	{{- end }}
+{{- end }}
+
+{{- /* tableObjectComplexity writes the tableimpl.ComplexityOf of an object, which computes
+   the complexity of its fields with arguments by their index in the table with the
+   functions of the ComplexityRoot, as the Complexity of the functions mode does by their
+   names. The arguments are unmarshaled only for a field whose function is set. The
+   runtime reads the functions of the other fields from the ComplexityRoot by the names
+   that SetComplexity gives. */}}
+{{- define "tableObjectComplexity" }}
+{{- $data := .Data }}
+{{- $object := .Object }}
+{{- if $data.TableHasArgsComplexity $object }}
+
+func {{ $data.TableComplexityFunc $object }}(ec *executionContext, fieldIndex, childComplexity int, rawArgs tableimpl.FieldArgs[*executionContext]) (int, bool) {
+	r := &ec.ComplexityRoot.{{ ucFirst $object.Name }}
+	switch fieldIndex {
+	{{- range $i, $field := $object.Fields }}
+	{{- if $data.TableGeneratedComplexity $object $field }}
+	case {{ $i }}:
+		{{- if $field.Args }}
+		if args, ok := rawArgs.ParseIf(r.{{ $field.GoFieldName }} != nil); ok {
+			return r.{{ $field.GoFieldName }}(childComplexity, {{ $field.ComplexityArgs }}), true
+		}
+		{{- else }}
+		return tableimpl.Complexity(r.{{ $field.GoFieldName }}, childComplexity)
+		{{- end }}
+	{{- end }}
+	{{- end }}
+	}
+	return 0, false
+}
+{{- end }}
+{{- end }}
+
+{{- /* tableObjectResolve writes the tableimpl.Resolve of an object, which resolves its fields
+   by their index in the table: one function for the object rather than a closure per
+   field, as what the compiler spends on a package grows with the number of its
+   functions. */}}
+{{- define "tableObjectResolve" }}
+{{- $data := .Data }}
+{{- $object := .Object }}
+{{- /* The object is asserted to its Go type once, before the switch, rather than in each
+   case. */}}
+{{- /* The parameters have names that a package of the Go types the function refers to
+   is unlikely to have, which they would hide. */}}
+{{- $param := "_" }}
+{{- if $data.TableReadsObject $object }}{{ $param = "o" }}{{ end }}
+
+func {{ $data.TableFunc $object }}(ctx context.Context, ec *executionContext, {{ $param }} any, fieldIndex int, fieldArgs map[string]any) (any, error) {
+	{{- if $data.TableReadsObject $object }}
+	obj := o.({{ $object.Reference | ref }})
+	{{- end }}
+	switch fieldIndex {
+	{{- range $i, $field := $object.Fields }}
+	{{- if not ($data.TableBatch $field) }}
+	case {{ $i }}:
+		{{- with $data.TableCaseBody $field }}
+		{{ . }}
+		{{- else }}
+		{{- template "fieldDefinition" $field }}
+		{{- end }}
+	{{- end }}
+	{{- end }}
+	}
+	return nil, tableimpl.NoField(fieldIndex)
+}
+{{- end }}
+
+{{- /* tableFieldEntry writes the entries of a field that every field has: its name and
+   what ties it to Go. The runtime reads the rest, such as its type and directives, from
+   the schema. */}}
+{{- define "tableFieldEntry" -}}
+{{- $data := .Data }}
+{{- $field := .Field -}}
+Name: {{ $field.Name | quote }}
+{{- if $field.IsResolver }}{{ if not .AllResolvers }}, IsResolver: true{{ end }}
+{{- if $data.TableBatch $field }}, ResolveBatch: func(ctx context.Context, ec *executionContext, o any, collectedField graphql.CollectedField) (any, error) {
+	return ec.resolveBatch_{{ $field.Object.Name }}_{{ $field.Name }}(ctx, collectedField, o.({{ $field.Object.Reference | ref }}))
+}
+{{- end }}
+{{- else }}
+{{- if $field.IsConcurrent }}, Concurrent: true{{ end }}
+{{- if $field.IsMethod }}, IsMethod: true{{ end }}
+{{- end }}
+{{- if and $field.Arguments (or (not .Sparse) (not ($data.TableFieldDefaultArgs $field))) }}, Args: {{ $data.TableFieldArgs $field }}
+{{- end }}
+{{- end }}
+
+{{- define "tableSubscription" }}
+{{- $data := .Data }}
+{{- $object := .Object }}
+{{- if $object.Stream }}
+
+{{- /* The subscription keeps the function of the functions mode, which the generated
+   Exec, the subscription middleware and the marshaler of the root type call. */}}
+{{- if $object.HasSubscriptionContextField }}
+
+func _{{ $object.Name }}(ctx context.Context, {{ $data.ECFuncParam }}sel ast.SelectionSet) func(ctx context.Context) (context.Context, graphql.Marshaler) {
+	return ec.tables.{{ $data.TableObjectExpr $object }}.SubscribeWithEventContext(ctx, ec, sel)
+}
+{{- else }}
+
+func _{{ $object.Name }}(ctx context.Context, {{ $data.ECFuncParam }}sel ast.SelectionSet) func(ctx context.Context) graphql.Marshaler {
+	return ec.tables.{{ $data.TableObjectExpr $object }}.Subscribe(ctx, ec, sel)
+}
+{{- end }}
+{{- end }}
+{{- end }}

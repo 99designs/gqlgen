@@ -14,8 +14,10 @@
 // Some behaviors that differ from the spec are choices of gqlgen rather than bugs, and
 // the tests expect them without a comment: an Int accepts and returns any 64-bit
 // integer, as it may be bound to int64; the path of an error about an argument or an
-// input field ends with the names of the argument and the input fields; and @skip and
-// @include may be applied to the root field of a subscription.
+// input field ends with the names of the argument and the input fields; @skip and
+// @include may be applied to the root field of a subscription; a recovered panic is
+// reported without the location of its field; and a directive of the operation may
+// replace the data with any graphql.Marshaler, even one that does not write an object.
 //
 // Some tests pin a known bug: behavior that differs from what the spec or the
 // documentation says. Their expected response is the current one, and a comment marks

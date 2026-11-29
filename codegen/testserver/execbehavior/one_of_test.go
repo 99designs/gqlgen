@@ -2,11 +2,13 @@ package execbehavior
 
 import (
 	"context"
+	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/99designs/gqlgen/codegen/testserver/execbehavior/internal/exectest"
 	"github.com/99designs/gqlgen/graphql"
 )
 
@@ -46,6 +48,12 @@ func TestOneOf(t *testing.T) {
 		require.JSONEq(t, `{"data":null,"errors":[
 			{"message":"OneOf Input Object \"OneOfInput\" must specify exactly one key.",
 			 "extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, got)
+	})
+
+	t.Run("status of a validation error", func(t *testing.T) {
+		query := `{ described(choice: { byName: "a", byId: "1" }) { name } }`
+		w := exectest.RawPost(t, srv, query, nil)
+		require.Equal(t, http.StatusUnprocessableEntity, w.Code)
 	})
 
 	t.Run("no field", func(t *testing.T) {

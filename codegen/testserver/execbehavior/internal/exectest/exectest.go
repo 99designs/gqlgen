@@ -45,9 +45,10 @@ func RawPost(
 // Post sends query with variables to srv and returns the response body as JSON, with the
 // errors normalized by NormalizeErrors, so that tests can compare it as a whole. The
 // other keys of the body are kept as they are, so that a response without data differs
-// from one whose data is null. Post also checks the status of the response, which the
-// body does not show: 422 for the errors of a request that cannot be executed, such as
-// validation errors, and 200 otherwise.
+// from one whose data is null. Post also checks that the status of the response agrees
+// with its errors, as the transport decides it: 422 when the errors have the codes of a
+// request that cannot be executed, such as validation errors, and 200 otherwise. The
+// tests of such requests that need to pin the status check it on the raw response.
 func Post(t testing.TB, srv http.Handler, query string, variables map[string]any) string {
 	t.Helper()
 
@@ -81,9 +82,12 @@ const Timeout = time.Minute
 // responses of an operation, read at most. A stream that sends more fails the test.
 const MaxResponses = 100
 
-// Read calls handler until it returns nil and returns the responses it returned, each
-// passed to each before the next is read. It fails the test when ctx ends first, or when
-// handler returns more than MaxResponses responses.
+// Read calls handler until it returns nil, and passes each response it returns to each
+// before it asks for the next. It fails the test when ctx ends first, or when handler
+// returns more than MaxResponses responses. handler runs on another goroutine, so that a
+// handler that waits without watching ctx, as the handler of a query does for its
+// deferred responses, does not block the test; a panic in handler is panicked again on
+// the goroutine of the test.
 func Read(
 	ctx context.Context,
 	t testing.TB,
@@ -91,13 +95,36 @@ func Read(
 	each func(*graphql.Response),
 ) {
 	t.Helper()
+	type result struct {
+		resp     *graphql.Response
+		panicked bool
+		value    any
+	}
 	for range MaxResponses {
-		resp := handler(ctx)
-		if resp == nil {
+		// The buffer lets the goroutine end when the test has stopped waiting for it.
+		results := make(chan result, 1)
+		go func() {
+			defer func() {
+				if r := recover(); r != nil {
+					results <- result{panicked: true, value: r}
+				}
+			}()
+			results <- result{resp: handler(ctx)}
+		}()
+		var r result
+		select {
+		case r = <-results:
+		case <-ctx.Done():
+			t.Fatalf("the responses did not end in time: %v", ctx.Err())
+		}
+		if r.panicked {
+			panic(r.value)
+		}
+		if r.resp == nil {
 			require.NoError(t, ctx.Err(), "the responses did not end in time")
 			return
 		}
-		each(resp)
+		each(r.resp)
 	}
 	t.Fatalf("more than %d responses", MaxResponses)
 }

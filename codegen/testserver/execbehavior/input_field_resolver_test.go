@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -11,7 +12,9 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
-func TestInputFieldResolver(t *testing.T) {
+// inputFieldResolverServer returns a server whose resolvers of the fields of
+// ResolvedInput record the values they receive in the returned function's result.
+func inputFieldResolverServer() (http.Handler, func() []string) {
 	describe := func(p *string) string {
 		if p == nil {
 			return "null"
@@ -46,25 +49,28 @@ func TestInputFieldResolver(t *testing.T) {
 			return with, nil
 		},
 	})
+	return srv, func() []string { return received }
+}
 
+func TestInputFieldResolver(t *testing.T) {
 	t.Run("resolvers set the fields", func(t *testing.T) {
-		received = nil
+		srv, received := inputFieldResolverServer()
 		got := post(t, srv, `{ resolvedInput(input: { plain: "p", resolved: "r" }) }`)
 		require.JSONEq(t, `{"data":{"resolvedInput":
 			"plain=p resolved=set by the resolver from r directed=null"}}`, got)
-		require.Equal(t, []string{"resolved=r"}, received)
+		require.Equal(t, []string{"resolved=r"}, received())
 	})
 
 	t.Run("the resolver receives what the directive returns", func(t *testing.T) {
-		received = nil
+		srv, received := inputFieldResolverServer()
 		got := post(t, srv, `{ resolvedInput(input: { directed: "d" }) }`)
 		require.JSONEq(t, `{"data":{"resolvedInput":
-			"plain=null resolved=null directed=null"}}`, got)
-		require.Equal(t, []string{"directed=null"}, received)
+			"plain=null resolved=null directed=replaced"}}`, got)
+		require.Equal(t, []string{"directed=replaced"}, received())
 	})
 
 	t.Run("error of the resolver", func(t *testing.T) {
-		received = nil
+		srv, received := inputFieldResolverServer()
 		got := post(t, srv, `{ resolvedInput(input: { resolved: "fail" }) }`)
 		// KNOWN BUG: the path of the error of the resolver of an input field ends with
 		// the argument, without the input field.
@@ -73,6 +79,6 @@ func TestInputFieldResolver(t *testing.T) {
 		// Issue: https://github.com/99designs/gqlgen/issues/4475
 		require.JSONEq(t, `{"data":null,"errors":[
 			{"message":"the resolver of the input field fails","path":["resolvedInput","input"]}]}`, got)
-		require.Equal(t, []string{"resolved=fail"}, received)
+		require.Equal(t, []string{"resolved=fail"}, received())
 	})
 }

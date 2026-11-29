@@ -6,7 +6,7 @@ directive @replaceInput(with: String) on INPUT_FIELD_DEFINITION
 input ResolvedInput {
   plain: String
   resolved: String
-  directed: String @replaceInput(with: null)
+  directed: String @replaceInput(with: "replaced")
 }
 
 extend type Query {

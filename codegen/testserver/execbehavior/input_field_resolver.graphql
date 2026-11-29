@@ -1,0 +1,14 @@
+# An input field configured with resolver: true in gqlgen.yml is set by a resolver of
+# the input, which receives the unmarshaled value of the field, instead of being stored
+# in the Go value. A directive of such a field runs before the resolver.
+directive @replaceInput(with: String) on INPUT_FIELD_DEFINITION
+
+input ResolvedInput {
+  plain: String
+  resolved: String
+  directed: String @replaceInput(with: null)
+}
+
+extend type Query {
+  resolvedInput(input: ResolvedInput!): String!
+}

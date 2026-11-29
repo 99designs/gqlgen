@@ -135,6 +135,12 @@ type OneOfInput struct {
 type Query struct {
 }
 
+type ResolvedInput struct {
+	Plain    *string `json:"plain,omitempty"`
+	Resolved *string `json:"resolved,omitempty"`
+	Directed *string `json:"directed,omitempty"`
+}
+
 type Subscription struct {
 }
 

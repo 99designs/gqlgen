@@ -8690,11 +8690,16 @@ func (ec *executionContext) unmarshalInputResolvedInput(ctx context.Context, obj
 			directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalOString2ᚖstring(ctx, v) }
 
 			directive1 := func(ctx context.Context) (any, error) {
+				with, err := ec.unmarshalOString2ᚖstring(ctx, "replaced")
+				if err != nil {
+					var zeroVal *string
+					return zeroVal, err
+				}
 				if ec.Directives.ReplaceInput == nil {
 					var zeroVal *string
 					return zeroVal, errors.New("directive replaceInput is not implemented")
 				}
-				return ec.Directives.ReplaceInput(ctx, obj, directive0, nil)
+				return ec.Directives.ReplaceInput(ctx, obj, directive0, with)
 			}
 
 			tmp, err := directive1(ctx)

@@ -96,7 +96,9 @@ func TestFieldDirectives(t *testing.T) {
 		// KNOWN BUG: the field middleware of the directives returns a nil resolver when
 		// the argument of a directive fails to unmarshal, and the executor then calls it:
 		// the panic is recovered as an internal system error, besides the error of the
-		// argument. With omit_panic_handler, it is not recovered.
+		// argument. With omit_panic_handler, the executor does not recover it: the server
+		// answers with status 500 when the field is resolved on the goroutine of the
+		// request, and the process ends when the field is resolved concurrently.
 		// Expected: the error of the argument alone, and the field null, because the
 		// field cannot be resolved without its directive.
 		// Issue: https://github.com/99designs/gqlgen/issues/4474

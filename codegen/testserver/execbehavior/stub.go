@@ -56,6 +56,7 @@ type Stub struct {
 		CheckedInput        func(ctx context.Context, input CheckedInput) (string, error)
 		Coordinates         func(ctx context.Context, at Coordinates) (string, error)
 		NullableCoordinates func(ctx context.Context, at *Coordinates) (string, error)
+		IntWidths           func(ctx context.Context, input IntWidthsInput) (*IntWidths, error)
 		Described           func(ctx context.Context, input *DescribedInput, choice *OneOfInput) (*Described, error)
 		MapNote             func(ctx context.Context, input map[string]any) (*string, error)
 		MarkedParent        func(ctx context.Context) (*MarkedParent, error)
@@ -243,6 +244,9 @@ func (r *stubQuery) Coordinates(ctx context.Context, at Coordinates) (string, er
 }
 func (r *stubQuery) NullableCoordinates(ctx context.Context, at *Coordinates) (string, error) {
 	return r.QueryResolver.NullableCoordinates(ctx, at)
+}
+func (r *stubQuery) IntWidths(ctx context.Context, input IntWidthsInput) (*IntWidths, error) {
+	return r.QueryResolver.IntWidths(ctx, input)
 }
 func (r *stubQuery) Described(ctx context.Context, input *DescribedInput, choice *OneOfInput) (*Described, error) {
 	return r.QueryResolver.Described(ctx, input, choice)

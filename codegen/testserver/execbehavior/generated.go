@@ -99,6 +99,13 @@ type ComplexityRoot struct {
 		WithExtensions func(childComplexity int) int
 	}
 
+	IntWidths struct {
+		List     func(childComplexity int) int
+		Narrow   func(childComplexity int) int
+		Optional func(childComplexity int) int
+		Wide     func(childComplexity int) int
+	}
+
 	LimitedItem struct {
 		ID   func(childComplexity int) int
 		Slow func(childComplexity int) int
@@ -157,6 +164,7 @@ type ComplexityRoot struct {
 		ErrorProbe          func(childComplexity int) int
 		FailingRoot         func(childComplexity int) int
 		GenerationOnly      func(childComplexity int, arg string, input GenerationOnlyInput) int
+		IntWidths           func(childComplexity int, input IntWidthsInput) int
 		LimitedItems        func(childComplexity int, count int) int
 		MapNote             func(childComplexity int, input map[string]any) int
 		MarkedParent        func(childComplexity int) int
@@ -268,6 +276,7 @@ type QueryResolver interface {
 	CheckedInput(ctx context.Context, input CheckedInput) (string, error)
 	Coordinates(ctx context.Context, at Coordinates) (string, error)
 	NullableCoordinates(ctx context.Context, at *Coordinates) (string, error)
+	IntWidths(ctx context.Context, input IntWidthsInput) (*IntWidths, error)
 	Described(ctx context.Context, input *DescribedInput, choice *OneOfInput) (*Described, error)
 	MapNote(ctx context.Context, input map[string]any) (*string, error)
 	MarkedParent(ctx context.Context) (*MarkedParent, error)
@@ -510,6 +519,31 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ErrorProbe.WithExtensions(childComplexity), true
+
+	case "IntWidths.list":
+		if e.ComplexityRoot.IntWidths.List == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntWidths.List(childComplexity), true
+	case "IntWidths.narrow":
+		if e.ComplexityRoot.IntWidths.Narrow == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntWidths.Narrow(childComplexity), true
+	case "IntWidths.optional":
+		if e.ComplexityRoot.IntWidths.Optional == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntWidths.Optional(childComplexity), true
+	case "IntWidths.wide":
+		if e.ComplexityRoot.IntWidths.Wide == nil {
+			break
+		}
+
+		return e.ComplexityRoot.IntWidths.Wide(childComplexity), true
 
 	case "LimitedItem.id":
 		if e.ComplexityRoot.LimitedItem.ID == nil {
@@ -801,6 +835,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.GenerationOnly(childComplexity, args["arg"].(string), args["input"].(GenerationOnlyInput)), true
+	case "Query.intWidths":
+		if e.ComplexityRoot.Query.IntWidths == nil {
+			break
+		}
+
+		args, err := ec.field_Query_intWidths_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.IntWidths(childComplexity, args["input"].(IntWidthsInput)), true
 
 	case "Query.limitedItems":
 		if e.ComplexityRoot.Query.LimitedItems == nil {
@@ -1157,6 +1202,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			graphql.NewInputUnmarshaler("DefaultMapInput", ec.unmarshalInputDefaultMapInput),
 			graphql.NewInputUnmarshaler("DescribedInput", ec.unmarshalInputDescribedInput),
 			graphql.NewInputUnmarshaler("GenerationOnlyInput", ec.unmarshalInputGenerationOnlyInput),
+			graphql.NewInputUnmarshaler("IntWidthsInput", ec.unmarshalInputIntWidthsInput),
 			graphql.NewInputUnmarshaler("MapNote", ec.unmarshalInputMapNote),
 			graphql.NewInputUnmarshaler("OmittableInput", ec.unmarshalInputOmittableInput),
 			graphql.NewInputUnmarshaler("OneOfInput", ec.unmarshalInputOneOfInput),
@@ -1261,7 +1307,7 @@ func newExecutionContext(
 	}
 }
 
-//go:embed "abstract_types.graphql" "arguments.graphql" "defer.graphql" "field_context_child.graphql" "function_scalars.graphql" "input_coercion.graphql" "input_object_directive.graphql" "input_unmarshaler.graphql" "introspection.graphql" "map_input.graphql" "mark_non_null.graphql" "named_input.graphql" "nullability.graphql" "omittable.graphql" "panic.graphql" "resolver_errors.graphql" "root_fields.graphql" "root_typed_field.graphql" "schema.graphql" "schema_values.graphql" "skip_runtime.graphql" "subscription.graphql" "worker_limit.graphql" "wrong_type.graphql"
+//go:embed "abstract_types.graphql" "arguments.graphql" "defer.graphql" "field_context_child.graphql" "function_scalars.graphql" "input_coercion.graphql" "input_object_directive.graphql" "input_unmarshaler.graphql" "int_widths.graphql" "introspection.graphql" "map_input.graphql" "mark_non_null.graphql" "named_input.graphql" "nullability.graphql" "omittable.graphql" "panic.graphql" "resolver_errors.graphql" "root_fields.graphql" "root_typed_field.graphql" "schema.graphql" "schema_values.graphql" "skip_runtime.graphql" "subscription.graphql" "worker_limit.graphql" "wrong_type.graphql"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -1281,6 +1327,7 @@ var sources = []*ast.Source{
 	{Name: "input_coercion.graphql", Input: sourceData("input_coercion.graphql"), BuiltIn: false},
 	{Name: "input_object_directive.graphql", Input: sourceData("input_object_directive.graphql"), BuiltIn: false},
 	{Name: "input_unmarshaler.graphql", Input: sourceData("input_unmarshaler.graphql"), BuiltIn: false},
+	{Name: "int_widths.graphql", Input: sourceData("int_widths.graphql"), BuiltIn: false},
 	{Name: "introspection.graphql", Input: sourceData("introspection.graphql"), BuiltIn: false},
 	{Name: "map_input.graphql", Input: sourceData("map_input.graphql"), BuiltIn: false},
 	{Name: "mark_non_null.graphql", Input: sourceData("mark_non_null.graphql"), BuiltIn: false},
@@ -1396,6 +1443,20 @@ func (ec *executionContext) childFields_ErrorProbe(ctx context.Context, field gr
 	return nil, fmt.Errorf("no field named %q was found under type ErrorProbe", field.Name)
 }
 
+func (ec *executionContext) childFields_IntWidths(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "narrow":
+		return ec.fieldContext_IntWidths_narrow(ctx, field)
+	case "wide":
+		return ec.fieldContext_IntWidths_wide(ctx, field)
+	case "optional":
+		return ec.fieldContext_IntWidths_optional(ctx, field)
+	case "list":
+		return ec.fieldContext_IntWidths_list(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type IntWidths", field.Name)
+}
+
 func (ec *executionContext) childFields_LimitedItem(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -1502,6 +1563,8 @@ func (ec *executionContext) childFields_Query(ctx context.Context, field graphql
 		return ec.fieldContext_Query_coordinates(ctx, field)
 	case "nullableCoordinates":
 		return ec.fieldContext_Query_nullableCoordinates(ctx, field)
+	case "intWidths":
+		return ec.fieldContext_Query_intWidths(ctx, field)
 	case "described":
 		return ec.fieldContext_Query_described(ctx, field)
 	case "mapNote":
@@ -2025,6 +2088,20 @@ func (ec *executionContext) field_Query_generationOnly_args(ctx context.Context,
 		return nil, err
 	}
 	args["input"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_intWidths_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (IntWidthsInput, error) {
+			return ec.unmarshalNIntWidthsInput2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐIntWidthsInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
 	return args, nil
 }
 
@@ -3063,6 +3140,98 @@ func (ec *executionContext) _ErrorProbe_valueAndError(ctx context.Context, field
 }
 func (ec *executionContext) fieldContext_ErrorProbe_valueAndError(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("ErrorProbe", field, true, true, "String")
+}
+
+func (ec *executionContext) _IntWidths_narrow(ctx context.Context, field graphql.CollectedField, obj *IntWidths) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntWidths_narrow(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Narrow, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int32) graphql.Marshaler {
+			return ec.marshalNInt2int32(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_IntWidths_narrow(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("IntWidths", field, false, false, "Int")
+}
+
+func (ec *executionContext) _IntWidths_wide(ctx context.Context, field graphql.CollectedField, obj *IntWidths) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntWidths_wide(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Wide, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int64) graphql.Marshaler {
+			return ec.marshalNInt2int64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_IntWidths_wide(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("IntWidths", field, false, false, "Int")
+}
+
+func (ec *executionContext) _IntWidths_optional(ctx context.Context, field graphql.CollectedField, obj *IntWidths) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntWidths_optional(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Optional, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int32) graphql.Marshaler {
+			return ec.marshalOInt2ᚖint32(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_IntWidths_optional(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("IntWidths", field, false, false, "Int")
+}
+
+func (ec *executionContext) _IntWidths_list(ctx context.Context, field graphql.CollectedField, obj *IntWidths) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_IntWidths_list(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.List, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []int64) graphql.Marshaler {
+			return ec.marshalNInt2ᚕint64ᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_IntWidths_list(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("IntWidths", field, false, false, "Int")
 }
 
 func (ec *executionContext) _LimitedItem_id(ctx context.Context, field graphql.CollectedField, obj *LimitedItem) (ret graphql.Marshaler) {
@@ -4290,6 +4459,50 @@ func (ec *executionContext) fieldContext_Query_nullableCoordinates(ctx context.C
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Query_nullableCoordinates_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_intWidths(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_intWidths(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().IntWidths(ctx, fc.Args["input"].(IntWidthsInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *IntWidths) graphql.Marshaler {
+			return ec.marshalNIntWidths2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐIntWidths(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_intWidths(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_IntWidths(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_intWidths_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -7395,6 +7608,62 @@ func UnmarshalGenerationOnlyInput(ctx context.Context, raw any) (GenerationOnlyI
 	return out, err
 }
 
+func (ec *executionContext) unmarshalInputIntWidthsInput(ctx context.Context, obj any) (IntWidthsInput, error) {
+	var it IntWidthsInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"narrow", "wide", "list"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "narrow":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("narrow"))
+			data, err := ec.unmarshalNInt2int32(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Narrow = data
+		case "wide":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("wide"))
+			data, err := ec.unmarshalOInt2ᚖint64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Wide = data
+		case "list":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("list"))
+			data, err := ec.unmarshalOInt2ᚕint32ᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.List = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalIntWidthsInput unmarshals raw into the IntWidthsInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalIntWidthsInput(ctx context.Context, raw any) (IntWidthsInput, error) {
+	var out IntWidthsInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "IntWidthsInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputMapNote(ctx context.Context, obj any) (map[string]any, error) {
 	var it map[string]any
 	if obj == nil {
@@ -8095,6 +8364,54 @@ func (ec *executionContext) _ErrorProbe(ctx context.Context, sel ast.SelectionSe
 	return out
 }
 
+var intWidthsImplementors = []string{"IntWidths"}
+
+func (ec *executionContext) _IntWidths(ctx context.Context, sel ast.SelectionSet, obj *IntWidths) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, intWidthsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("IntWidths")
+		case "narrow":
+			out.Values[i] = ec._IntWidths_narrow(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "wide":
+			out.Values[i] = ec._IntWidths_wide(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "optional":
+			out.Values[i] = ec._IntWidths_optional(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "list":
+			out.Values[i] = ec._IntWidths_list(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var limitedItemImplementors = []string{"LimitedItem"}
 
 func (ec *executionContext) _LimitedItem(ctx context.Context, sel ast.SelectionSet, obj *LimitedItem) graphql.Marshaler {
@@ -8507,6 +8824,12 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				true, true,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_nullableCoordinates(ctx, field)
+				})
+		case "intWidths":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_intWidths(ctx, field)
 				})
 		case "described":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
@@ -9363,6 +9686,76 @@ func (ec *executionContext) marshalNInt2int(ctx context.Context, sel ast.Selecti
 	return res
 }
 
+func (ec *executionContext) unmarshalNInt2int32(ctx context.Context, v any) (int32, error) {
+	res, err := graphql.UnmarshalInt32(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNInt2int32(ctx context.Context, sel ast.SelectionSet, v int32) graphql.Marshaler {
+	_ = sel
+	res := graphql.MarshalInt32(v)
+	if res == graphql.Null {
+		graphql.AddInvalidNullFromMarshaler(ctx, "Int!")
+	}
+	return res
+}
+
+func (ec *executionContext) unmarshalNInt2int64(ctx context.Context, v any) (int64, error) {
+	res, err := graphql.UnmarshalInt64(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNInt2int64(ctx context.Context, sel ast.SelectionSet, v int64) graphql.Marshaler {
+	_ = sel
+	res := graphql.MarshalInt64(v)
+	if res == graphql.Null {
+		graphql.AddInvalidNullFromMarshaler(ctx, "Int!")
+	}
+	return res
+}
+
+func (ec *executionContext) unmarshalNInt2ᚕint64ᚄ(ctx context.Context, v any) ([]int64, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]int64, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNInt2int64(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalNInt2ᚕint64ᚄ(ctx context.Context, sel ast.SelectionSet, v []int64) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	for i := range v {
+		ret[i] = ec.marshalNInt2int64(ctx, sel, v[i])
+	}
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNIntWidths2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐIntWidths(ctx context.Context, sel ast.SelectionSet, v *IntWidths) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "IntWidths!")
+		return graphql.Null
+	}
+	return ec._IntWidths(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNIntWidthsInput2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐIntWidthsInput(ctx context.Context, v any) (IntWidthsInput, error) {
+	res, err := ec.unmarshalInputIntWidthsInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) marshalNLimitedItem2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐLimitedItemᚄ(ctx context.Context, sel ast.SelectionSet, v []*LimitedItem) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 2, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
@@ -9963,6 +10356,41 @@ func (ec *executionContext) marshalOID2ᚖstring(ctx context.Context, sel ast.Se
 	return res
 }
 
+func (ec *executionContext) unmarshalOInt2ᚕint32ᚄ(ctx context.Context, v any) ([]int32, error) {
+	if v == nil {
+		return nil, nil
+	}
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]int32, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNInt2int32(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalOInt2ᚕint32ᚄ(ctx context.Context, sel ast.SelectionSet, v []int32) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	ret := make(graphql.Array, len(v))
+	for i := range v {
+		ret[i] = ec.marshalNInt2int32(ctx, sel, v[i])
+	}
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
 func (ec *executionContext) unmarshalOInt2ᚕintᚄ(ctx context.Context, v any) ([]int, error) {
 	if v == nil {
 		return nil, nil
@@ -10042,6 +10470,42 @@ func (ec *executionContext) marshalOInt2ᚖint(ctx context.Context, sel ast.Sele
 	_ = sel
 	_ = ctx
 	res := graphql.MarshalInt(*v)
+	return res
+}
+
+func (ec *executionContext) unmarshalOInt2ᚖint32(ctx context.Context, v any) (*int32, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalInt32(v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOInt2ᚖint32(ctx context.Context, sel ast.SelectionSet, v *int32) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	_ = sel
+	_ = ctx
+	res := graphql.MarshalInt32(*v)
+	return res
+}
+
+func (ec *executionContext) unmarshalOInt2ᚖint64(ctx context.Context, v any) (*int64, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := graphql.UnmarshalInt64(v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOInt2ᚖint64(ctx context.Context, sel ast.SelectionSet, v *int64) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	_ = sel
+	_ = ctx
+	res := graphql.MarshalInt64(*v)
 	return res
 }
 

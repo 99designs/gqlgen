@@ -12,12 +12,14 @@ import (
 	"net/http/httptest"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/errcode"
 	"github.com/99designs/gqlgen/graphql/executor"
 )
 
@@ -41,17 +43,63 @@ func RawPost(
 }
 
 // Post sends query with variables to srv and returns the response body as JSON, with the
-// errors normalized by NormalizeErrors, so that tests can compare it as a whole.
+// errors normalized by NormalizeErrors, so that tests can compare it as a whole. The
+// other keys of the body are kept as they are, so that a response without data differs
+// from one whose data is null. Post also checks the status of the response, which the
+// body does not show: 422 for the errors of a request that cannot be executed, such as
+// validation errors, and 200 otherwise.
 func Post(t testing.TB, srv http.Handler, query string, variables map[string]any) string {
 	t.Helper()
 
 	w := RawPost(t, srv, query, variables)
-	var resp graphql.Response
+	var resp map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp), w.Body.String())
-	NormalizeErrors(resp.Errors)
+	var errs gqlerror.List
+	if raw, ok := resp["errors"]; ok {
+		require.NoError(t, json.Unmarshal(raw, &errs))
+		NormalizeErrors(errs)
+		var err error
+		resp["errors"], err = json.Marshal(errs)
+		require.NoError(t, err)
+	}
+	want := http.StatusOK
+	if errcode.GetErrorKind(errs) == errcode.KindProtocol {
+		want = http.StatusUnprocessableEntity
+	}
+	require.Equal(t, want, w.Code, w.Body.String())
 	out, err := json.Marshal(resp)
 	require.NoError(t, err)
 	return string(out)
+}
+
+// Timeout bounds how long Subscribe, and the helpers of the tests that read the responses
+// of an operation, wait for them, so that a regression that never ends a response stream
+// fails the test instead of blocking it.
+const Timeout = time.Minute
+
+// MaxResponses is the number of responses that Subscribe, and the helpers that read the
+// responses of an operation, read at most. A stream that sends more fails the test.
+const MaxResponses = 100
+
+// Read calls handler until it returns nil and returns the responses it returned, each
+// passed to each before the next is read. It fails the test when ctx ends first, or when
+// handler returns more than MaxResponses responses.
+func Read(
+	ctx context.Context,
+	t testing.TB,
+	handler graphql.ResponseHandler,
+	each func(*graphql.Response),
+) {
+	t.Helper()
+	for range MaxResponses {
+		resp := handler(ctx)
+		if resp == nil {
+			require.NoError(t, ctx.Err(), "the responses did not end in time")
+			return
+		}
+		each(resp)
+	}
+	t.Fatalf("more than %d responses", MaxResponses)
 }
 
 // NormalizeErrors removes the locations of errs and sorts them by message and then by
@@ -104,7 +152,9 @@ func Subscribe(t testing.TB, exec *executor.Executor, query string) (res string)
 		}
 	}()
 
-	ctx := graphql.StartOperationTrace(context.Background())
+	ctx, cancel := context.WithTimeout(t.Context(), Timeout)
+	defer cancel()
+	ctx = graphql.StartOperationTrace(ctx)
 	opCtx, errs := exec.CreateOperationContext(ctx, &graphql.RawParams{Query: query})
 	require.Empty(t, errs)
 	handler, ctx := exec.DispatchOperation(ctx, opCtx)
@@ -112,18 +162,14 @@ func Subscribe(t testing.TB, exec *executor.Executor, query string) (res string)
 	// The handler reuses the buffer of the data, so each response is encoded before the
 	// next one is read.
 	var responses []json.RawMessage
-	for range 100 {
-		resp := handler(ctx)
-		if resp == nil {
-			break
-		}
+	Read(ctx, t, handler, func(resp *graphql.Response) {
 		for _, err := range resp.Errors {
 			err.Locations = nil
 		}
 		b, err := json.Marshal(resp)
 		require.NoError(t, err)
 		responses = append(responses, b)
-	}
+	})
 	b, err := json.Marshal(responses)
 	require.NoError(t, err)
 	return string(b)

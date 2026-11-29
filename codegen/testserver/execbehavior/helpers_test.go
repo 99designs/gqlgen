@@ -46,20 +46,18 @@ func execute(t *testing.T, es graphql.ExecutableSchema, query string) string {
 	t.Helper()
 
 	exec := executor.New(es)
-	ctx := graphql.StartOperationTrace(context.Background())
+	ctx, cancel := context.WithTimeout(t.Context(), exectest.Timeout)
+	defer cancel()
+	ctx = graphql.StartOperationTrace(ctx)
 	opCtx, errs := exec.CreateOperationContext(ctx, &graphql.RawParams{Query: query})
 	require.Empty(t, errs)
 	handler, ctx := exec.DispatchOperation(ctx, opCtx)
 
 	var responses []*graphql.Response
-	for range 100 {
-		resp := handler(ctx)
-		if resp == nil {
-			break
-		}
+	exectest.Read(ctx, t, handler, func(resp *graphql.Response) {
 		exectest.NormalizeErrors(resp.Errors)
 		responses = append(responses, resp)
-	}
+	})
 	if len(responses) > 1 {
 		rest := responses[1:]
 		slices.SortStableFunc(rest, func(a, b *graphql.Response) int {

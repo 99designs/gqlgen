@@ -105,6 +105,10 @@ func TestComplexity(t *testing.T) {
 		require.Equal(t, 1, p.wrongTypeArgCalls)
 	})
 
+	// KNOWN BUG: as above, the directive runs once for the complexity and once more when
+	// the field resolves.
+	// Expected: the directive runs once, for the same reason.
+	// Issue: https://github.com/99designs/gqlgen/issues/4461
 	t.Run("argument directives run twice when the operation is accepted", func(t *testing.T) {
 		resolvers := &Stub{}
 		resolvers.QueryResolver.WrongTypeArg = func(ctx context.Context, value *string) (*string, error) {

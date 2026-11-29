@@ -64,6 +64,11 @@ func TestDefer(t *testing.T) {
 	// the response that delivers the field. As the label varies from run to run, the
 	// test only checks that the error is sent once.
 	// Issue: https://github.com/99designs/gqlgen/issues/4456
+	//
+	// KNOWN BUG: as in "deferred field", the first response holds the deferred fields
+	// as null.
+	// Expected: the first response leaves them out, for the same reason.
+	// Issue: https://github.com/99designs/gqlgen/issues/4458
 	t.Run("two labels", func(t *testing.T) {
 		got := execute(t, es, `{ deferItem {
 			id
@@ -109,6 +114,10 @@ func TestDefer(t *testing.T) {
 		]`, got)
 	})
 
+	// KNOWN BUG: as in "deferred field", the first response holds the deferred fields
+	// as null.
+	// Expected: the first response leaves them out, for the same reason.
+	// Issue: https://github.com/99designs/gqlgen/issues/4458
 	t.Run("deferred fields of list elements", func(t *testing.T) {
 		got := execute(t, es, `{ deferItems { id ... @defer(label: "later") { slow } } }`)
 		require.JSONEq(t, `[

@@ -47,12 +47,14 @@ type Stub struct {
 		BadStrictDirective  func(ctx context.Context) (*string, error)
 		DeferItem           func(ctx context.Context) (*DeferItem, error)
 		DeferItems          func(ctx context.Context) ([]*DeferItem, error)
+		Wrapped             func(ctx context.Context) (string, error)
 		ChildProbe          func(ctx context.Context) (*ChildProbe, error)
 		Maybe               func(ctx context.Context, v string) (*string, error)
 		MaybeNonNull        func(ctx context.Context, v string) (string, error)
 		CtxMaybe            func(ctx context.Context, v *string) (*string, error)
 		CtxMaybeNonNull     func(ctx context.Context, v string) (string, error)
 		Coerce              func(ctx context.Context, input *CoerceInput, numbers []int, nested [][]int) (*string, error)
+		ResolvedInput       func(ctx context.Context, input ResolvedInput) (string, error)
 		CheckedInput        func(ctx context.Context, input CheckedInput) (string, error)
 		Coordinates         func(ctx context.Context, at Coordinates) (string, error)
 		NullableCoordinates func(ctx context.Context, at *Coordinates) (string, error)
@@ -63,6 +65,9 @@ type Stub struct {
 		UnmarshalNamed      func(ctx context.Context, kind string, raw map[string]any) (*string, error)
 		Nullability         func(ctx context.Context, valid bool) (*Nullability, error)
 		Omittable           func(ctx context.Context, input OmittableInput) (string, error)
+		MapOut              func(ctx context.Context) (map[string]any, error)
+		Infinite            func(ctx context.Context) (float64, error)
+		NullableInfinite    func(ctx context.Context) (*float64, error)
 		Panicking           func(ctx context.Context) (*string, error)
 		PanickingNonNull    func(ctx context.Context) (string, error)
 		ErrorProbe          func(ctx context.Context) (*ErrorProbe, error)
@@ -96,6 +101,11 @@ type Stub struct {
 		NilAnimal         func(ctx context.Context) (<-chan Animal, error)
 		NullableNilAnimal func(ctx context.Context) (<-chan Animal, error)
 	}
+
+	ResolvedInputResolver struct {
+		Resolved func(ctx context.Context, obj *ResolvedInput, data *string) error
+		Directed func(ctx context.Context, obj *ResolvedInput, data *string) error
+	}
 }
 
 func (r *Stub) ArgObject() ArgObjectResolver {
@@ -121,6 +131,10 @@ func (r *Stub) Query() QueryResolver {
 }
 func (r *Stub) Subscription() SubscriptionResolver {
 	return &stubSubscription{r}
+}
+
+func (r *Stub) ResolvedInput() ResolvedInputResolver {
+	return &stubResolvedInput{r}
 }
 
 type stubArgObject struct{ *Stub }
@@ -218,6 +232,9 @@ func (r *stubQuery) DeferItem(ctx context.Context) (*DeferItem, error) {
 func (r *stubQuery) DeferItems(ctx context.Context) ([]*DeferItem, error) {
 	return r.QueryResolver.DeferItems(ctx)
 }
+func (r *stubQuery) Wrapped(ctx context.Context) (string, error) {
+	return r.QueryResolver.Wrapped(ctx)
+}
 func (r *stubQuery) ChildProbe(ctx context.Context) (*ChildProbe, error) {
 	return r.QueryResolver.ChildProbe(ctx)
 }
@@ -235,6 +252,9 @@ func (r *stubQuery) CtxMaybeNonNull(ctx context.Context, v string) (string, erro
 }
 func (r *stubQuery) Coerce(ctx context.Context, input *CoerceInput, numbers []int, nested [][]int) (*string, error) {
 	return r.QueryResolver.Coerce(ctx, input, numbers, nested)
+}
+func (r *stubQuery) ResolvedInput(ctx context.Context, input ResolvedInput) (string, error) {
+	return r.QueryResolver.ResolvedInput(ctx, input)
 }
 func (r *stubQuery) CheckedInput(ctx context.Context, input CheckedInput) (string, error) {
 	return r.QueryResolver.CheckedInput(ctx, input)
@@ -265,6 +285,15 @@ func (r *stubQuery) Nullability(ctx context.Context, valid bool) (*Nullability, 
 }
 func (r *stubQuery) Omittable(ctx context.Context, input OmittableInput) (string, error) {
 	return r.QueryResolver.Omittable(ctx, input)
+}
+func (r *stubQuery) MapOut(ctx context.Context) (map[string]any, error) {
+	return r.QueryResolver.MapOut(ctx)
+}
+func (r *stubQuery) Infinite(ctx context.Context) (float64, error) {
+	return r.QueryResolver.Infinite(ctx)
+}
+func (r *stubQuery) NullableInfinite(ctx context.Context) (*float64, error) {
+	return r.QueryResolver.NullableInfinite(ctx)
 }
 func (r *stubQuery) Panicking(ctx context.Context) (*string, error) {
 	return r.QueryResolver.Panicking(ctx)
@@ -358,4 +387,13 @@ func (r *stubSubscription) NilAnimal(ctx context.Context) (<-chan Animal, error)
 }
 func (r *stubSubscription) NullableNilAnimal(ctx context.Context) (<-chan Animal, error) {
 	return r.SubscriptionResolver.NullableNilAnimal(ctx)
+}
+
+type stubResolvedInput struct{ *Stub }
+
+func (r *stubResolvedInput) Resolved(ctx context.Context, obj *ResolvedInput, data *string) error {
+	return r.ResolvedInputResolver.Resolved(ctx, obj, data)
+}
+func (r *stubResolvedInput) Directed(ctx context.Context, obj *ResolvedInput, data *string) error {
+	return r.ResolvedInputResolver.Directed(ctx, obj, data)
 }

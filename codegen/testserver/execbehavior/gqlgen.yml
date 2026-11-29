@@ -18,6 +18,14 @@ directives:
 models:
   MapNote:
     model: map[string]any
+  MapOut:
+    model: map[string]any
+  ResolvedInput:
+    fields:
+      resolved:
+        resolver: true
+      directed:
+        resolver: true
   Coordinates:
     model: github.com/99designs/gqlgen/codegen/testserver/execbehavior.Coordinates
   Maybe:

@@ -1,0 +1,13 @@
+# Values that the resolvers return and that the executor checks while it marshals them:
+# an object bound to map[string]any reads its fields from the map, and Float writes
+# infinite values as an error.
+type MapOut {
+  text: String
+  count: Int
+}
+
+extend type Query {
+  mapOut: MapOut
+  infinite: Float!
+  nullableInfinite: Float
+}

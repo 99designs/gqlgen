@@ -1,0 +1,14 @@
+# Directives that a query applies to its fields (FIELD) and to its operation (QUERY,
+# MUTATION) wrap the field or the whole operation. The directives of a field wrap its
+# FIELD_DEFINITION directives, and Strict, from arguments.graphql, rejects the string
+# "bad" only when the directive is executed, after validation.
+directive @wrap(name: String!) repeatable on FIELD
+directive @strictField(v: Strict!) on FIELD
+directive @unimplementedField on FIELD
+directive @inDefinition on FIELD_DEFINITION
+directive @operation(mode: String!) on QUERY | MUTATION
+directive @strictOperation(v: Strict!) on QUERY
+
+extend type Query {
+  wrapped: String! @inDefinition
+}

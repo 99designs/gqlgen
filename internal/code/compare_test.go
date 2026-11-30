@@ -30,6 +30,10 @@ func TestCompatibleTypes(t *testing.T) {
 		{"any", "any"},
 		{"interface{Foo() bool}", "interface{Foo() bool}"},
 		{"struct{Foo bool}", "struct{Foo bool}"},
+		{"Gen[Bar]", "Gen[Bar]"},
+		{"Gen[*Bar]", "Gen[Bar]"},
+		{"Gen[Gen[Bar]]", "Gen[Gen[Bar]]"},
+		{"Pair[Bar, Baz]", "Pair[Bar, Baz]"},
 	}
 
 	for _, tc := range valid {
@@ -52,6 +56,10 @@ func TestCompatibleTypes(t *testing.T) {
 		{"map[string]string", "[]string"},
 		{"interface{Foo() bool}", "any"},
 		{"struct{Foo bool}", "struct{Bar bool}"},
+		{"Gen[Bar]", "Gen[Baz]"},
+		{"Gen[Gen[Bar]]", "Gen[Gen[Baz]]"},
+		{"Pair[Bar, Baz]", "Pair[Baz, Bar]"},
+		{"Gen[Bar]", "Bar"},
 	}
 
 	for _, tc := range invalid {
@@ -70,6 +78,8 @@ func parseTypeStr(t *testing.T, s string) types.Type {
 	f, err := parser.ParseFile(fset, "test.go", `package test
 		type Bar string
 		type Baz string
+		type Gen[T any] struct{ V T }
+		type Pair[K, V any] struct{ Key K; Val V }
 
 		type Foo struct {
 			Field `+s+`

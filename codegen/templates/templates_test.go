@@ -3,6 +3,11 @@ package templates
 import (
 	"embed"
 	"fmt"
+	"go/ast"
+	"go/importer"
+	"go/parser"
+	"go/token"
+	"go/types"
 	"os"
 	"path/filepath"
 	"testing"
@@ -477,4 +482,47 @@ func TestDict(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestTypeIdentifier(t *testing.T) {
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "test.go", `package test
+		type Bar string
+		type Baz string
+		type ID[T any] struct{ v string }
+		type Pair[A, B any] struct{}
+		type BarID = ID[Bar]
+
+		var (
+			named   Bar
+			ptr     *Bar
+			slice   []*Bar
+			barID   ID[Bar]
+			bazID   ID[Baz]
+			alias   BarID
+			nested  []*ID[ID[Bar]]
+			pair    Pair[Bar, *Baz]
+		)
+	`, 0)
+	require.NoError(t, err)
+	pkg, err := (&types.Config{Importer: importer.Default()}).Check(
+		"x/test",
+		fset,
+		[]*ast.File{f},
+		nil,
+	)
+	require.NoError(t, err)
+
+	id := func(name string) string {
+		return TypeIdentifier(pkg.Scope().Lookup(name).Type())
+	}
+
+	assert.Equal(t, "xᚋtestᚐBar", id("named"))
+	assert.Equal(t, "ᚖxᚋtestᚐBar", id("ptr"))
+	assert.Equal(t, "ᚕᚖxᚋtestᚐBar", id("slice"))
+	assert.Equal(t, "xᚋtestᚐIDᚘxᚋtestᚐBarᚙ", id("barID"))
+	assert.Equal(t, "xᚋtestᚐIDᚘxᚋtestᚐBazᚙ", id("bazID"))
+	assert.Equal(t, id("barID"), id("alias"))
+	assert.Equal(t, "ᚕᚖxᚋtestᚐIDᚘxᚋtestᚐIDᚘxᚋtestᚐBarᚙᚙ", id("nested"))
+	assert.Equal(t, "xᚋtestᚐPairᚘxᚋtestᚐBarᚚᚖxᚋtestᚐBazᚙ", id("pair"))
 }

@@ -1,0 +1,24 @@
+type User {
+  id: ID!
+  name: String!
+}
+
+type Post {
+  id: ID!
+  authorId: ID!
+  relatedPostIds: [ID!]!
+}
+
+input NewPost {
+  authorId: ID!
+  relatedPostIds: [ID!]!
+}
+
+type Query {
+  posts: [Post!]!
+  user: User!
+}
+
+type Mutation {
+  createPost(input: NewPost!): Post!
+}

@@ -165,6 +165,22 @@ func CompatibleTypes(expected, actual types.Type) error {
 				)
 			}
 
+			// Instantiations of the same generic type are only compatible
+			// when their type arguments are.
+			expectedArgs, actualArgs := expected.TypeArgs(), actual.TypeArgs()
+			if expectedArgs.Len() != actualArgs.Len() {
+				return fmt.Errorf(
+					"number of type arguments differs, %d != %d",
+					expectedArgs.Len(),
+					actualArgs.Len(),
+				)
+			}
+			for i := range expectedArgs.Len() {
+				if err := CompatibleTypes(expectedArgs.At(i), actualArgs.At(i)); err != nil {
+					return fmt.Errorf("type argument %d differs: %w", i, err)
+				}
+			}
+
 			return nil
 		}
 

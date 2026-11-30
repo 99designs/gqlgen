@@ -768,6 +768,14 @@ func TypeIdentifier(t types.Type) string {
 			res += pkgReplacer.Replace(it.Obj().Pkg().Path())
 			res += "ᚐ"
 			res += it.Obj().Name()
+			// Keep instantiations of a generic type apart, e.g. ID[A] and ID[B].
+			if args := it.TypeArgs(); args.Len() > 0 {
+				ids := make([]string, args.Len())
+				for i := range args.Len() {
+					ids[i] = TypeIdentifier(args.At(i))
+				}
+				res += "ᚘ" + strings.Join(ids, "ᚚ") + "ᚙ"
+			}
 			return res
 		case *types.Basic:
 			res += it.Name()

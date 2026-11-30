@@ -1,0 +1,29 @@
+schema:
+  - "*.graphql"
+skip_validation: true
+exec:
+  package: generated
+  filename: generated/schema.go
+model:
+  package: generated
+  filename: generated/models.go
+resolver:
+  package: generated
+  filename: generated/resolver.go
+
+models:
+  ID:
+    model:
+      - github.com/99designs/gqlgen/graphql.ID
+      - github.com/99designs/gqlgen/codegen/testserver/genericscalar.UserID
+      - github.com/99designs/gqlgen/codegen/testserver/genericscalar.PostID
+  User:
+    model: github.com/99designs/gqlgen/codegen/testserver/genericscalar.User
+  Post:
+    model: github.com/99designs/gqlgen/codegen/testserver/genericscalar.Post
+  NewPost:
+    fields:
+      authorId:
+        type: github.com/99designs/gqlgen/codegen/testserver/genericscalar.UserID
+      relatedPostIds:
+        type: "[]github.com/99designs/gqlgen/codegen/testserver/genericscalar.PostID"

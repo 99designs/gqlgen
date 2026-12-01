@@ -6,6 +6,7 @@ import (
 	"errors"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -252,4 +253,318 @@ func TestExecutionContextState_ProcessDeferredGroup_NullsOnlyTheInvalidLabel(t *
 	var b bytes.Buffer
 	valid.Result.MarshalGQL(&b)
 	assert.JSONEq(t, `{"valid":"ok"}`, b.String(), "the valid label's payload is delivered")
+}
+
+func TestExecutionContextState_NextDeferredResult_ReturnsFalseWhenNonePending(t *testing.T) {
+	t.Parallel()
+
+	ec := newTestExecutionContextState(
+		&OperationContext{},
+		nil,
+		makeSchemaWithType("Foo"),
+		make(chan DeferredResult),
+	)
+
+	res, ok := ec.NextDeferredResult(context.Background())
+	assert.False(t, ok)
+	assert.Equal(t, DeferredResult{}, res)
+}
+
+func TestExecutionContextState_NextDeferredResult_CancelBeforeAndDuringWait(t *testing.T) {
+	t.Parallel()
+
+	t.Run("cancelled before receive unblocks sender", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			ec := newTestExecutionContextState(
+				&OperationContext{},
+				nil,
+				makeSchemaWithType("Foo"),
+				make(chan DeferredResult),
+			)
+			ec.SetDeferredDone(context.Background().Done())
+
+			release := make(chan struct{})
+			groupCtx := WithResponseContext(
+				context.Background(),
+				DefaultErrorPresenter,
+				DefaultRecover,
+			)
+			fs := NewFieldSet([]CollectedField{{Field: &ast.Field{Alias: "value"}}})
+			fs.Concurrently(0, func(ctx context.Context) Marshaler {
+				<-release
+				return MarshalString("ok")
+			})
+			view := fs.NewView()
+			view.AddIndices(0)
+
+			ec.ProcessDeferredGroup(DeferredGroup{
+				Defers:   map[string]*FieldSetView{"g1": view},
+				FieldSet: fs,
+				Context:  groupCtx,
+			})
+
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+
+			_, ok := ec.NextDeferredResult(ctx)
+			assert.False(t, ok)
+
+			// Releasing the sender after abort must not leak the background goroutine.
+			close(release)
+			synctest.Wait()
+		})
+	})
+
+	t.Run("cancelled while waiting unblocks both receiver and sender", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			ec := newTestExecutionContextState(
+				&OperationContext{},
+				nil,
+				makeSchemaWithType("Foo"),
+				make(chan DeferredResult),
+			)
+			ec.SetDeferredDone(context.Background().Done())
+
+			release := make(chan struct{})
+			groupCtx := WithResponseContext(
+				context.Background(),
+				DefaultErrorPresenter,
+				DefaultRecover,
+			)
+			fs := NewFieldSet([]CollectedField{{Field: &ast.Field{Alias: "value"}}})
+			fs.Concurrently(0, func(ctx context.Context) Marshaler {
+				<-release
+				return MarshalString("ok")
+			})
+			view := fs.NewView()
+			view.AddIndices(0)
+
+			ec.ProcessDeferredGroup(DeferredGroup{
+				Defers:   map[string]*FieldSetView{"g1": view},
+				FieldSet: fs,
+				Context:  groupCtx,
+			})
+
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+
+			done := make(chan bool, 1)
+			go func() {
+				_, ok := ec.NextDeferredResult(ctx)
+				done <- ok
+			}()
+
+			synctest.Wait()
+			cancel()
+
+			assert.False(t, <-done)
+
+			// A follow-up call with a live context also sees the aborted stream.
+			_, ok := ec.NextDeferredResult(context.Background())
+			assert.False(t, ok)
+
+			close(release)
+			synctest.Wait()
+		})
+	})
+}
+
+func TestExecutionContextState_SetDeferredDone_IgnoresCancelledGroupContext(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		opCtx, opCancel := context.WithCancel(context.Background())
+		defer opCancel()
+
+		ec := newTestExecutionContextState(
+			&OperationContext{},
+			nil,
+			makeSchemaWithType("Foo"),
+			make(chan DeferredResult),
+		)
+		ec.SetDeferredDone(opCtx.Done())
+
+		groupCtx, cancelGroup := context.WithCancel(
+			WithResponseContext(opCtx, DefaultErrorPresenter, DefaultRecover),
+		)
+		release := make(chan struct{})
+		fs := NewFieldSet([]CollectedField{{Field: &ast.Field{Alias: "value"}}})
+		fs.Concurrently(0, func(ctx context.Context) Marshaler {
+			<-release
+			return MarshalString("ok")
+		})
+		view := fs.NewView()
+		view.AddIndices(0)
+
+		ec.ProcessDeferredGroup(DeferredGroup{
+			Defers:   map[string]*FieldSetView{"lbl": view},
+			FieldSet: fs,
+			Context:  groupCtx,
+		})
+
+		// Cancel the per-response/group context before the deferred field completes,
+		// simulating an AroundResponses middleware that cancels its derived context.
+		cancelGroup()
+		close(release)
+
+		res, ok := ec.NextDeferredResult(opCtx)
+		require.True(t, ok)
+		assert.Equal(t, "lbl", res.Label)
+		assert.Zero(t, atomic.LoadInt32(&ec.PendingDeferred))
+
+		_, ok = ec.NextDeferredResult(opCtx)
+		assert.False(t, ok)
+		synctest.Wait()
+	})
+}
+
+func TestExecutionContextState_NextDeferredResult_AbortsWhenOperationDoneCancels(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		opCtx, opCancel := context.WithCancel(context.Background())
+		defer opCancel()
+
+		ec := newTestExecutionContextState(
+			&OperationContext{},
+			nil,
+			makeSchemaWithType("Foo"),
+			make(chan DeferredResult),
+		)
+		ec.SetDeferredDone(opCtx.Done())
+
+		release := make(chan struct{})
+		groupCtx := WithResponseContext(opCtx, DefaultErrorPresenter, DefaultRecover)
+		fs := NewFieldSet([]CollectedField{{Field: &ast.Field{Alias: "value"}}})
+		fs.Concurrently(0, func(ctx context.Context) Marshaler {
+			<-release
+			return MarshalString("ok")
+		})
+		view := fs.NewView()
+		view.AddIndices(0)
+
+		ec.ProcessDeferredGroup(DeferredGroup{
+			Defers:   map[string]*FieldSetView{"lbl": view},
+			FieldSet: fs,
+			Context:  groupCtx,
+		})
+
+		done := make(chan bool, 1)
+		go func() {
+			// Even if the caller passes context.Background(), cancelling the bound
+			// operation context must wake NextDeferredResult.
+			_, ok := ec.NextDeferredResult(context.Background())
+			done <- ok
+		}()
+
+		synctest.Wait()
+		opCancel()
+
+		assert.False(t, <-done)
+		close(release)
+		synctest.Wait()
+	})
+}
+
+func TestExecutionContextState_NextDeferredResult_UnmanagedDroppedResultDoesNotDeadlock(
+	t *testing.T,
+) {
+	t.Parallel()
+
+	t.Run("sender drops before receiver arrives", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			ec := newTestExecutionContextState(
+				&OperationContext{},
+				nil,
+				makeSchemaWithType("Foo"),
+				make(chan DeferredResult),
+			)
+			// Deliberately do not call SetDeferredDone to exercise the legacy/direct path.
+			groupCtx, cancelGroup := context.WithCancel(
+				WithResponseContext(context.Background(), DefaultErrorPresenter, DefaultRecover),
+			)
+			release := make(chan struct{})
+			fs := NewFieldSet([]CollectedField{{Field: &ast.Field{Alias: "value"}}})
+			fs.Concurrently(0, func(ctx context.Context) Marshaler {
+				<-release
+				return MarshalString("ok")
+			})
+			view := fs.NewView()
+			view.AddIndices(0)
+
+			ec.ProcessDeferredGroup(DeferredGroup{
+				Defers:   map[string]*FieldSetView{"lbl": view},
+				FieldSet: fs,
+				Context:  groupCtx,
+			})
+
+			// Cancel and release before any receiver is waiting so the sender deterministically
+			// takes <-sendDone and drops the result.
+			cancelGroup()
+			close(release)
+			synctest.Wait()
+
+			_, ok := ec.NextDeferredResult(context.Background())
+			assert.False(t, ok)
+		})
+	})
+
+	t.Run("sender races with waiting receiver", func(t *testing.T) {
+		t.Parallel()
+
+		for range 40 {
+			synctest.Test(t, func(t *testing.T) {
+				ec := newTestExecutionContextState(
+					&OperationContext{},
+					nil,
+					makeSchemaWithType("Foo"),
+					make(chan DeferredResult),
+				)
+				groupCtx, cancelGroup := context.WithCancel(
+					WithResponseContext(
+						context.Background(),
+						DefaultErrorPresenter,
+						DefaultRecover,
+					),
+				)
+				release := make(chan struct{})
+				fs := NewFieldSet([]CollectedField{{Field: &ast.Field{Alias: "value"}}})
+				fs.Concurrently(0, func(ctx context.Context) Marshaler {
+					<-release
+					return MarshalString("ok")
+				})
+				view := fs.NewView()
+				view.AddIndices(0)
+
+				ec.ProcessDeferredGroup(DeferredGroup{
+					Defers:   map[string]*FieldSetView{"lbl": view},
+					FieldSet: fs,
+					Context:  groupCtx,
+				})
+
+				done := make(chan struct{})
+				go func() {
+					ec.NextDeferredResult(context.Background())
+					close(done)
+				}()
+
+				synctest.Wait()
+				cancelGroup()
+				close(release)
+
+				select {
+				case <-done:
+				case <-time.After(time.Second):
+					t.Fatal("NextDeferredResult deadlocked when unmanaged sender dropped result")
+				}
+				synctest.Wait()
+			})
+		}
+	})
 }

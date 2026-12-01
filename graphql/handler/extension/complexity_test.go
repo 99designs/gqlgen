@@ -130,3 +130,37 @@ func doRequest(handler http.Handler, method, target, body string) *httptest.Resp
 	handler.ServeHTTP(w, r)
 	return w
 }
+
+func TestComplexitySelectionVisitLimit(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		query string
+		want  string
+	}{
+		{
+			name:  "at the visit limit",
+			query: `{"query":"{ name }"}`,
+			want:  `{"data":{"name":"test"}}`,
+		},
+		{
+			name:  "over the visit limit with a low score",
+			query: `{"query":"{ name alias: name }"}`,
+			want: `{"errors":[{"message":"complexity calculation exceeded the selection visit limit of 1",
+				"extensions":{"code":"COMPLEXITY_LIMIT_EXCEEDED"}}],"data":null}`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := testserver.New()
+			limit := extension.FixedComplexityLimit(100)
+			limit.MaxSelectionVisits = 1
+			h.Use(limit)
+			h.AddTransport(&transport.POST{})
+			h.SetCalculatedComplexity(1)
+
+			resp := doRequest(h, http.MethodPost, "/graphql", tc.query)
+
+			require.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
+			require.JSONEq(t, tc.want, resp.Body.String())
+		})
+	}
+}

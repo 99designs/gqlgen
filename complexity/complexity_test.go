@@ -423,3 +423,44 @@ func TestCalculateWalksEachFragmentOnce(t *testing.T) {
 		})
 	}
 }
+
+func TestCalculateWithSelectionLimit(t *testing.T) {
+	const source = `{
+		object { ...ItemName }
+		other: object { ...ItemName }
+		scalar
+	} fragment ItemName on Item { ... on Item { name } }`
+	query := gqlparser.MustLoadQueryWithRules(schema, source, rules.NewDefaultRules())
+
+	for _, tc := range []struct {
+		name     string
+		limit    int
+		complete bool
+		score    int
+		calls    int
+	}{
+		// Visits: object, ...ItemName, inline fragment, name, other, ...ItemName, scalar.
+		// The second ...ItemName reuses the cached score, so it costs one visit.
+		{name: "zero visits", limit: 0},
+		{name: "stops inside a fragment", limit: 3},
+		{name: "stops before a final sibling", limit: 6, calls: 3},
+		{name: "accepts exactly the budget", limit: 7, complete: true, score: 5, calls: 4},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			es := &graphql.ExecutableSchemaMock{
+				SchemaFunc: func() *ast.Schema { return schema },
+				ComplexityFunc: func(
+					context.Context, string, string, int, map[string]any,
+				) (int, bool) {
+					return 0, false
+				},
+			}
+			score, complete := CalculateWithSelectionLimit(
+				t.Context(), es, query.Operations[0], nil, tc.limit,
+			)
+			require.Equal(t, tc.complete, complete)
+			require.Equal(t, tc.score, score)
+			require.Len(t, es.ComplexityCalls(), tc.calls)
+		})
+	}
+}

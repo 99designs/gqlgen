@@ -11,13 +11,21 @@ import (
 	"github.com/99designs/gqlgen/graphql/errcode"
 )
 
-const errComplexityLimit = "COMPLEXITY_LIMIT_EXCEEDED"
+const (
+	errComplexityLimit        = "COMPLEXITY_LIMIT_EXCEEDED"
+	defaultMaxSelectionVisits = 100_000
+)
 
 // ComplexityLimit allows you to define a limit on query complexity
 //
-// If a query is submitted that exceeds the limit, a 422 status code will be returned.
+// Operations that exceed either the selection visit budget or the calculated
+// complexity limit return a COMPLEXITY_LIMIT_EXCEEDED error.
 type ComplexityLimit struct {
 	Func func(ctx context.Context, opCtx *graphql.OperationContext) int
+
+	// MaxSelectionVisits limits the work of calculating complexity. A
+	// non-positive value uses the default of 100,000 selection visits.
+	MaxSelectionVisits int
 
 	es   graphql.ExecutableSchema
 	opts []complexity.Option
@@ -65,7 +73,21 @@ func (c ComplexityLimit) MutateOperationContext(
 	opCtx *graphql.OperationContext,
 ) *gqlerror.Error {
 	op := opCtx.Doc.Operations.ForName(opCtx.OperationName)
-	complexityCalcs := complexity.Calculate(ctx, c.es, op, opCtx.Variables, c.opts...)
+	maxVisits := c.MaxSelectionVisits
+	if maxVisits <= 0 {
+		maxVisits = defaultMaxSelectionVisits
+	}
+	complexityCalcs, complete := complexity.CalculateWithSelectionLimit(
+		ctx, c.es, op, opCtx.Variables, maxVisits, c.opts...,
+	)
+	if !complete {
+		err := gqlerror.Errorf(
+			"complexity calculation exceeded the selection visit limit of %d",
+			maxVisits,
+		)
+		errcode.Set(err, errComplexityLimit)
+		return err
+	}
 
 	limit := c.Func(ctx, opCtx)
 

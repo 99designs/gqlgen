@@ -248,3 +248,42 @@ func TestCalculate(t *testing.T) {
 		requireComplexity(t, query, 12, WithIgnoreFields(ignore))
 	})
 }
+
+func TestCalculateWithSelectionLimit(t *testing.T) {
+	const source = `{
+		object { ...ItemName }
+		other: object { ...ItemName }
+		scalar
+	} fragment ItemName on Item { ... on Item { name } }`
+	query := gqlparser.MustLoadQueryWithRules(schema, source, rules.NewDefaultRules())
+
+	for _, tc := range []struct {
+		name     string
+		limit    int
+		complete bool
+		score    int
+		calls    int
+	}{
+		{name: "zero visits", limit: 0},
+		{name: "stops inside a repeated fragment", limit: 7, calls: 2},
+		{name: "stops before a final sibling", limit: 8, calls: 4},
+		{name: "accepts exactly the budget", limit: 9, complete: true, score: 5, calls: 5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			es := &graphql.ExecutableSchemaMock{
+				SchemaFunc: func() *ast.Schema { return schema },
+				ComplexityFunc: func(
+					context.Context, string, string, int, map[string]any,
+				) (int, bool) {
+					return 0, false
+				},
+			}
+			score, complete := CalculateWithSelectionLimit(
+				t.Context(), es, query.Operations[0], nil, tc.limit,
+			)
+			require.Equal(t, tc.complete, complete)
+			require.Equal(t, tc.score, score)
+			require.Len(t, es.ComplexityCalls(), tc.calls)
+		})
+	}
+}

@@ -33,6 +33,21 @@ type ExecutionContextState[R any, D any, C any] struct {
 
 	PendingDeferred int32
 	DeferredResults chan DeferredResult
+
+	// deferredOpDone is the operation context's Done channel, bound once by
+	// generated Exec before any resolver runs. ProcessDeferredGroup selects on
+	// it instead of the per-group dg.Context.Done() so a response-scoped
+	// middleware cancelling its derived context cannot drop a deferred payload
+	// and strand the next call to NextDeferredResult.
+	deferredOpDone        <-chan struct{}
+	deferredOpDoneManaged bool
+
+	// deferredDone is created on demand and closed when the consumer stops
+	// receiving deferred results or a sender gives up on cancellation, so
+	// neither side can block forever waiting on the other.
+	deferredDone     chan struct{}
+	deferredDoneInit sync.Once
+	deferredDoneOnce sync.Once
 }
 
 func NewExecutionContextState[R any, D any, C any](
@@ -46,6 +61,80 @@ func NewExecutionContextState[R any, D any, C any](
 		ExecutableSchemaState: executableSchemaState,
 		ParsedSchema:          parsedSchema,
 		DeferredResults:       deferredResults,
+	}
+}
+
+// SetDeferredDone binds the operation's cancellation channel so deferred
+// senders abandon delivery only when the operation itself is cancelled (or
+// NextDeferredResult aborts on context cancellation), rather than when a
+// response-scoped middleware cancels its derived context.
+//
+// Must be called before ProcessDeferredGroup or NextDeferredResult.
+func (ec *ExecutionContextState[R, D, C]) SetDeferredDone(done <-chan struct{}) {
+	ec.deferredOpDone = done
+	ec.deferredOpDoneManaged = true
+}
+
+func (ec *ExecutionContextState[R, D, C]) ensureDeferredDone() chan struct{} {
+	ec.deferredDoneInit.Do(func() {
+		ec.deferredDone = make(chan struct{})
+	})
+	return ec.deferredDone
+}
+
+func (ec *ExecutionContextState[R, D, C]) abortDeferred() {
+	done := ec.ensureDeferredDone()
+	ec.deferredDoneOnce.Do(func() {
+		close(done)
+	})
+}
+
+// NextDeferredResult waits for the next pending deferred payload and decrements
+// PendingDeferred. It returns (result, true) on delivery, or (zero, false) when
+// no deferred payloads remain, ctx is cancelled, or delivery was aborted.
+//
+// Cancelling ctx aborts further deferred delivery so background senders in
+// ProcessDeferredGroup unblock and exit without leaking goroutines.
+func (ec *ExecutionContextState[R, D, C]) NextDeferredResult(
+	ctx context.Context,
+) (DeferredResult, bool) {
+	if atomic.LoadInt32(&ec.PendingDeferred) <= 0 {
+		return DeferredResult{}, false
+	}
+
+	abortDone := ec.ensureDeferredDone()
+	if ctx.Err() != nil {
+		ec.abortDeferred()
+		return DeferredResult{}, false
+	}
+
+	// Honor an already-aborted stream or cancelled operation even if a result
+	// is simultaneously ready on DeferredResults.
+	select {
+	case <-abortDone:
+		return DeferredResult{}, false
+	case <-ec.deferredOpDone:
+		ec.abortDeferred()
+		return DeferredResult{}, false
+	default:
+	}
+
+	select {
+	case result := <-ec.DeferredResults:
+		if ctx.Err() != nil {
+			ec.abortDeferred()
+			return DeferredResult{}, false
+		}
+		atomic.AddInt32(&ec.PendingDeferred, -1)
+		return result, true
+	case <-ctx.Done():
+		ec.abortDeferred()
+		return DeferredResult{}, false
+	case <-ec.deferredOpDone:
+		ec.abortDeferred()
+		return DeferredResult{}, false
+	case <-abortDone:
+		return DeferredResult{}, false
 	}
 }
 
@@ -72,6 +161,11 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 
 	atomic.AddInt32(&ec.PendingDeferred, int32(len(dg.Defers)))
 	ctx := WithFreshResponseContext(dg.Context)
+	abortDone := ec.ensureDeferredDone()
+	sendDone := ctx.Done()
+	if ec.deferredOpDoneManaged {
+		sendDone = ec.deferredOpDone
+	}
 
 	var (
 		errorsMu      sync.Mutex
@@ -98,8 +192,15 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 				ds.Result = Null
 			}
 			select {
+			case <-abortDone:
+				return
+			default:
+			}
+			select {
 			case ec.DeferredResults <- ds:
-			case <-ctx.Done():
+			case <-abortDone:
+			case <-sendDone:
+				ec.abortDeferred()
 			}
 		})
 	}

@@ -60,6 +60,17 @@ func main() {
 
 Now any query with complexity greater than 5 is rejected by the API. By default, each field and level of depth adds one to the overall query complexity. You can also use `extension.ComplexityLimit` to dynamically configure the complexity limit per request.
 
+The complexity extension also stops scoring after 100,000 selection visits by default.
+Fields, inline fragments, and named fragment spreads each count as a visit.
+This budget is independent of the operation's complexity score.
+Set `MaxSelectionVisits` on the extension to choose a different budget.
+
+```go
+limit := extension.FixedComplexityLimit(5)
+limit.MaxSelectionVisits = 60_000
+srv.Use(limit)
+```
+
 To set a custom complexity value for scalars and enums, use `extension.FixedComplexityLimit` with the `WithFixedScalarValue` functional option:
 
 ```go

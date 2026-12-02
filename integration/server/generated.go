@@ -17,7 +17,7 @@ import (
 	models "github.com/99designs/gqlgen/integration/server/models-go"
 	"github.com/99designs/gqlgen/integration/server/remote_api"
 	"github.com/99designs/gqlgen/integration/server/testomitempty"
-	gqlparser "github.com/vektah/gqlparser/v2"
+	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 

@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 
+	"golang.org/x/mod/module"
+
 	"github.com/99designs/gqlgen/internal/code"
 )
 
@@ -25,11 +27,20 @@ type Imports struct {
 var AnyType = types.Universe.Lookup("any").Type()
 
 func (i *Import) String() string {
-	if strings.HasSuffix(i.Path, i.Alias) && i.Alias == i.Name {
+	if i.Alias == i.Name && strings.HasSuffix(trimMajorVersion(i.Path), i.Alias) {
 		return strconv.Quote(i.Path)
 	}
 
 	return i.Alias + " " + strconv.Quote(i.Path)
+}
+
+// trimMajorVersion drops a trailing major version such as "/v2" or
+// gopkg.in's ".v3", which is never the package name.
+func trimMajorVersion(importPath string) string {
+	if prefix, _, ok := module.SplitPathVersion(importPath); ok {
+		return prefix
+	}
+	return importPath
 }
 
 func (s *Imports) String() string {

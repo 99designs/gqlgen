@@ -95,4 +95,21 @@ turtles "github.com/99designs/gqlgen/codegen/templates/testdata/pkg_mismatch"`,
 		require.Equal(t, `abar "github.com/99designs/gqlgen/codegen/templates/testdata/a/bar"
 bbar "github.com/99designs/gqlgen/codegen/templates/testdata/b/bar"`, a.String())
 	})
+
+	t.Run("major version suffix does not force an alias", func(t *testing.T) {
+		for _, tc := range []struct {
+			imp  Import
+			want string
+		}{
+			{Import{Name: "foo", Alias: "foo", Path: "example.com/foo/v5"}, `"example.com/foo/v5"`},
+			{Import{Name: "foo", Alias: "foo1", Path: "example.com/foo/v5"}, `foo1 "example.com/foo/v5"`},
+			{Import{Name: "foo", Alias: "foo", Path: "example.com/foo-go/v10"}, `foo "example.com/foo-go/v10"`},
+			{Import{Name: "foobar", Alias: "foobar", Path: "example.com/bar"}, `foobar "example.com/bar"`},
+			{Import{Name: "v2", Alias: "v2", Path: "example.com/logic/v2"}, `v2 "example.com/logic/v2"`},
+			{Import{Name: "yaml", Alias: "yaml", Path: "gopkg.in/yaml.v3"}, `"gopkg.in/yaml.v3"`},
+			{Import{Name: "fmt", Alias: "fmt", Path: "fmt"}, `"fmt"`},
+		} {
+			require.Equal(t, tc.want, tc.imp.String())
+		}
+	})
 }

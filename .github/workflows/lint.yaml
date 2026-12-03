@@ -13,6 +13,8 @@ concurrency:
 env:
   GOTOOLCHAIN: local
   GOFLAGS: "-trimpath"
+permissions:
+  contents: read
 jobs:
   golangci-lint:
     runs-on: ubuntu-latest

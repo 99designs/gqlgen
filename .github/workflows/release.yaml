@@ -9,12 +9,14 @@ on:
     tags:
     - "v*"
 permissions:
-  contents: write # create the GitHub release and upload assets
-  id-token: write # keyless cosign signing (OIDC)
-  attestations: write # build-provenance attestation
+  contents: read
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub release and upload assets
+      id-token: write # keyless cosign signing (OIDC)
+      attestations: write # build-provenance attestation
     # Signing and SBOM generation are minutes of work; this is only a ceiling so a
     # wedged release cannot sit on a runner for the default six hours.
     timeout-minutes: 30

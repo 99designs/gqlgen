@@ -23,12 +23,16 @@ type Resolver struct {
 	batchResultsWrongLen    bool
 	batchResultsLen         int
 	batchErrListIdxs        map[int]struct{}
+	imageErrIdxs            map[int]struct{}
 
 	// Call counters for the nested batch performance test (atomic for -race safety)
 	profileBatchCalls              atomic.Int32
 	profileNonBatchCalls           atomic.Int32
 	coverBatchCalls                atomic.Int32
 	coverNonBatchCalls             atomic.Int32
+	coverBatchSize                 atomic.Int32
+	friendBatchCalls               atomic.Int32
+	friendNonBatchCalls            atomic.Int32
 	profileConnectionBatchCalls    atomic.Int32
 	profileConnectionNonBatchCalls atomic.Int32
 

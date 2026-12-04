@@ -48,8 +48,19 @@ func resolveProfile(r *Resolver, idx int) (*Profile, error) {
 }
 
 func resolveImage(r *Resolver, idx int) (*Image, error) {
+	if _, ok := r.imageErrIdxs[idx]; ok {
+		return nil, fmt.Errorf("image error at index %d", idx)
+	}
 	if idx < 0 || idx >= len(r.images) {
 		return nil, fmt.Errorf("image not set at index %d", idx)
 	}
 	return r.images[idx], nil
+}
+
+// resolveFriend returns the profile after the one at idx, wrapping around to the first.
+func resolveFriend(r *Resolver, idx int) *Profile {
+	if idx < 0 || len(r.profiles) == 0 {
+		return nil
+	}
+	return r.profiles[(idx+1)%len(r.profiles)]
 }

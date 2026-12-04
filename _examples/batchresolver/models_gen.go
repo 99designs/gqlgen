@@ -61,9 +61,11 @@ func (this Pig) GetID() string        { return this.ID }
 func (this Pig) GetBatchProp() string { return this.BatchProp }
 
 type Profile struct {
-	ID            string `json:"id"`
-	CoverBatch    *Image `json:"coverBatch,omitempty"`
-	CoverNonBatch *Image `json:"coverNonBatch,omitempty"`
+	ID             string   `json:"id"`
+	CoverBatch     *Image   `json:"coverBatch,omitempty"`
+	CoverNonBatch  *Image   `json:"coverNonBatch,omitempty"`
+	FriendBatch    *Profile `json:"friendBatch,omitempty"`
+	FriendNonBatch *Profile `json:"friendNonBatch,omitempty"`
 }
 
 type ProfileEdge struct {

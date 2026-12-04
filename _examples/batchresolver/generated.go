@@ -69,9 +69,11 @@ type ComplexityRoot struct {
 	}
 
 	Profile struct {
-		CoverBatch    func(childComplexity int) int
-		CoverNonBatch func(childComplexity int) int
-		ID            func(childComplexity int) int
+		CoverBatch     func(childComplexity int) int
+		CoverNonBatch  func(childComplexity int) int
+		FriendBatch    func(childComplexity int) int
+		FriendNonBatch func(childComplexity int) int
+		ID             func(childComplexity int) int
 	}
 
 	ProfileEdge struct {
@@ -131,6 +133,8 @@ type PigResolver interface {
 type ProfileResolver interface {
 	CoverBatch(ctx context.Context, objs []*Profile) ([]*Image, error)
 	CoverNonBatch(ctx context.Context, obj *Profile) (*Image, error)
+	FriendBatch(ctx context.Context, objs []*Profile) ([]*Profile, error)
+	FriendNonBatch(ctx context.Context, obj *Profile) (*Profile, error)
 }
 type ProfileEdgeResolver interface {
 	Node(ctx context.Context, objs []*ProfileEdge) ([]*Profile, error)
@@ -260,6 +264,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Profile.CoverNonBatch(childComplexity), true
+	case "Profile.friendBatch":
+		if e.ComplexityRoot.Profile.FriendBatch == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Profile.FriendBatch(childComplexity), true
+	case "Profile.friendNonBatch":
+		if e.ComplexityRoot.Profile.FriendNonBatch == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Profile.FriendNonBatch(childComplexity), true
 	case "Profile.id":
 		if e.ComplexityRoot.Profile.ID == nil {
 			break
@@ -534,6 +550,10 @@ func (ec *executionContext) childFields_Profile(ctx context.Context, field graph
 		return ec.fieldContext_Profile_coverBatch(ctx, field)
 	case "coverNonBatch":
 		return ec.fieldContext_Profile_coverNonBatch(ctx, field)
+	case "friendBatch":
+		return ec.fieldContext_Profile_friendBatch(ctx, field)
+	case "friendNonBatch":
+		return ec.fieldContext_Profile_friendNonBatch(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Profile", field.Name)
 }
@@ -1329,6 +1349,93 @@ func (ec *executionContext) fieldContext_Profile_coverNonBatch(_ context.Context
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Image(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Profile_friendBatch(ctx context.Context, field graphql.CollectedField, obj *Profile) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Profile_friendBatch(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.resolveBatch_Profile_friendBatch(ctx, field, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *Profile) graphql.Marshaler {
+			return ec.marshalOProfile2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋbatchresolverᚐProfile(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Profile_friendBatch(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Profile",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Profile(ctx, field)
+		},
+	}
+	return fc, nil
+}
+func (ec *executionContext) resolveBatch_Profile_friendBatch(ctx context.Context, field graphql.CollectedField, obj *Profile) (any, error) {
+	resolver := ec.Resolvers.Profile()
+	if batch, ok := graphql.BatchParentsFor[*Profile](ctx, "Profile"); ok {
+		result := batch.FieldResult(field, func() (any, error) {
+			return resolver.FriendBatch(ctx, batch.Parents)
+		})
+		return graphql.ResolveBatchGroupResult[*Profile](
+			ctx,
+			batch.Index,
+			len(batch.Parents),
+			result,
+			"Profile.friendBatch",
+			batch.IndexMap,
+		)
+	}
+	results, err := resolver.FriendBatch(ctx, []*Profile{obj})
+	return graphql.ResolveBatchSingleResult[*Profile](
+		ctx,
+		results,
+		err,
+		"Profile.friendBatch",
+	)
+}
+
+func (ec *executionContext) _Profile_friendNonBatch(ctx context.Context, field graphql.CollectedField, obj *Profile) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Profile_friendNonBatch(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Profile().FriendNonBatch(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *Profile) graphql.Marshaler {
+			return ec.marshalOProfile2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋbatchresolverᚐProfile(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Profile_friendNonBatch(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Profile",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Profile(ctx, field)
 		},
 	}
 	return fc, nil
@@ -3752,6 +3859,18 @@ func (ec *executionContext) _Profile(ctx context.Context, sel ast.SelectionSet, 
 				true, false,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Profile_coverNonBatch(ctx, field, obj)
+				})
+		case "friendBatch":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Profile_friendBatch(ctx, field, obj)
+				})
+		case "friendNonBatch":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Profile_friendNonBatch(ctx, field, obj)
 				})
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))

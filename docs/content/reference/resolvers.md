@@ -248,6 +248,18 @@ itself. Root types, input objects, introspection types (`__*`) and the
 federation `_Service`/`Entity` types are excluded; asking for a batch resolver
 on one is a code generation error that names the reason.
 
+### Nested batch resolvers
+
+When a batch resolver returns a single object, its results become the parents
+of the batch resolvers on that object. In `users { profile { cover } }`, with
+both `profile` and `cover` batched, `cover` is called once for all profiles
+instead of once per profile. Results that are null or have an error are not
+passed on.
+
+Below a field that is not a batch resolver, or below a batch resolver that
+returns a list, a value type, an interface or a union, a batch resolver
+receives only the parents of one list, or a single parent.
+
 ### Do not retain or mutate the parents
 
 `objs` always arrives as `[]*T`, but where those pointers come from depends on

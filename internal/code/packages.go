@@ -316,10 +316,15 @@ const disableOptimizationsFlag = "-gcflags=-N -l"
 // 3. It avoids double-loading type information
 //
 // If fastValidation is true, disables compiler optimizations for faster builds.
-func ValidateWithBuild(fastValidation bool, importPaths ...string) error {
+// buildTags are the tags the packages were loaded with, so that the build checks
+// the same files.
+func ValidateWithBuild(fastValidation bool, buildTags []string, importPaths ...string) error {
 	args := []string{"build"}
 	if fastValidation {
 		args = append(args, disableOptimizationsFlag)
+	}
+	if len(buildTags) > 0 {
+		args = append(args, "-tags", strings.Join(buildTags, ","))
 	}
 	args = append(args, importPaths...)
 

@@ -170,6 +170,25 @@ func TestGenerateValidatesOutput(t *testing.T) {
 	require.Contains(t, err.Error(), "ThisTypeDoesNotExist")
 }
 
+// TestGenerateValidatesWithBuildTags checks that validation builds the packages with the
+// go_build_tags they were loaded with: the bound model only exists with the configured tag.
+func TestGenerateValidatesWithBuildTags(t *testing.T) {
+	wd, err := os.Getwd()
+	require.NoError(t, err)
+
+	workDir := filepath.Join(wd, "testdata", "validation_uses_build_tags")
+	t.Cleanup(func() {
+		cleanup(workDir)
+		t.Chdir(wd)
+	})
+	t.Chdir(workDir)
+
+	cfg, err := config.LoadConfigFromDefaultLocations()
+	require.NoError(t, err, "failed to load config")
+
+	require.NoError(t, Generate(cfg))
+}
+
 type testSchemaMutator struct {
 	name        string
 	shouldError bool

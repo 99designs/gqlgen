@@ -224,7 +224,7 @@ func validate(cfg *config.Config) error {
 	//
 	// FastValidation uses -gcflags="-N -l" to disable compiler
 	// optimizations, making cold cache validation ~2x faster.
-	return code.ValidateWithBuild(cfg.GetFastValidation(), roots...)
+	return code.ValidateWithBuild(cfg.GetFastValidation(), cfg.GoBuildTags, roots...)
 }
 
 // subpackagesWildcard is the Go tooling pattern for "this package and all subpackages".

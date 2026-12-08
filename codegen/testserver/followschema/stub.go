@@ -37,6 +37,7 @@ type Stub struct {
 		UpdateProduct         func(ctx context.Context, input map[string]interface{}) (string, error)
 		Issue4053             func(ctx context.Context, input *Issue4053Input1) (bool, error)
 		UpdateSomething       func(ctx context.Context, input SpecialInput) (string, error)
+		NestedQueryPayload    func(ctx context.Context) (*NestedQueryPayload, error)
 		UpdatePtrToPtr        func(ctx context.Context, input UpdatePtrToPtrOuter) (*PtrToPtrOuter, error)
 	}
 	OverlappingFieldsResolver struct {
@@ -283,6 +284,9 @@ func (r *stubMutation) Issue4053(ctx context.Context, input *Issue4053Input1) (b
 }
 func (r *stubMutation) UpdateSomething(ctx context.Context, input SpecialInput) (string, error) {
 	return r.MutationResolver.UpdateSomething(ctx, input)
+}
+func (r *stubMutation) NestedQueryPayload(ctx context.Context) (*NestedQueryPayload, error) {
+	return r.MutationResolver.NestedQueryPayload(ctx)
 }
 func (r *stubMutation) UpdatePtrToPtr(ctx context.Context, input UpdatePtrToPtrOuter) (*PtrToPtrOuter, error) {
 	return r.MutationResolver.UpdatePtrToPtr(ctx, input)

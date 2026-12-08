@@ -247,10 +247,15 @@ type ComplexityRoot struct {
 	Mutation struct {
 		DefaultInput          func(childComplexity int, input DefaultInput) int
 		Issue4053             func(childComplexity int, input *Issue4053Input1) int
+		NestedQueryPayload    func(childComplexity int) int
 		OverrideValueViaInput func(childComplexity int, input FieldsOrderInput) int
 		UpdateProduct         func(childComplexity int, id string, name *string, price *float64) int
 		UpdatePtrToPtr        func(childComplexity int, input UpdatePtrToPtrOuter) int
 		UpdateSomething       func(childComplexity int, input SpecialInput) int
+	}
+
+	NestedQueryPayload struct {
+		Query func(childComplexity int) int
 	}
 
 	ObjectDirectives struct {
@@ -993,6 +998,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.Issue4053(childComplexity, args["input"].(*Issue4053Input1)), true
+	case "Mutation.nestedQueryPayload":
+		if e.ComplexityRoot.Mutation.NestedQueryPayload == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Mutation.NestedQueryPayload(childComplexity), true
 	case "Mutation.overrideValueViaInput":
 		if e.ComplexityRoot.Mutation.OverrideValueViaInput == nil {
 			break
@@ -1037,6 +1048,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.UpdateSomething(childComplexity, args["input"].(SpecialInput)), true
+
+	case "NestedQueryPayload.query":
+		if e.ComplexityRoot.NestedQueryPayload.Query == nil {
+			break
+		}
+
+		return e.ComplexityRoot.NestedQueryPayload.Query(childComplexity), true
 
 	case "ObjectDirectives.nullableText":
 		if e.ComplexityRoot.ObjectDirectives.NullableText == nil {
@@ -2597,6 +2615,7 @@ type Mutation {
 	updateProduct(id: ID!, name: String, price: Float): String!
 	issue4053(input: Issue4053Input1): Boolean!
 	updateSomething(input: SpecialInput!): String!
+	nestedQueryPayload: NestedQueryPayload
 	updatePtrToPtr(input: UpdatePtrToPtrOuter!): PtrToPtrOuter!
 }
 input NestedInput {
@@ -2604,6 +2623,9 @@ input NestedInput {
 }
 input NestedMapInput {
 	map: MapStringInterfaceInput
+}
+type NestedQueryPayload {
+	query: Query
 }
 interface Node {
 	id: ID!
@@ -3157,6 +3179,14 @@ func (ec *executionContext) childFields_ModelMethods(ctx context.Context, field 
 	return nil, fmt.Errorf("no field named %q was found under type ModelMethods", field.Name)
 }
 
+func (ec *executionContext) childFields_NestedQueryPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "query":
+		return ec.fieldContext_NestedQueryPayload_query(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type NestedQueryPayload", field.Name)
+}
+
 func (ec *executionContext) childFields_ObjectDirectives(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "text":
@@ -3283,6 +3313,186 @@ func (ec *executionContext) childFields_PtrToSliceContainer(ctx context.Context,
 		return ec.fieldContext_PtrToSliceContainer_ptrToSlice(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type PtrToSliceContainer", field.Name)
+}
+
+func (ec *executionContext) childFields_Query(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "invalidIdentifier":
+		return ec.fieldContext_Query_invalidIdentifier(ctx, field)
+	case "collision":
+		return ec.fieldContext_Query_collision(ctx, field)
+	case "mapInput":
+		return ec.fieldContext_Query_mapInput(ctx, field)
+	case "recursive":
+		return ec.fieldContext_Query_recursive(ctx, field)
+	case "nestedInputs":
+		return ec.fieldContext_Query_nestedInputs(ctx, field)
+	case "nestedOutputs":
+		return ec.fieldContext_Query_nestedOutputs(ctx, field)
+	case "modelMethods":
+		return ec.fieldContext_Query_modelMethods(ctx, field)
+	case "user":
+		return ec.fieldContext_Query_user(ctx, field)
+	case "nullableArg":
+		return ec.fieldContext_Query_nullableArg(ctx, field)
+	case "inputSlice":
+		return ec.fieldContext_Query_inputSlice(ctx, field)
+	case "inputNullableSlice":
+		return ec.fieldContext_Query_inputNullableSlice(ctx, field)
+	case "inputOmittable":
+		return ec.fieldContext_Query_inputOmittable(ctx, field)
+	case "shapeUnion":
+		return ec.fieldContext_Query_shapeUnion(ctx, field)
+	case "autobind":
+		return ec.fieldContext_Query_autobind(ctx, field)
+	case "deprecatedField":
+		return ec.fieldContext_Query_deprecatedField(ctx, field)
+	case "fieldWithDeprecatedArg":
+		return ec.fieldContext_Query_fieldWithDeprecatedArg(ctx, field)
+	case "overlapping":
+		return ec.fieldContext_Query_overlapping(ctx, field)
+	case "defaultParameters":
+		return ec.fieldContext_Query_defaultParameters(ctx, field)
+	case "deferSingle":
+		return ec.fieldContext_Query_deferSingle(ctx, field)
+	case "deferMultiple":
+		return ec.fieldContext_Query_deferMultiple(ctx, field)
+	case "directiveArg":
+		return ec.fieldContext_Query_directiveArg(ctx, field)
+	case "directiveNullableArg":
+		return ec.fieldContext_Query_directiveNullableArg(ctx, field)
+	case "directiveSingleNullableArg":
+		return ec.fieldContext_Query_directiveSingleNullableArg(ctx, field)
+	case "directiveInputNullable":
+		return ec.fieldContext_Query_directiveInputNullable(ctx, field)
+	case "directiveInput":
+		return ec.fieldContext_Query_directiveInput(ctx, field)
+	case "directiveInputType":
+		return ec.fieldContext_Query_directiveInputType(ctx, field)
+	case "directiveInputOuter":
+		return ec.fieldContext_Query_directiveInputOuter(ctx, field)
+	case "directiveInputWithArgs":
+		return ec.fieldContext_Query_directiveInputWithArgs(ctx, field)
+	case "directiveObject":
+		return ec.fieldContext_Query_directiveObject(ctx, field)
+	case "directiveObjectWithCustomGoModel":
+		return ec.fieldContext_Query_directiveObjectWithCustomGoModel(ctx, field)
+	case "directiveFieldDef":
+		return ec.fieldContext_Query_directiveFieldDef(ctx, field)
+	case "directiveField":
+		return ec.fieldContext_Query_directiveField(ctx, field)
+	case "directiveDouble":
+		return ec.fieldContext_Query_directiveDouble(ctx, field)
+	case "directiveUnimplemented":
+		return ec.fieldContext_Query_directiveUnimplemented(ctx, field)
+	case "embeddedCase1":
+		return ec.fieldContext_Query_embeddedCase1(ctx, field)
+	case "embeddedCase2":
+		return ec.fieldContext_Query_embeddedCase2(ctx, field)
+	case "embeddedCase3":
+		return ec.fieldContext_Query_embeddedCase3(ctx, field)
+	case "enumInInput":
+		return ec.fieldContext_Query_enumInInput(ctx, field)
+	case "searchProducts":
+		return ec.fieldContext_Query_searchProducts(ctx, field)
+	case "searchRequired":
+		return ec.fieldContext_Query_searchRequired(ctx, field)
+	case "searchProductsNormal":
+		return ec.fieldContext_Query_searchProductsNormal(ctx, field)
+	case "searchWithDefaults":
+		return ec.fieldContext_Query_searchWithDefaults(ctx, field)
+	case "searchMixed":
+		return ec.fieldContext_Query_searchMixed(ctx, field)
+	case "filterProducts":
+		return ec.fieldContext_Query_filterProducts(ctx, field)
+	case "findProducts":
+		return ec.fieldContext_Query_findProducts(ctx, field)
+	case "searchWithDirectives":
+		return ec.fieldContext_Query_searchWithDirectives(ctx, field)
+	case "shapes":
+		return ec.fieldContext_Query_shapes(ctx, field)
+	case "noShape":
+		return ec.fieldContext_Query_noShape(ctx, field)
+	case "node":
+		return ec.fieldContext_Query_node(ctx, field)
+	case "noShapeTypedNil":
+		return ec.fieldContext_Query_noShapeTypedNil(ctx, field)
+	case "animal":
+		return ec.fieldContext_Query_animal(ctx, field)
+	case "notAnInterface":
+		return ec.fieldContext_Query_notAnInterface(ctx, field)
+	case "dog":
+		return ec.fieldContext_Query_dog(ctx, field)
+	case "issue896a":
+		return ec.fieldContext_Query_issue896a(ctx, field)
+	case "mapStringInterface":
+		return ec.fieldContext_Query_mapStringInterface(ctx, field)
+	case "mapNestedStringInterface":
+		return ec.fieldContext_Query_mapNestedStringInterface(ctx, field)
+	case "mapNestedMapSlice":
+		return ec.fieldContext_Query_mapNestedMapSlice(ctx, field)
+	case "errorBubble":
+		return ec.fieldContext_Query_errorBubble(ctx, field)
+	case "errorBubbleList":
+		return ec.fieldContext_Query_errorBubbleList(ctx, field)
+	case "errorList":
+		return ec.fieldContext_Query_errorList(ctx, field)
+	case "errors":
+		return ec.fieldContext_Query_errors(ctx, field)
+	case "valid":
+		return ec.fieldContext_Query_valid(ctx, field)
+	case "invalid":
+		return ec.fieldContext_Query_invalid(ctx, field)
+	case "panics":
+		return ec.fieldContext_Query_panics(ctx, field)
+	case "primitiveObject":
+		return ec.fieldContext_Query_primitiveObject(ctx, field)
+	case "primitiveStringObject":
+		return ec.fieldContext_Query_primitiveStringObject(ctx, field)
+	case "ptrToAnyContainer":
+		return ec.fieldContext_Query_ptrToAnyContainer(ctx, field)
+	case "ptrToSliceContainer":
+		return ec.fieldContext_Query_ptrToSliceContainer(ctx, field)
+	case "infinity":
+		return ec.fieldContext_Query_infinity(ctx, field)
+	case "stringFromContextInterface":
+		return ec.fieldContext_Query_stringFromContextInterface(ctx, field)
+	case "stringFromContextFunction":
+		return ec.fieldContext_Query_stringFromContextFunction(ctx, field)
+	case "defaultScalar":
+		return ec.fieldContext_Query_defaultScalar(ctx, field)
+	case "skipInclude":
+		return ec.fieldContext_Query_skipInclude(ctx, field)
+	case "slices":
+		return ec.fieldContext_Query_slices(ctx, field)
+	case "scalarSlice":
+		return ec.fieldContext_Query_scalarSlice(ctx, field)
+	case "fallback":
+		return ec.fieldContext_Query_fallback(ctx, field)
+	case "optionalUnion":
+		return ec.fieldContext_Query_optionalUnion(ctx, field)
+	case "vOkCaseValue":
+		return ec.fieldContext_Query_vOkCaseValue(ctx, field)
+	case "vOkCaseNil":
+		return ec.fieldContext_Query_vOkCaseNil(ctx, field)
+	case "validType":
+		return ec.fieldContext_Query_validType(ctx, field)
+	case "variadicModel":
+		return ec.fieldContext_Query_variadicModel(ctx, field)
+	case "wrappedStruct":
+		return ec.fieldContext_Query_wrappedStruct(ctx, field)
+	case "wrappedScalar":
+		return ec.fieldContext_Query_wrappedScalar(ctx, field)
+	case "wrappedMap":
+		return ec.fieldContext_Query_wrappedMap(ctx, field)
+	case "wrappedSlice":
+		return ec.fieldContext_Query_wrappedSlice(ctx, field)
+	case "__schema":
+		return ec.fieldContext_Query___schema(ctx, field)
+	case "__type":
+		return ec.fieldContext_Query___type(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Query", field.Name)
 }
 
 func (ec *executionContext) childFields_Size(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {

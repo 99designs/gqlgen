@@ -256,10 +256,15 @@ type ComplexityRoot struct {
 	Mutation struct {
 		DefaultInput          func(childComplexity int, input DefaultInput) int
 		Issue4053             func(childComplexity int, input *Issue4053Input1) int
+		NestedQueryPayload    func(childComplexity int) int
 		OverrideValueViaInput func(childComplexity int, input FieldsOrderInput) int
 		UpdateProduct         func(childComplexity int, id string, name *string, price *float64) int
 		UpdatePtrToPtr        func(childComplexity int, input UpdatePtrToPtrOuter) int
 		UpdateSomething       func(childComplexity int, input SpecialInput) int
+	}
+
+	NestedQueryPayload struct {
+		Query func(childComplexity int) int
 	}
 
 	ObjectDirectives struct {
@@ -534,6 +539,7 @@ type MutationResolver interface {
 	UpdateProduct(ctx context.Context, input map[string]interface{}) (string, error)
 	Issue4053(ctx context.Context, input *Issue4053Input1) (bool, error)
 	UpdateSomething(ctx context.Context, input SpecialInput) (string, error)
+	NestedQueryPayload(ctx context.Context) (*NestedQueryPayload, error)
 	UpdatePtrToPtr(ctx context.Context, input UpdatePtrToPtrOuter) (*PtrToPtrOuter, error)
 }
 type OverlappingFieldsResolver interface {
@@ -1170,6 +1176,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.Issue4053(childComplexity, args["input"].(*Issue4053Input1)), true
+	case "Mutation.nestedQueryPayload":
+		if e.ComplexityRoot.Mutation.NestedQueryPayload == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Mutation.NestedQueryPayload(childComplexity), true
 	case "Mutation.overrideValueViaInput":
 		if e.ComplexityRoot.Mutation.OverrideValueViaInput == nil {
 			break
@@ -1214,6 +1226,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.UpdateSomething(childComplexity, args["input"].(SpecialInput)), true
+
+	case "NestedQueryPayload.query":
+		if e.ComplexityRoot.NestedQueryPayload.Query == nil {
+			break
+		}
+
+		return e.ComplexityRoot.NestedQueryPayload.Query(childComplexity), true
 
 	case "ObjectDirectives.nullableText":
 		if e.ComplexityRoot.ObjectDirectives.NullableText == nil {
@@ -2774,6 +2793,7 @@ type Mutation {
 	updateProduct(id: ID!, name: String, price: Float): String!
 	issue4053(input: Issue4053Input1): Boolean!
 	updateSomething(input: SpecialInput!): String!
+	nestedQueryPayload: NestedQueryPayload
 	updatePtrToPtr(input: UpdatePtrToPtrOuter!): PtrToPtrOuter!
 }
 input NestedInput {
@@ -2781,6 +2801,9 @@ input NestedInput {
 }
 input NestedMapInput {
 	map: MapStringInterfaceInput
+}
+type NestedQueryPayload {
+	query: Query
 }
 interface Node {
 	id: ID!
@@ -3334,6 +3357,14 @@ func (ec *executionContext) childFields_ModelMethods(ctx context.Context, field 
 	return nil, fmt.Errorf("no field named %q was found under type ModelMethods", field.Name)
 }
 
+func (ec *executionContext) childFields_NestedQueryPayload(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "query":
+		return ec.fieldContext_NestedQueryPayload_query(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type NestedQueryPayload", field.Name)
+}
+
 func (ec *executionContext) childFields_ObjectDirectives(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "text":
@@ -3460,6 +3491,186 @@ func (ec *executionContext) childFields_PtrToSliceContainer(ctx context.Context,
 		return ec.fieldContext_PtrToSliceContainer_ptrToSlice(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type PtrToSliceContainer", field.Name)
+}
+
+func (ec *executionContext) childFields_Query(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "invalidIdentifier":
+		return ec.fieldContext_Query_invalidIdentifier(ctx, field)
+	case "collision":
+		return ec.fieldContext_Query_collision(ctx, field)
+	case "mapInput":
+		return ec.fieldContext_Query_mapInput(ctx, field)
+	case "recursive":
+		return ec.fieldContext_Query_recursive(ctx, field)
+	case "nestedInputs":
+		return ec.fieldContext_Query_nestedInputs(ctx, field)
+	case "nestedOutputs":
+		return ec.fieldContext_Query_nestedOutputs(ctx, field)
+	case "modelMethods":
+		return ec.fieldContext_Query_modelMethods(ctx, field)
+	case "user":
+		return ec.fieldContext_Query_user(ctx, field)
+	case "nullableArg":
+		return ec.fieldContext_Query_nullableArg(ctx, field)
+	case "inputSlice":
+		return ec.fieldContext_Query_inputSlice(ctx, field)
+	case "inputNullableSlice":
+		return ec.fieldContext_Query_inputNullableSlice(ctx, field)
+	case "inputOmittable":
+		return ec.fieldContext_Query_inputOmittable(ctx, field)
+	case "shapeUnion":
+		return ec.fieldContext_Query_shapeUnion(ctx, field)
+	case "autobind":
+		return ec.fieldContext_Query_autobind(ctx, field)
+	case "deprecatedField":
+		return ec.fieldContext_Query_deprecatedField(ctx, field)
+	case "fieldWithDeprecatedArg":
+		return ec.fieldContext_Query_fieldWithDeprecatedArg(ctx, field)
+	case "overlapping":
+		return ec.fieldContext_Query_overlapping(ctx, field)
+	case "defaultParameters":
+		return ec.fieldContext_Query_defaultParameters(ctx, field)
+	case "deferSingle":
+		return ec.fieldContext_Query_deferSingle(ctx, field)
+	case "deferMultiple":
+		return ec.fieldContext_Query_deferMultiple(ctx, field)
+	case "directiveArg":
+		return ec.fieldContext_Query_directiveArg(ctx, field)
+	case "directiveNullableArg":
+		return ec.fieldContext_Query_directiveNullableArg(ctx, field)
+	case "directiveSingleNullableArg":
+		return ec.fieldContext_Query_directiveSingleNullableArg(ctx, field)
+	case "directiveInputNullable":
+		return ec.fieldContext_Query_directiveInputNullable(ctx, field)
+	case "directiveInput":
+		return ec.fieldContext_Query_directiveInput(ctx, field)
+	case "directiveInputType":
+		return ec.fieldContext_Query_directiveInputType(ctx, field)
+	case "directiveInputOuter":
+		return ec.fieldContext_Query_directiveInputOuter(ctx, field)
+	case "directiveInputWithArgs":
+		return ec.fieldContext_Query_directiveInputWithArgs(ctx, field)
+	case "directiveObject":
+		return ec.fieldContext_Query_directiveObject(ctx, field)
+	case "directiveObjectWithCustomGoModel":
+		return ec.fieldContext_Query_directiveObjectWithCustomGoModel(ctx, field)
+	case "directiveFieldDef":
+		return ec.fieldContext_Query_directiveFieldDef(ctx, field)
+	case "directiveField":
+		return ec.fieldContext_Query_directiveField(ctx, field)
+	case "directiveDouble":
+		return ec.fieldContext_Query_directiveDouble(ctx, field)
+	case "directiveUnimplemented":
+		return ec.fieldContext_Query_directiveUnimplemented(ctx, field)
+	case "embeddedCase1":
+		return ec.fieldContext_Query_embeddedCase1(ctx, field)
+	case "embeddedCase2":
+		return ec.fieldContext_Query_embeddedCase2(ctx, field)
+	case "embeddedCase3":
+		return ec.fieldContext_Query_embeddedCase3(ctx, field)
+	case "enumInInput":
+		return ec.fieldContext_Query_enumInInput(ctx, field)
+	case "searchProducts":
+		return ec.fieldContext_Query_searchProducts(ctx, field)
+	case "searchRequired":
+		return ec.fieldContext_Query_searchRequired(ctx, field)
+	case "searchProductsNormal":
+		return ec.fieldContext_Query_searchProductsNormal(ctx, field)
+	case "searchWithDefaults":
+		return ec.fieldContext_Query_searchWithDefaults(ctx, field)
+	case "searchMixed":
+		return ec.fieldContext_Query_searchMixed(ctx, field)
+	case "filterProducts":
+		return ec.fieldContext_Query_filterProducts(ctx, field)
+	case "findProducts":
+		return ec.fieldContext_Query_findProducts(ctx, field)
+	case "searchWithDirectives":
+		return ec.fieldContext_Query_searchWithDirectives(ctx, field)
+	case "shapes":
+		return ec.fieldContext_Query_shapes(ctx, field)
+	case "noShape":
+		return ec.fieldContext_Query_noShape(ctx, field)
+	case "node":
+		return ec.fieldContext_Query_node(ctx, field)
+	case "noShapeTypedNil":
+		return ec.fieldContext_Query_noShapeTypedNil(ctx, field)
+	case "animal":
+		return ec.fieldContext_Query_animal(ctx, field)
+	case "notAnInterface":
+		return ec.fieldContext_Query_notAnInterface(ctx, field)
+	case "dog":
+		return ec.fieldContext_Query_dog(ctx, field)
+	case "issue896a":
+		return ec.fieldContext_Query_issue896a(ctx, field)
+	case "mapStringInterface":
+		return ec.fieldContext_Query_mapStringInterface(ctx, field)
+	case "mapNestedStringInterface":
+		return ec.fieldContext_Query_mapNestedStringInterface(ctx, field)
+	case "mapNestedMapSlice":
+		return ec.fieldContext_Query_mapNestedMapSlice(ctx, field)
+	case "errorBubble":
+		return ec.fieldContext_Query_errorBubble(ctx, field)
+	case "errorBubbleList":
+		return ec.fieldContext_Query_errorBubbleList(ctx, field)
+	case "errorList":
+		return ec.fieldContext_Query_errorList(ctx, field)
+	case "errors":
+		return ec.fieldContext_Query_errors(ctx, field)
+	case "valid":
+		return ec.fieldContext_Query_valid(ctx, field)
+	case "invalid":
+		return ec.fieldContext_Query_invalid(ctx, field)
+	case "panics":
+		return ec.fieldContext_Query_panics(ctx, field)
+	case "primitiveObject":
+		return ec.fieldContext_Query_primitiveObject(ctx, field)
+	case "primitiveStringObject":
+		return ec.fieldContext_Query_primitiveStringObject(ctx, field)
+	case "ptrToAnyContainer":
+		return ec.fieldContext_Query_ptrToAnyContainer(ctx, field)
+	case "ptrToSliceContainer":
+		return ec.fieldContext_Query_ptrToSliceContainer(ctx, field)
+	case "infinity":
+		return ec.fieldContext_Query_infinity(ctx, field)
+	case "stringFromContextInterface":
+		return ec.fieldContext_Query_stringFromContextInterface(ctx, field)
+	case "stringFromContextFunction":
+		return ec.fieldContext_Query_stringFromContextFunction(ctx, field)
+	case "defaultScalar":
+		return ec.fieldContext_Query_defaultScalar(ctx, field)
+	case "skipInclude":
+		return ec.fieldContext_Query_skipInclude(ctx, field)
+	case "slices":
+		return ec.fieldContext_Query_slices(ctx, field)
+	case "scalarSlice":
+		return ec.fieldContext_Query_scalarSlice(ctx, field)
+	case "fallback":
+		return ec.fieldContext_Query_fallback(ctx, field)
+	case "optionalUnion":
+		return ec.fieldContext_Query_optionalUnion(ctx, field)
+	case "vOkCaseValue":
+		return ec.fieldContext_Query_vOkCaseValue(ctx, field)
+	case "vOkCaseNil":
+		return ec.fieldContext_Query_vOkCaseNil(ctx, field)
+	case "validType":
+		return ec.fieldContext_Query_validType(ctx, field)
+	case "variadicModel":
+		return ec.fieldContext_Query_variadicModel(ctx, field)
+	case "wrappedStruct":
+		return ec.fieldContext_Query_wrappedStruct(ctx, field)
+	case "wrappedScalar":
+		return ec.fieldContext_Query_wrappedScalar(ctx, field)
+	case "wrappedMap":
+		return ec.fieldContext_Query_wrappedMap(ctx, field)
+	case "wrappedSlice":
+		return ec.fieldContext_Query_wrappedSlice(ctx, field)
+	case "__schema":
+		return ec.fieldContext_Query___schema(ctx, field)
+	case "__type":
+		return ec.fieldContext_Query___type(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Query", field.Name)
 }
 
 func (ec *executionContext) childFields_Size(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -7819,6 +8030,40 @@ func (ec *executionContext) fieldContext_Mutation_updateSomething(ctx context.Co
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_nestedQueryPayload(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_nestedQueryPayload(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Mutation().NestedQueryPayload(ctx)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			return ec._fieldMiddleware(ctx, nil, next)
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *NestedQueryPayload) graphql.Marshaler {
+			return ec.marshalONestedQueryPayload2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐNestedQueryPayload(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_nestedQueryPayload(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_NestedQueryPayload(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_updatePtrToPtr(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -7861,6 +8106,35 @@ func (ec *executionContext) fieldContext_Mutation_updatePtrToPtr(ctx context.Con
 	if fc.Args, err = ec.field_Mutation_updatePtrToPtr_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _NestedQueryPayload_query(ctx context.Context, field graphql.CollectedField, obj *NestedQueryPayload) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_NestedQueryPayload_query(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	res := &Query{}
+	fc.Result = res
+	return ec.marshalOQuery2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐQuery(ctx, field.Selections, res)
+}
+func (ec *executionContext) fieldContext_NestedQueryPayload_query(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "NestedQueryPayload",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Query(ctx, field)
+		},
 	}
 	return fc, nil
 }
@@ -17822,9 +18096,11 @@ var mutationImplementors = []string{"Mutation"}
 
 func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, mutationImplementors)
-	ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
-		Object: "Mutation",
-	})
+	if graphql.GetFieldContext(ctx) == nil {
+		ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
+			Object: "Mutation",
+		})
+	}
 
 	out := graphql.NewFieldSet(fields)
 	deferred := graphql.NewDeferredGroup(ctx)
@@ -17872,11 +18148,51 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "nestedQueryPayload":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_nestedQueryPayload(ctx, field)
+			})
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
 		case "updatePtrToPtr":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_updatePtrToPtr(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var nestedQueryPayloadImplementors = []string{"NestedQueryPayload"}
+
+func (ec *executionContext) _NestedQueryPayload(ctx context.Context, sel ast.SelectionSet, obj *NestedQueryPayload) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, nestedQueryPayloadImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("NestedQueryPayload")
+		case "query":
+			out.Values[i] = ec._NestedQueryPayload_query(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		default:
@@ -18384,9 +18700,11 @@ var queryImplementors = []string{"Query"}
 
 func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, queryImplementors)
-	ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
-		Object: "Query",
-	})
+	if graphql.GetFieldContext(ctx) == nil {
+		ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
+			Object: "Query",
+		})
+	}
 
 	out := graphql.NewFieldSet(fields)
 	deferred := graphql.NewDeferredGroup(ctx)
@@ -21204,6 +21522,13 @@ func (ec *executionContext) unmarshalONestedMapInput2ᚖgithubᚗcomᚋ99designs
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) marshalONestedQueryPayload2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐNestedQueryPayload(ctx context.Context, sel ast.SelectionSet, v *NestedQueryPayload) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._NestedQueryPayload(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalOObjectDirectives2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐObjectDirectives(ctx context.Context, sel ast.SelectionSet, v *ObjectDirectives) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
@@ -21373,6 +21698,13 @@ func (ec *executionContext) marshalOPtrToPtrInner2ᚖᚖᚖᚖᚖᚖᚖgithubᚗ
 		return graphql.Null
 	}
 	return ec.marshalOPtrToPtrInner2ᚖᚖᚖᚖᚖᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐPtrToPtrInner(ctx, sel, *v)
+}
+
+func (ec *executionContext) marshalOQuery2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐQuery(ctx context.Context, sel ast.SelectionSet, v *Query) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._Query(ctx, sel)
 }
 
 func (ec *executionContext) unmarshalORecursiveInputSlice2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐRecursiveInputSliceᚄ(ctx context.Context, v any) ([]RecursiveInputSlice, error) {

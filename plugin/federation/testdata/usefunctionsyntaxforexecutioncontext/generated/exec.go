@@ -4482,9 +4482,11 @@ var entityImplementors = []string{"Entity"}
 
 func _Entity(ctx context.Context, ec *executionContext, sel ast.SelectionSet) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, entityImplementors)
-	ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
-		Object: "Entity",
-	})
+	if graphql.GetFieldContext(ctx) == nil {
+		ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
+			Object: "Entity",
+		})
+	}
 
 	out := graphql.NewFieldSet(fields)
 	deferred := graphql.NewDeferredGroup(ctx)
@@ -5051,9 +5053,11 @@ var queryImplementors = []string{"Query"}
 
 func _Query(ctx context.Context, ec *executionContext, sel ast.SelectionSet) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, queryImplementors)
-	ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
-		Object: "Query",
-	})
+	if graphql.GetFieldContext(ctx) == nil {
+		ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
+			Object: "Query",
+		})
+	}
 
 	out := graphql.NewFieldSet(fields)
 	deferred := graphql.NewDeferredGroup(ctx)

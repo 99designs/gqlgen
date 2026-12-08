@@ -54,9 +54,12 @@ func {{$.FuncReceiver}}_{{$object.Name}}(ctx context.Context, {{$.ECFuncParam}}s
 func {{$.FuncReceiver}}_{{$object.Name}}(ctx context.Context, {{$.ECFuncParam}}sel ast.SelectionSet{{ if not $object.Root }},obj {{$object.Reference | ref }}{{ end }}) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, {{$object.Name|lcFirst}}Implementors)
 	{{- if $object.Root }}
-		ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
-			Object: {{$object.Name|quote}},
-		})
+		{{- /* Keep an existing field context. Nested Query, Mutation, and Entity already have one; a blank replacement makes federated tracing read a nil field name. */}}
+		if graphql.GetFieldContext(ctx) == nil {
+			ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
+				Object: {{$object.Name|quote}},
+			})
+		}
 	{{end}}
 
 	out := graphql.NewFieldSet(fields)

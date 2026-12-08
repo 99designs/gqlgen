@@ -87,6 +87,11 @@ func (r *mutationResolver) UpdateSomething(ctx context.Context, input SpecialInp
 	panic("not implemented")
 }
 
+// NestedQueryPayload is the resolver for the nestedQueryPayload field.
+func (r *mutationResolver) NestedQueryPayload(ctx context.Context) (*NestedQueryPayload, error) {
+	panic("not implemented")
+}
+
 // UpdatePtrToPtr is the resolver for the updatePtrToPtr field.
 func (r *mutationResolver) UpdatePtrToPtr(ctx context.Context, input UpdatePtrToPtrOuter) (*PtrToPtrOuter, error) {
 	panic("not implemented")

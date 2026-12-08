@@ -2240,9 +2240,11 @@ var myMutationImplementors = []string{"MyMutation"}
 
 func (ec *executionContext) _MyMutation(ctx context.Context, sel ast.SelectionSet) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, myMutationImplementors)
-	ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
-		Object: "MyMutation",
-	})
+	if graphql.GetFieldContext(ctx) == nil {
+		ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
+			Object: "MyMutation",
+		})
+	}
 
 	out := graphql.NewFieldSet(fields)
 	deferred := graphql.NewDeferredGroup(ctx)
@@ -2290,9 +2292,11 @@ var myQueryImplementors = []string{"MyQuery"}
 
 func (ec *executionContext) _MyQuery(ctx context.Context, sel ast.SelectionSet) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, myQueryImplementors)
-	ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
-		Object: "MyQuery",
-	})
+	if graphql.GetFieldContext(ctx) == nil {
+		ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
+			Object: "MyQuery",
+		})
+	}
 
 	out := graphql.NewFieldSet(fields)
 	deferred := graphql.NewDeferredGroup(ctx)

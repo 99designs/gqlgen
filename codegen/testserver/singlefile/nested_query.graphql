@@ -1,0 +1,10 @@
+# A nested field typed as the root Query. The root marshaller must keep the
+# field context the parent already installed, or Apollo federated tracing
+# panics while reading the parent field name.
+extend type Mutation {
+    nestedQueryPayload: NestedQueryPayload
+}
+
+type NestedQueryPayload {
+    query: Query
+}

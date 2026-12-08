@@ -222,7 +222,7 @@
 						res := {{$.ECDot}}_{{$type.Definition.Name}}(ctx, {{$.ECArg}}sel)
 						return res(ctx)
 					{{- else }}
-						return {{$.ECDot}}_{{$type.Definition.Name}}(ctx, {{$.ECArg}}sel)
+						return {{$.ECDot}}{{ $.NestedRootMarshalerName $type.Definition.Name }}(ctx, {{$.ECArg}}sel)
 					{{- end }}
 				{{- else }}
 					return {{$.ECDot}}_{{$type.Definition.Name}}(ctx, {{$.ECArg}}sel, {{ if not $type.IsNilable}}&{{end}} v)

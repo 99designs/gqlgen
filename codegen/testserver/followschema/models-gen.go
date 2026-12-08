@@ -203,6 +203,10 @@ type NestedMapInput struct {
 	Map map[string]any `json:"map,omitempty"`
 }
 
+type NestedQueryPayload struct {
+	Query *Query `json:"query,omitempty"`
+}
+
 type ObjectDirectives struct {
 	Text         string   `json:"text"`
 	NullableText *string  `json:"nullableText,omitempty"`

@@ -5,6 +5,7 @@ exec:
   layout: follow-schema
   dir: .
   package: followschema
+  sequential_list_marshaling: true
 model:
   filename: models-gen.go
   package: followschema

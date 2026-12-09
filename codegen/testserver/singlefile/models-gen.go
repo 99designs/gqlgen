@@ -237,6 +237,11 @@ type Pet struct {
 	Friends []*Pet `json:"friends,omitempty"`
 }
 
+type PlainItem struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
 type Query struct {
 }
 

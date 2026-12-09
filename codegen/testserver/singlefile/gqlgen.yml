@@ -4,6 +4,7 @@ skip_validation: true
 exec:
   filename: generated.go
   package: singlefile
+  sequential_list_marshaling: true
 model:
   filename: models-gen.go
   package: singlefile

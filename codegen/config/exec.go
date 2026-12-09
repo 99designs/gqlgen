@@ -26,6 +26,12 @@ type ExecConfig struct {
 	// but processing time may increase due to the reduced number of concurrences
 	// Default: 0 (unlimited)
 	WorkerLimit uint `yaml:"worker_limit"`
+
+	// SequentialListMarshaling marshals lists sequentially when no element can
+	// dispatch a resolver or run a request-time directive. It assumes field
+	// middleware, methods and custom marshalers do not depend on concurrent list
+	// elements. It is disabled by default.
+	SequentialListMarshaling bool `yaml:"sequential_list_marshaling,omitempty"`
 }
 
 type ExecLayout string

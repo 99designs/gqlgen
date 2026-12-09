@@ -41,6 +41,11 @@
           "type": "integer",
           "description": "Maximum number of goroutines in concurrency to use per child resolvers",
           "default": 1000
+        },
+        "sequential_list_marshaling": {
+          "type": "boolean",
+          "description": "Opt in to sequential marshaling for lists without generated concurrent fields or request-time directives. Field middleware, methods and custom marshalers must not depend on concurrent list elements.",
+          "default": false
         }
       }
     },

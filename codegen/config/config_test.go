@@ -24,6 +24,18 @@ func TestLoadConfig(t *testing.T) {
 }
 
 func TestReadConfig(t *testing.T) {
+	t.Run("sequential list marshaling is opt-in", func(t *testing.T) {
+		cfg, err := ReadConfig(strings.NewReader("exec:\n  filename: generated.go\n"))
+		require.NoError(t, err)
+		require.False(t, cfg.Exec.SequentialListMarshaling)
+
+		cfg, err = ReadConfig(strings.NewReader(
+			"exec:\n  filename: generated.go\n  sequential_list_marshaling: true\n",
+		))
+		require.NoError(t, err)
+		require.True(t, cfg.Exec.SequentialListMarshaling)
+	})
+
 	t.Run("empty config", func(t *testing.T) {
 		_, err := ReadConfig(strings.NewReader(""))
 		require.EqualError(t, err, "unable to parse config: EOF")

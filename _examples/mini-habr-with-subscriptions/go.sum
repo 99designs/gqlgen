@@ -139,8 +139,8 @@ github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWD
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/urfave/cli/v3 v3.14.0 h1:a8414NQlHJs0c/iBsulKLzlES0n/lEAskbL2LKpU4/s=
 github.com/urfave/cli/v3 v3.14.0/go.mod h1:vXn6HxPNccJSzQr2QvwVncOKrgYGIHU0HY5h8B2nQj4=
-github.com/vektah/gqlparser/v2 v2.5.65 h1:KrHlJSfnjEIz5bBo3Uas/YFkRTZ1brkwvBY92tFOKkc=
-github.com/vektah/gqlparser/v2 v2.5.65/go.mod h1:zvBIwPFFi54dqSxQ+pf+c0YG8XFG9BeYbGXCm1mXT7A=
+github.com/vektah/gqlparser/v2 v2.5.66 h1:ylW0JZNmBeh8oV2lBODmZbTo8fD6aDcdEtCNBml8uq4=
+github.com/vektah/gqlparser/v2 v2.5.66/go.mod h1:zvBIwPFFi54dqSxQ+pf+c0YG8XFG9BeYbGXCm1mXT7A=
 github.com/vmihailenco/go-tinylfu v0.2.2 h1:H1eiG6HM36iniK6+21n9LLpzx1G9R3DJa2UjUjbynsI=
 github.com/vmihailenco/go-tinylfu v0.2.2/go.mod h1:CutYi2Q9puTxfcolkliPq4npPuofg9N9t8JVrjzwa3Q=
 github.com/vmihailenco/msgpack/v5 v5.3.4/go.mod h1:7xyJ9e+0+9SaZT0Wt1RGleJXzli6Q/V5KbhBonMG9jc=

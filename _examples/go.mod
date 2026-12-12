@@ -13,7 +13,7 @@ require (
 	github.com/rs/cors v1.11.1
 	github.com/stretchr/testify v1.12.1
 	github.com/vektah/dataloaden v0.3.0
-	github.com/vektah/gqlparser/v2 v2.5.65
+	github.com/vektah/gqlparser/v2 v2.5.66
 	golang.org/x/sync v0.24.0
 )
 

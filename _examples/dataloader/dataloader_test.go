@@ -92,7 +92,7 @@ func TestTodo(t *testing.T) {
 		require.EqualError(
 			t,
 			err,
-			"[{\"message\":\"map[string]interface {} is not an int\",\"path\":[\"torture2d\",\"customerIds\",0,0]}]",
+			`http 422: {"errors":[{"message":"Int cannot represent non-integer value: {}","locations":[{"line":1,"column":25}],"extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}],"data":null}`,
 		)
 	})
 }

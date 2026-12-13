@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"sync"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -61,6 +62,9 @@ type BatchFieldResult struct {
 	done    chan struct{}
 	Results any
 	Err     error
+
+	resultGroupOnce sync.Once
+	resultGroup     *BatchParentGroup
 }
 
 // WithBatchParents adds a batch parent group to the context.
@@ -140,27 +144,43 @@ type BatchParents[P any] struct {
 	group *BatchParentGroup
 }
 
-// BatchParentsFor returns the batch context registered for typeName.
+// BatchParentsFor returns the batch context for a field resolved on an object of typeName.
+//
+// When the object is an element of a list, the parents are the list registered for
+// typeName. When the object was returned by a batch field, the parents are the results of
+// that field for all of its parents, except the results that are nil or have an error.
 //
 // ok is false whenever the field is not being resolved as part of a batch: no group was
-// registered, the group holds a different Go type, or the path carries no parent index.
-// The caller must then resolve the single parent it was handed.
+// registered, the group holds a different Go type, or the object is neither in a list nor
+// a batch result. The caller must then resolve the single parent it was handed.
 func BatchParentsFor[P any](ctx context.Context, typeName string) (BatchParents[P], bool) {
-	group := GetBatchParentGroup(ctx, typeName)
-	if group == nil {
+	if group := GetBatchParentGroup(ctx, typeName); group != nil {
+		if parents, ok := group.Parents.([]P); ok {
+			if idx, ok := BatchParentIndex(ctx); ok {
+				return BatchParents[P]{
+					Parents:  parents,
+					Index:    idx,
+					IndexMap: group.IndexMap,
+					group:    group,
+				}, true
+			}
+		}
+	}
+	fc := GetFieldContext(ctx)
+	if fc == nil || fc.Parent == nil || fc.Parent.Index != nil {
+		return BatchParents[P]{}, false
+	}
+	group, key, ok := batchResultGroup(ctx, fc.Parent)
+	if !ok {
 		return BatchParents[P]{}, false
 	}
 	parents, ok := group.Parents.([]P)
 	if !ok {
 		return BatchParents[P]{}, false
 	}
-	idx, ok := BatchParentIndex(ctx)
-	if !ok {
-		return BatchParents[P]{}, false
-	}
 	return BatchParents[P]{
 		Parents:  parents,
-		Index:    idx,
+		Index:    ast.PathIndex(key),
 		IndexMap: group.IndexMap,
 		group:    group,
 	}, true
@@ -172,11 +192,124 @@ func (b BatchParents[P]) FieldResult(
 	field CollectedField,
 	resolve func() (any, error),
 ) *BatchFieldResult {
-	key := field.Alias
-	if key == "" {
-		key = field.Name
+	return b.group.GetFieldResult(batchFieldKey(field), resolve)
+}
+
+func batchFieldKey(field CollectedField) string {
+	if field.Alias != "" {
+		return field.Alias
 	}
-	return b.group.GetFieldResult(key, resolve)
+	return field.Name
+}
+
+// batchResultGroup returns the group of the results of field, a batch field, and the list
+// index that identifies the result for field's own parent in it.
+//
+// ok is false when field was not resolved for a batch group, or when field.Result is not
+// the batch result, such as after a directive replaced it.
+func batchResultGroup(ctx context.Context, field *FieldContext) (*BatchParentGroup, int, bool) {
+	if field.Field.Field == nil {
+		return nil, 0, false
+	}
+	parents, key, ok := batchGroupOf(ctx, field)
+	if !ok {
+		return nil, 0, false
+	}
+	res, ok := parents.fields.Load(batchFieldKey(field.Field))
+	if !ok {
+		return nil, 0, false
+	}
+	result := res.(*BatchFieldResult)
+	<-result.done
+	result.resultGroupOnce.Do(func() {
+		result.resultGroup = newBatchResultGroup(parents, result)
+	})
+	group := result.resultGroup
+	if group == nil {
+		return nil, 0, false
+	}
+	pos := key
+	if group.IndexMap != nil {
+		if pos, ok = group.IndexMap[key]; !ok {
+			return nil, 0, false
+		}
+	}
+	results := reflect.ValueOf(group.Parents)
+	if pos < 0 || pos >= results.Len() || results.Index(pos).Interface() != field.Result {
+		return nil, 0, false
+	}
+	return group, key, true
+}
+
+// batchGroupOf returns the group that holds the object fc is resolved on, and the list index
+// that identifies the object in it.
+func batchGroupOf(ctx context.Context, fc *FieldContext) (*BatchParentGroup, int, bool) {
+	if fc.Parent == nil {
+		return nil, 0, false
+	}
+	if fc.Parent.Index != nil {
+		group := GetBatchParentGroup(ctx, fc.Object)
+		if group == nil {
+			return nil, 0, false
+		}
+		return group, *fc.Parent.Index, true
+	}
+	return batchResultGroup(ctx, fc.Parent)
+}
+
+// newBatchResultGroup builds the group of the results of a batch field resolved for
+// parent. Only pointer results are kept, so that a result can be matched to the value
+// being marshaled. It returns nil when no result can be a parent.
+func newBatchResultGroup(parent *BatchParentGroup, result *BatchFieldResult) *BatchParentGroup {
+	results := reflect.ValueOf(result.Results)
+	if results.Kind() != reflect.Slice || results.Type().Elem().Kind() != reflect.Pointer {
+		return nil
+	}
+	parents := reflect.ValueOf(parent.Parents)
+	if parents.Kind() != reflect.Slice || parents.Len() != results.Len() {
+		return nil
+	}
+	n := results.Len()
+	var errs []error
+	if result.Err != nil {
+		batchErrs, ok := result.Err.(BatchErrors)
+		if !ok {
+			return nil
+		}
+		errs = batchErrs.Errors()
+		if len(errs) != n {
+			return nil
+		}
+	}
+
+	// Results are keyed by the same list index as the parents they were resolved for.
+	keys := make([]int, n)
+	for pos := range keys {
+		keys[pos] = pos
+	}
+	for key, pos := range parent.IndexMap {
+		if pos >= 0 && pos < n {
+			keys[pos] = key
+		}
+	}
+
+	kept := reflect.MakeSlice(results.Type(), 0, n)
+	indexMap := make(map[int]int, n)
+	for pos := range n {
+		r := results.Index(pos)
+		if r.IsNil() || (errs != nil && errs[pos] != nil) {
+			continue
+		}
+		indexMap[keys[pos]] = kept.Len()
+		kept = reflect.Append(kept, r)
+	}
+	if kept.Len() == 0 {
+		return nil
+	}
+	if parent.IndexMap == nil && kept.Len() == n {
+		indexMap = nil
+	}
+	return &BatchParentGroup{Parents: kept.Interface(), IndexMap: indexMap}
 }
 
 // BatchParentIndex returns the index of the current parent in the batch from the path.

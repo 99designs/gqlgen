@@ -67,10 +67,19 @@ func (r *pigResolver) BatchProp(ctx context.Context, objs []*Pig) ([]string, err
 // CoverBatch is the batch resolver for the coverBatch field.
 func (r *profileResolver) CoverBatch(ctx context.Context, objs []*Profile) ([]*Image, error) {
 	r.coverBatchCalls.Add(1)
+	r.coverBatchSize.Store(int32(len(objs)))
 	results := make([]*Image, len(objs))
+	errs := make([]error, len(objs))
+	hasErr := false
 	for i, obj := range objs {
 		idx := r.profileIndex(obj)
-		results[i], _ = resolveImage(r.Resolver, idx)
+		results[i], errs[i] = resolveImage(r.Resolver, idx)
+		if errs[i] != nil {
+			hasErr = true
+		}
+	}
+	if hasErr {
+		return results, graphql.BatchErrorList(errs)
 	}
 	return results, nil
 }
@@ -80,6 +89,22 @@ func (r *profileResolver) CoverNonBatch(ctx context.Context, obj *Profile) (*Ima
 	r.coverNonBatchCalls.Add(1)
 	idx := r.profileIndex(obj)
 	return resolveImage(r.Resolver, idx)
+}
+
+// FriendBatch is the batch resolver for the friendBatch field.
+func (r *profileResolver) FriendBatch(ctx context.Context, objs []*Profile) ([]*Profile, error) {
+	r.friendBatchCalls.Add(1)
+	results := make([]*Profile, len(objs))
+	for i, obj := range objs {
+		results[i] = resolveFriend(r.Resolver, r.profileIndex(obj))
+	}
+	return results, nil
+}
+
+// FriendNonBatch is the resolver for the friendNonBatch field.
+func (r *profileResolver) FriendNonBatch(ctx context.Context, obj *Profile) (*Profile, error) {
+	r.friendNonBatchCalls.Add(1)
+	return resolveFriend(r.Resolver, r.profileIndex(obj)), nil
 }
 
 // Node is the batch resolver for the node field.

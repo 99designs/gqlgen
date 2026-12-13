@@ -49,6 +49,11 @@ models:
           batch: true
       coverNonBatch:
           resolver: true
+      friendBatch:
+          resolver: true
+          batch: true
+      friendNonBatch:
+          resolver: true
   ProfilesConnection:
     fields:
       edges:

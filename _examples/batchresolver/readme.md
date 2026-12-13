@@ -65,8 +65,12 @@ The schema also demonstrates **nested batch resolvers** through the path `User �
 | `User`    | `profileNonBatch` | no    | Profile |
 | `Profile` | `coverBatch`      | yes   | Image   |
 | `Profile` | `coverNonBatch`   | no    | Image   |
+| `Profile` | `friendBatch`     | yes   | Profile |
+| `Profile` | `friendNonBatch`  | no    | Profile |
 
-With 10 users, the batch path resolves all profiles in **1 call** (vs 10 for non-batch). However, `coverBatch` is still called **once per profile** (10 calls) rather than once for all profiles. This happens because profiles returned by a batch resolver are marshalled as individual values, not as a list — the batch parent context for `Profile` is only set when marshalling a `[Profile]` list field. Ideally, nested batching should propagate the batch parent context from batch resolver results so that `coverBatch` is called only once for all 10 profiles. The `TestBatchResolver_Nested_CallCount` test documents these current call counts and confirms both paths return identical data.
+With 10 users, the batch path resolves all profiles in **1 call** and all covers in **1 call** (vs 10 each for non-batch). The profiles returned by `profileBatch` become the batch parents of `coverBatch`, and this carries on through `friendBatch`. Profiles that are null or have an error are not passed to `coverBatch`.
+
+This only applies when the parent field is a batch resolver returning a single object. Below `friendNonBatch`, `coverBatch` is called once per profile.
 
 ## Tests
 
@@ -79,7 +83,8 @@ The tests verify **parity** between batch and non-batch resolvers — both must 
 - `gqlerror.Error` with and without a custom path
 - Non-null field error propagation (parent nulled out)
 - Wrong result/error slice lengths (produces per-parent error messages)
-- Nested batch call count verification (`User → Profile → Image`)
+- Nested batch call count verification (`User → Profile → Image`), including chained batch fields
+- Nested batching with null results and per-item errors at both levels
 
 ## Benchmarks
 

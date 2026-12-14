@@ -7,6 +7,62 @@ import (
 	"golang.org/x/sync/semaphore"
 )
 
+// MarshalSlice marshals a slice of elements sequentially, writing each result
+// into the returned Array. Like MarshalSliceConcurrently, it sets a FieldContext
+// with Index for each element and recovers panics unless omitPanicHandler is
+// set. A panicking element holds Null; other elements remain in the array.
+//
+// With workerLimit > 0 and more than one element, cancellation stops the
+// loop, records ctx.Err() on the next element's context, and fills the
+// remaining slots with Null. Otherwise all elements are marshaled.
+//
+// Callers must ensure that element marshaling does not depend on concurrent
+// execution of other list elements.
+func MarshalSlice(
+	ctx context.Context,
+	length int,
+	workerLimit int64,
+	omitPanicHandler bool,
+	marshalElement func(ctx context.Context, i int) Marshaler,
+) Array {
+	ret := make(Array, length)
+	if length == 0 {
+		return ret
+	}
+
+	stopOnCancel := workerLimit > 0 && length > 1
+	for i := range length {
+		fc := &FieldContext{
+			Index: &i,
+		}
+		childCtx := WithFieldContext(ctx, fc)
+		if stopOnCancel {
+			if err := ctx.Err(); err != nil {
+				AddError(childCtx, err)
+				for j := i; j < length; j++ {
+					ret[j] = Null
+				}
+				break
+			}
+		}
+		if omitPanicHandler {
+			ret[i] = marshalElement(childCtx, i)
+		} else {
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						AddError(childCtx, Recover(childCtx, r))
+						ret[i] = Null
+					}
+				}()
+				ret[i] = marshalElement(childCtx, i)
+			}()
+		}
+	}
+
+	return ret
+}
+
 // MarshalSliceConcurrently marshals a slice of elements concurrently, writing
 // each result into the returned Array.
 //

@@ -20,6 +20,147 @@ func withTestResponseContext(ctx context.Context) context.Context {
 	}, DefaultRecover)
 }
 
+func TestMarshalSlice(t *testing.T) {
+	t.Run("empty slice", func(t *testing.T) {
+		ctx := withTestResponseContext(context.Background())
+		ret := MarshalSlice(ctx, 0, 0, false, func(ctx context.Context, i int) Marshaler {
+			t.Fatal("should not be called")
+			return Null
+		})
+		assert.Empty(t, ret)
+	})
+
+	t.Run("elements run in order with per-element field context", func(t *testing.T) {
+		ctx := withTestResponseContext(context.Background())
+		n := 5
+		var order []int
+		ret := MarshalSlice(ctx, n, 0, false, func(ctx context.Context, i int) Marshaler {
+			order = append(order, i)
+			fc := GetFieldContext(ctx)
+			require.NotNil(t, fc)
+			assert.Equal(t, i, *fc.Index)
+			return MarshalString(fmt.Sprintf("item-%d", i))
+		})
+		assert.Equal(t, []int{0, 1, 2, 3, 4}, order)
+		require.Len(t, ret, n)
+		for i := range n {
+			var buf bytes.Buffer
+			ret[i].MarshalGQL(&buf)
+			assert.Equal(t, fmt.Sprintf(`"item-%d"`, i), buf.String())
+		}
+	})
+
+	t.Run("cancelled context without worker limit marshals every element", func(t *testing.T) {
+		// Matches MarshalSliceConcurrently with workerLimit 0: no early stop.
+		ctx, cancel := context.WithCancel(withTestResponseContext(context.Background()))
+		cancel()
+		var calls int
+		ret := MarshalSlice(ctx, 3, 0, false, func(ctx context.Context, i int) Marshaler {
+			calls++
+			return MarshalString("ok")
+		})
+		assert.Len(t, ret, 3)
+		assert.Equal(t, 3, calls)
+		assert.Empty(t, GetErrors(ctx))
+	})
+
+	t.Run("cancelled context with worker limit stops", func(t *testing.T) {
+		// Matches MarshalSliceConcurrently with workerLimit > 0, whose semaphore
+		// acquire fails once ctx is done.
+		ctx, cancel := context.WithCancel(withTestResponseContext(context.Background()))
+		defer cancel()
+		var calls int
+		ret := MarshalSlice(ctx, 5, 2, false, func(ctx context.Context, i int) Marshaler {
+			calls++
+			if i == 1 {
+				cancel()
+			}
+			return MarshalString("ok")
+		})
+		require.Len(t, ret, 5)
+		var buf bytes.Buffer
+		ret.MarshalGQL(&buf)
+		assert.JSONEq(t, `["ok","ok",null,null,null]`, buf.String())
+		assert.Equal(t, 2, calls)
+		require.Len(t, GetErrors(ctx), 1)
+		assert.Contains(t, GetErrors(ctx)[0].Error(), context.Canceled.Error())
+	})
+
+	t.Run("cancelled before first element fills all slots", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(withTestResponseContext(context.Background()))
+		cancel()
+		ret := MarshalSlice(ctx, 3, 1, false, func(context.Context, int) Marshaler {
+			t.Fatal("should not be called")
+			return Null
+		})
+		require.Len(t, ret, 3)
+		var buf bytes.Buffer
+		ret.MarshalGQL(&buf)
+		assert.JSONEq(t, `[null, null, null]`, buf.String())
+		require.Len(t, GetErrors(ctx), 1)
+		assert.Contains(t, GetErrors(ctx)[0].Error(), "[0]")
+	})
+
+	t.Run("single element with worker limit ignores cancellation", func(t *testing.T) {
+		// MarshalSliceConcurrently's single-element path never checks ctx.
+		ctx, cancel := context.WithCancel(withTestResponseContext(context.Background()))
+		cancel()
+		ret := MarshalSlice(ctx, 1, 2, false, func(ctx context.Context, i int) Marshaler {
+			return MarshalString("ok")
+		})
+		assert.Len(t, ret, 1)
+	})
+
+	t.Run("panic recovery nulls only the affected element", func(t *testing.T) {
+		ctx := withTestResponseContext(context.Background())
+		ret := MarshalSlice(ctx, 3, 0, false, func(ctx context.Context, i int) Marshaler {
+			if i == 1 {
+				panic("test panic")
+			}
+			return MarshalString("ok")
+		})
+		require.Len(t, ret, 3)
+		var buf bytes.Buffer
+		ret.MarshalGQL(&buf)
+		assert.JSONEq(t, `["ok", null, "ok"]`, buf.String())
+		require.Len(t, GetErrors(ctx), 1)
+		assert.Contains(t, GetErrors(ctx)[0].Error(), "[1]")
+	})
+
+	t.Run("omit panic handler does not recover", func(t *testing.T) {
+		ctx := withTestResponseContext(context.Background())
+		assert.Panics(t, func() {
+			MarshalSlice(ctx, 1, 0, true, func(ctx context.Context, i int) Marshaler {
+				panic("test panic")
+			})
+		})
+	})
+}
+
+// BenchmarkMarshalSlice compares the sequential MarshalSlice against
+// MarshalSliceConcurrently on a non-blocking element marshaler across list
+// sizes — the P1 case where an element type can never block, so the goroutine +
+// WaitGroup fan-out is pure overhead.
+func BenchmarkMarshalSlice(b *testing.B) {
+	ctx := withTestResponseContext(context.Background())
+	elem := func(ctx context.Context, i int) Marshaler { return MarshalInt(i) }
+
+	for _, n := range []int{1, 8, 64, 512} {
+		b.Run(fmt.Sprintf("sequential/%d", n), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = MarshalSlice(ctx, n, 0, false, elem)
+			}
+		})
+		b.Run(fmt.Sprintf("concurrent/%d", n), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_ = MarshalSliceConcurrently(ctx, n, 0, false, elem)
+			}
+		})
+	}
+}
+
 func TestMarshalSliceConcurrently(t *testing.T) {
 	t.Run("empty slice", func(t *testing.T) {
 		ctx := withTestResponseContext(context.Background())

@@ -412,6 +412,16 @@ func (r *queryResolver) MapNestedMapSlice(ctx context.Context, input map[string]
 	panic("not implemented")
 }
 
+// PlainItems is the resolver for the plainItems field.
+func (r *queryResolver) PlainItems(ctx context.Context, count int) ([]*PlainItem, error) {
+	panic("not implemented")
+}
+
+// ResolvedItems is the resolver for the resolvedItems field.
+func (r *queryResolver) ResolvedItems(ctx context.Context, count int) ([]*ResolvedItem, error) {
+	panic("not implemented")
+}
+
 // ErrorBubble is the resolver for the errorBubble field.
 func (r *queryResolver) ErrorBubble(ctx context.Context) (*Error, error) {
 	panic("not implemented")
@@ -552,6 +562,11 @@ func (r *queryResolver) WrappedSlice(ctx context.Context) (WrappedSlice, error) 
 	panic("not implemented")
 }
 
+// Label is the resolver for the label field.
+func (r *resolvedItemResolver) Label(ctx context.Context, obj *ResolvedItem) (string, error) {
+	panic("not implemented")
+}
+
 // Updated is the resolver for the updated field.
 func (r *subscriptionResolver) Updated(ctx context.Context) (<-chan string, error) {
 	panic("not implemented")
@@ -652,6 +667,9 @@ func (r *Resolver) PrimitiveString() PrimitiveStringResolver { return &primitive
 // Query returns QueryResolver implementation.
 func (r *Resolver) Query() QueryResolver { return &queryResolver{r} }
 
+// ResolvedItem returns ResolvedItemResolver implementation.
+func (r *Resolver) ResolvedItem() ResolvedItemResolver { return &resolvedItemResolver{r} }
+
 // Subscription returns SubscriptionResolver implementation.
 func (r *Resolver) Subscription() SubscriptionResolver { return &subscriptionResolver{r} }
 
@@ -677,6 +695,7 @@ type (
 	primitiveResolver         struct{ *Resolver }
 	primitiveStringResolver   struct{ *Resolver }
 	queryResolver             struct{ *Resolver }
+	resolvedItemResolver      struct{ *Resolver }
 	subscriptionResolver      struct{ *Resolver }
 	userResolver              struct{ *Resolver }
 	wrappedMapResolver        struct{ *Resolver }

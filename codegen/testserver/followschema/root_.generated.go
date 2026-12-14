@@ -34,6 +34,7 @@ type ResolverRoot interface {
 	Primitive() PrimitiveResolver
 	PrimitiveString() PrimitiveStringResolver
 	Query() QueryResolver
+	ResolvedItem() ResolvedItemResolver
 	Subscription() SubscriptionResolver
 	User() UserResolver
 	WrappedMap() WrappedMapResolver
@@ -284,6 +285,11 @@ type ComplexityRoot struct {
 		ID      func(childComplexity int) int
 	}
 
+	PlainItem struct {
+		Key   func(childComplexity int) int
+		Value func(childComplexity int) int
+	}
+
 	Primitive struct {
 		Squared func(childComplexity int) int
 		Value   func(childComplexity int) int
@@ -373,11 +379,13 @@ type ComplexityRoot struct {
 		OptionalUnion                    func(childComplexity int) int
 		Overlapping                      func(childComplexity int) int
 		Panics                           func(childComplexity int) int
+		PlainItems                       func(childComplexity int, count int) int
 		PrimitiveObject                  func(childComplexity int) int
 		PrimitiveStringObject            func(childComplexity int) int
 		PtrToAnyContainer                func(childComplexity int) int
 		PtrToSliceContainer              func(childComplexity int) int
 		Recursive                        func(childComplexity int, input *RecursiveInputSlice) int
+		ResolvedItems                    func(childComplexity int, count int) int
 		ScalarSlice                      func(childComplexity int) int
 		SearchMixed                      func(childComplexity int, query *string, category *string, minPrice *int, limit *int, offset *int, sortBy *string) int
 		SearchProducts                   func(childComplexity int, query *string, category *string, minPrice *int) int
@@ -408,6 +416,11 @@ type ComplexityRoot struct {
 		Coordinates func(childComplexity int) int
 		Length      func(childComplexity int) int
 		Width       func(childComplexity int) int
+	}
+
+	ResolvedItem struct {
+		ID    func(childComplexity int) int
+		Label func(childComplexity int) int
 	}
 
 	Size struct {
@@ -1137,6 +1150,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.Pet.ID(childComplexity), true
 
+	case "PlainItem.key":
+		if e.ComplexityRoot.PlainItem.Key == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PlainItem.Key(childComplexity), true
+	case "PlainItem.value":
+		if e.ComplexityRoot.PlainItem.Value == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PlainItem.Value(childComplexity), true
+
 	case "Primitive.squared":
 		if e.ComplexityRoot.Primitive.Squared == nil {
 			break
@@ -1689,6 +1715,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Panics(childComplexity), true
+	case "Query.plainItems":
+		if e.ComplexityRoot.Query.PlainItems == nil {
+			break
+		}
+
+		args, err := ec.field_Query_plainItems_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.PlainItems(childComplexity, args["count"].(int)), true
 	case "Query.primitiveObject":
 		if e.ComplexityRoot.Query.PrimitiveObject == nil {
 			break
@@ -1724,6 +1761,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Recursive(childComplexity, args["input"].(*RecursiveInputSlice)), true
+	case "Query.resolvedItems":
+		if e.ComplexityRoot.Query.ResolvedItems == nil {
+			break
+		}
+
+		args, err := ec.field_Query_resolvedItems_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.ResolvedItems(childComplexity, args["count"].(int)), true
 	case "Query.scalarSlice":
 		if e.ComplexityRoot.Query.ScalarSlice == nil {
 			break
@@ -1922,6 +1970,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Rectangle.Width(childComplexity), true
+
+	case "ResolvedItem.id":
+		if e.ComplexityRoot.ResolvedItem.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ResolvedItem.ID(childComplexity), true
+	case "ResolvedItem.label":
+		if e.ComplexityRoot.ResolvedItem.Label == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ResolvedItem.Label(childComplexity), true
 
 	case "Size.height":
 		if e.ComplexityRoot.Size.Height == nil {
@@ -2652,6 +2713,10 @@ type Pet {
 	id: Int!
 	friends(limit: Int): [Pet!] @goField(forceResolver: true)
 }
+type PlainItem {
+	key: String!
+	value: String!
+}
 type Primitive {
 	value: Int!
 	squared: Int!
@@ -2735,6 +2800,8 @@ type Query {
 	mapStringInterface(in: MapStringInterfaceInput): MapStringInterfaceType
 	mapNestedStringInterface(in: NestedMapInput): MapStringInterfaceType
 	mapNestedMapSlice(input: MapNestedMapSliceInput): Boolean
+	plainItems(count: Int!): [PlainItem!]!
+	resolvedItems(count: Int!): [ResolvedItem!]!
 	errorBubble: Error
 	errorBubbleList: [Error!]
 	errorList: [Error]
@@ -2776,6 +2843,10 @@ input RecursiveInputSlice {
 input RequiredFilters @goModel(model: "map[string]interface{}") {
 	name: String!
 	age: Int!
+}
+type ResolvedItem {
+	id: Int!
+	label: String!
 }
 input SearchFilters @goModel(model: "map[string]interface{}") {
 	query: String
@@ -3223,6 +3294,16 @@ func (ec *executionContext) childFields_Pet(ctx context.Context, field graphql.C
 	return nil, fmt.Errorf("no field named %q was found under type Pet", field.Name)
 }
 
+func (ec *executionContext) childFields_PlainItem(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "key":
+		return ec.fieldContext_PlainItem_key(ctx, field)
+	case "value":
+		return ec.fieldContext_PlainItem_value(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PlainItem", field.Name)
+}
+
 func (ec *executionContext) childFields_Primitive(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "value":
@@ -3283,6 +3364,16 @@ func (ec *executionContext) childFields_PtrToSliceContainer(ctx context.Context,
 		return ec.fieldContext_PtrToSliceContainer_ptrToSlice(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type PtrToSliceContainer", field.Name)
+}
+
+func (ec *executionContext) childFields_ResolvedItem(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_ResolvedItem_id(ctx, field)
+	case "label":
+		return ec.fieldContext_ResolvedItem_label(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ResolvedItem", field.Name)
 }
 
 func (ec *executionContext) childFields_Size(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {

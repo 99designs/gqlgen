@@ -1,0 +1,28 @@
+# Opts in to sequential list marshaling with no request-time FIELD directive, so
+# lists of plain objects take the sequential path. See sequentiallist_test.go.
+schema:
+  - "*.graphql"
+skip_validation: true
+exec:
+  layout: follow-schema
+  dir: .
+  package: sequentiallist
+  sequential_list_marshaling: true
+model:
+  filename: models-gen.go
+  package: sequentiallist
+resolver:
+  layout: follow-schema
+  dir: .
+  package: sequentiallist
+  type: Resolver
+omit_complexity: true
+
+autobind:
+  - "github.com/99designs/gqlgen/codegen/testserver/sequentiallist"
+
+models:
+  Filter:
+    fields:
+      min:
+        resolver: true

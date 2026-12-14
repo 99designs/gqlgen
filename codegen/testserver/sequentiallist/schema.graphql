@@ -1,0 +1,47 @@
+# List marshalling strategy with sequential_list_marshaling enabled and no
+# request-time FIELD directive in the schema.
+#
+# - PlainItem has only plain fields, so its lists are marshalled sequentially.
+# - ResolvedItem.label is a resolver, so its lists stay concurrent.
+# - ArgItem.value is a plain method, but its argument runs a directive.
+# - InputItem.echo is a plain method, but its argument's nested input field has
+#   an input resolver.
+# Argument coercion runs once per element, so both of the last two stay
+# concurrent.
+
+directive @check on ARGUMENT_DEFINITION
+
+type Query {
+    plainItems(count: Int!): [PlainItem!]!
+    resolvedItems(count: Int!): [ResolvedItem!]!
+    argItems(count: Int!): [ArgItem!]!
+    inputItems(count: Int!): [InputItem!]!
+}
+
+type PlainItem {
+    key: String!
+    value: String!
+}
+
+type ResolvedItem {
+    id: Int!
+    label: String!
+}
+
+type ArgItem {
+    id: Int!
+    value(scale: Int! @check): Int!
+}
+
+type InputItem {
+    id: Int!
+    echo(filter: Outer!): Int!
+}
+
+input Outer {
+    inner: Filter!
+}
+
+input Filter {
+    min: Int!
+}

@@ -1,0 +1,21 @@
+# List marshalling strategy. This schema declares request-time FIELD directives
+# (@logged, @fieldOnly), and a query can apply them to any field, including the
+# plain fields of PlainItem. So even with sequential_list_marshaling enabled,
+# every object list keeps one goroutine per element
+# (graphql.MarshalSliceConcurrently). The sequential path is covered by the
+# sequentiallist test server. See marshal_slice_test.go.
+
+extend type Query {
+    plainItems(count: Int!): [PlainItem!]!
+    resolvedItems(count: Int!): [ResolvedItem!]!
+}
+
+type PlainItem {
+    key: String!
+    value: String!
+}
+
+type ResolvedItem {
+    id: Int!
+    label: String!
+}

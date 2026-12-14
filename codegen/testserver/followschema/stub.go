@@ -114,6 +114,8 @@ type Stub struct {
 		MapStringInterface               func(ctx context.Context, in map[string]any) (map[string]any, error)
 		MapNestedStringInterface         func(ctx context.Context, in *NestedMapInput) (map[string]any, error)
 		MapNestedMapSlice                func(ctx context.Context, input map[string]any) (*bool, error)
+		PlainItems                       func(ctx context.Context, count int) ([]*PlainItem, error)
+		ResolvedItems                    func(ctx context.Context, count int) ([]*ResolvedItem, error)
 		ErrorBubble                      func(ctx context.Context) (*Error, error)
 		ErrorBubbleList                  func(ctx context.Context) ([]*Error, error)
 		ErrorList                        func(ctx context.Context) ([]*Error, error)
@@ -142,6 +144,9 @@ type Stub struct {
 		WrappedScalar                    func(ctx context.Context) (otherpkg.Scalar, error)
 		WrappedMap                       func(ctx context.Context) (WrappedMap, error)
 		WrappedSlice                     func(ctx context.Context) (WrappedSlice, error)
+	}
+	ResolvedItemResolver struct {
+		Label func(ctx context.Context, obj *ResolvedItem) (string, error)
 	}
 	SubscriptionResolver struct {
 		Updated                func(ctx context.Context) (<-chan string, error)
@@ -204,6 +209,9 @@ func (r *Stub) PrimitiveString() PrimitiveStringResolver {
 }
 func (r *Stub) Query() QueryResolver {
 	return &stubQuery{r}
+}
+func (r *Stub) ResolvedItem() ResolvedItemResolver {
+	return &stubResolvedItem{r}
 }
 func (r *Stub) Subscription() SubscriptionResolver {
 	return &stubSubscription{r}
@@ -497,6 +505,12 @@ func (r *stubQuery) MapNestedStringInterface(ctx context.Context, in *NestedMapI
 func (r *stubQuery) MapNestedMapSlice(ctx context.Context, input map[string]any) (*bool, error) {
 	return r.QueryResolver.MapNestedMapSlice(ctx, input)
 }
+func (r *stubQuery) PlainItems(ctx context.Context, count int) ([]*PlainItem, error) {
+	return r.QueryResolver.PlainItems(ctx, count)
+}
+func (r *stubQuery) ResolvedItems(ctx context.Context, count int) ([]*ResolvedItem, error) {
+	return r.QueryResolver.ResolvedItems(ctx, count)
+}
 func (r *stubQuery) ErrorBubble(ctx context.Context) (*Error, error) {
 	return r.QueryResolver.ErrorBubble(ctx)
 }
@@ -580,6 +594,12 @@ func (r *stubQuery) WrappedMap(ctx context.Context) (WrappedMap, error) {
 }
 func (r *stubQuery) WrappedSlice(ctx context.Context) (WrappedSlice, error) {
 	return r.QueryResolver.WrappedSlice(ctx)
+}
+
+type stubResolvedItem struct{ *Stub }
+
+func (r *stubResolvedItem) Label(ctx context.Context, obj *ResolvedItem) (string, error) {
+	return r.ResolvedItemResolver.Label(ctx, obj)
 }
 
 type stubSubscription struct{ *Stub }

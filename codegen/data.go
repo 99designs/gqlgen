@@ -48,6 +48,15 @@ type Data struct {
 
 	// cachedBatchFieldTypes is populated on first use by batchFieldTypes.
 	cachedBatchFieldTypes map[string]bool
+
+	// allMarshalCanBlock is the schema-wide result of marshalCanBlockTypes. Like
+	// allBatchFieldTypes it is set when a schema is split into one Data instance per
+	// schema file, so the transitive analysis can see the whole type graph instead
+	// of only the objects declared in one file.
+	allMarshalCanBlock map[string]bool
+
+	// cachedMarshalCanBlock is populated on first use by marshalCanBlockTypes.
+	cachedMarshalCanBlock map[string]bool
 }
 
 func (d *Data) HasEmbeddableSources() bool {

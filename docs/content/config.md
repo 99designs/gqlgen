@@ -30,6 +30,14 @@ exec:
   # Optional: Maximum number of goroutines in concurrency to use per child resolvers(default: unlimited)
   # worker_limit: 1000
 
+  # Opt in to sequential marshaling of lists without generated concurrent fields.
+  # Lists stay concurrent when their elements have resolvers or request-time
+  # directives (on fields, arguments or input types), or when the schema declares
+  # a request-time FIELD directive. Only enable this if your field middleware,
+  # methods, and custom marshalers do not wait for other list elements. Default: false.
+  # With a worker limit, cancellation can stop before later elements start.
+  # sequential_list_marshaling: true
+
 # Comment or remove this section to skip Apollo Federation support
 federation:
   filename: graph/federation.go

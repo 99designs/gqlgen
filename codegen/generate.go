@@ -131,6 +131,11 @@ func addBuild(filename string, p *ast.Position, data *Data, builds *map[string]*
 		buildConfig.Sources = []*ast.Source{p.Src}
 	}
 
+	var allMarshalCanBlock map[string]bool
+	if data.Config.Exec.SequentialListMarshaling {
+		allMarshalCanBlock = data.marshalCanBlockTypes()
+	}
+
 	(*builds)[filename] = &Data{
 		Config:           &buildConfig,
 		QueryRoot:        data.QueryRoot,
@@ -142,6 +147,9 @@ func addBuild(filename string, p *ast.Position, data *Data, builds *map[string]*
 		// whose implementors are spread across files would only register batch parents
 		// for the implementors that happen to share the interface's file.
 		allBatchFieldTypes: data.batchFieldTypes(),
+		// Same reason as allBatchFieldTypes: the can-block analysis is transitive over
+		// the whole type graph, which a single per-schema build cannot see on its own.
+		allMarshalCanBlock: allMarshalCanBlock,
 	}
 }
 

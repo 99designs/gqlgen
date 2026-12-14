@@ -133,7 +133,9 @@ func {{$.FuncReceiver}}_fieldMiddleware(ctx context.Context, {{$.ECFuncParam}}ob
 				args, err := {{$.ECDot}}{{ $directive.ArgsFunc }}(ctx,{{$.ECArg}}rawArgs)
 				if err != nil {
 					ec.Error(ctx, err)
-					return nil
+					return func(ctx context.Context) (any, error) {
+						return nil, nil
+					}
 				}
 			{{- end }}
 			n := next

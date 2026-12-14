@@ -3794,7 +3794,9 @@ func (ec *executionContext) _fieldMiddleware(ctx context.Context, obj any, next 
 			args, err := ec.dir_fieldOnly_args(ctx, rawArgs)
 			if err != nil {
 				ec.Error(ctx, err)
-				return nil
+				return func(ctx context.Context) (any, error) {
+					return nil, nil
+				}
 			}
 			n := next
 			next = func(ctx context.Context) (any, error) {
@@ -3808,7 +3810,9 @@ func (ec *executionContext) _fieldMiddleware(ctx context.Context, obj any, next 
 			args, err := ec.dir_logged_args(ctx, rawArgs)
 			if err != nil {
 				ec.Error(ctx, err)
-				return nil
+				return func(ctx context.Context) (any, error) {
+					return nil, nil
+				}
 			}
 			n := next
 			next = func(ctx context.Context) (any, error) {

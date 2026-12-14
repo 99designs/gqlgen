@@ -11,6 +11,7 @@ type Stub struct {
 		Root     func(ctx context.Context) (*string, error)
 		Probed   func(ctx context.Context, x *string, input *ProbeInput) (*string, error)
 		Literals func(ctx context.Context, x *string) (*string, error)
+		Shelf    func(ctx context.Context) (*Shelf, error)
 	}
 }
 
@@ -28,4 +29,7 @@ func (r *stubQuery) Probed(ctx context.Context, x *string, input *ProbeInput) (*
 }
 func (r *stubQuery) Literals(ctx context.Context, x *string) (*string, error) {
 	return r.QueryResolver.Literals(ctx, x)
+}
+func (r *stubQuery) Shelf(ctx context.Context) (*Shelf, error) {
+	return r.QueryResolver.Shelf(ctx)
 }

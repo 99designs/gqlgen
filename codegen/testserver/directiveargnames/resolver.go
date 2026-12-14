@@ -23,6 +23,11 @@ func (r *queryResolver) Literals(ctx context.Context, x *string) (*string, error
 	panic("not implemented")
 }
 
+// Shelf is the resolver for the shelf field.
+func (r *queryResolver) Shelf(ctx context.Context) (*Shelf, error) {
+	panic("not implemented")
+}
+
 // Query returns QueryResolver implementation.
 func (r *Resolver) Query() QueryResolver { return &queryResolver{r} }
 

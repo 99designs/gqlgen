@@ -32,14 +32,24 @@ type ResolverRoot interface {
 }
 
 type DirectiveRoot struct {
-	Probe func(ctx context.Context, obj any, next graphql.Resolver, objArg *string, rawArgs *string, asMap *string, it *string, ctxArg *string, errArg *string, ec *string, nextArg *string, resArg *string, directive0 *string, errors *string, any *string, nil *string, true *bool, false *bool, fooBar *string, fooBarArg *string, on *bool, list []*string) (res any, err error)
+	Probe       func(ctx context.Context, obj any, next graphql.Resolver, objArg *string, rawArgs *string, asMap *string, it *string, ctxArg *string, errArg *string, ec *string, nextArg *string, resArg *string, directive0 *string, errors *string, any *string, nil *string, true *bool, false *bool, fooBar *string, fooBarArg *string, on *bool, list []*string, context *string) (res any, err error)
+	ProbeObject func(ctx context.Context, obj any, next graphql.Resolver, objArg *string, directive0 *string) (res any, err error)
 }
 
 type ComplexityRoot struct {
+	Box struct {
+		V func(childComplexity int) int
+	}
+
 	Query struct {
 		Literals func(childComplexity int, x *string) int
 		Probed   func(childComplexity int, x *string, input *ProbeInput) int
 		Root     func(childComplexity int) int
+		Shelf    func(childComplexity int) int
+	}
+
+	Shelf struct {
+		Box func(childComplexity int) int
 	}
 }
 
@@ -51,6 +61,7 @@ type QueryResolver interface {
 	Root(ctx context.Context) (*string, error)
 	Probed(ctx context.Context, x *string, input *ProbeInput) (*string, error)
 	Literals(ctx context.Context, x *string) (*string, error)
+	Shelf(ctx context.Context) (*Shelf, error)
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -70,6 +81,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
 	switch typeName + "." + field {
+
+	case "Box.v":
+		if e.ComplexityRoot.Box.V == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Box.V(childComplexity), true
 
 	case "Query.literals":
 		if e.ComplexityRoot.Query.Literals == nil {
@@ -99,6 +117,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Root(childComplexity), true
+	case "Query.shelf":
+		if e.ComplexityRoot.Query.Shelf == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.Shelf(childComplexity), true
+
+	case "Shelf.box":
+		if e.ComplexityRoot.Shelf.Box == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Shelf.Box(childComplexity), true
 
 	}
 	return 0, false
@@ -189,6 +220,22 @@ var parsedSchema = gqlparser.MustLoadSchema(sources...)
 // childFields_* functions provide shared child field context lookups.
 // Each function is generated once per unique object type, deduplicating the
 // switch statements that were previously inlined in every fieldContext_* function.
+
+func (ec *executionContext) childFields_Box(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "v":
+		return ec.fieldContext_Box_v(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Box", field.Name)
+}
+
+func (ec *executionContext) childFields_Shelf(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "box":
+		return ec.fieldContext_Shelf_box(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Shelf", field.Name)
+}
 
 func (ec *executionContext) childFields___Directive(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
@@ -305,6 +352,28 @@ func (ec *executionContext) childFields___Type(ctx context.Context, field graphq
 // endregion ************************** internal!.gotpl ***************************
 
 // region    ***************************** args.gotpl *****************************
+
+func (ec *executionContext) dir_probeObject_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "obj",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["obj"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "directive0",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["directive0"] = arg1
+	return args, nil
+}
 
 func (ec *executionContext) dir_probe_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
@@ -461,6 +530,14 @@ func (ec *executionContext) dir_probe_args(ctx context.Context, rawArgs map[stri
 		return nil, err
 	}
 	args["list"] = arg18
+	arg19, err := graphql.ProcessArgField(ctx, rawArgs, "context",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["context"] = arg19
 	return args, nil
 }
 
@@ -510,6 +587,11 @@ func (ec *executionContext) field_Query_literals_argsX(
 	}
 
 	directive1 := func(ctx context.Context) (any, error) {
+		arg4, err := ec.unmarshalOString2ᚖstring(ctx, "dc")
+		if err != nil {
+			var zeroVal *string
+			return zeroVal, err
+		}
 		arg13, err := ec.unmarshalOBoolean2ᚖbool(ctx, false)
 		if err != nil {
 			var zeroVal *string
@@ -529,7 +611,7 @@ func (ec *executionContext) field_Query_literals_argsX(
 			var zeroVal *string
 			return zeroVal, errors.New("directive probe is not implemented")
 		}
-		return ec.Directives.Probe(ctx, rawArgs, directive0, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, arg13, arg14, nil, nil, arg17, nil)
+		return ec.Directives.Probe(ctx, rawArgs, directive0, nil, nil, nil, nil, arg4, nil, nil, nil, nil, nil, nil, nil, nil, arg13, arg14, nil, nil, arg17, nil, nil)
 	}
 
 	tmp, err := directive1(ctx)
@@ -647,7 +729,7 @@ func (ec *executionContext) field_Query_probed_argsX(
 			var zeroVal *string
 			return zeroVal, errors.New("directive probe is not implemented")
 		}
-		return ec.Directives.Probe(ctx, rawArgs, directive0, arg0, arg1, nil, nil, arg4, arg5, arg6, arg7, arg8, arg9, arg10, nil, nil, nil, nil, arg15, arg16, nil, nil)
+		return ec.Directives.Probe(ctx, rawArgs, directive0, arg0, arg1, nil, nil, arg4, arg5, arg6, arg7, arg8, arg9, arg10, nil, nil, nil, nil, arg15, arg16, nil, nil, nil)
 	}
 
 	tmp, err := directive1(ctx)
@@ -740,6 +822,29 @@ func (ec *executionContext) field___Type_inputFields_args(ctx context.Context, r
 
 // region    **************************** field.gotpl *****************************
 
+func (ec *executionContext) _Box_v(ctx context.Context, field graphql.CollectedField, obj *Box) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Box_v(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.V, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Box_v(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Box", field, false, false, "String")
+}
+
 func (ec *executionContext) _Query_root(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -755,6 +860,11 @@ func (ec *executionContext) _Query_root(ctx context.Context, field graphql.Colle
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
+				arg4, err := ec.unmarshalOString2ᚖstring(ctx, "dc")
+				if err != nil {
+					var zeroVal *string
+					return zeroVal, err
+				}
 				arg11, err := ec.unmarshalOString2ᚖstring(ctx, "a")
 				if err != nil {
 					var zeroVal *string
@@ -770,11 +880,16 @@ func (ec *executionContext) _Query_root(ctx context.Context, field graphql.Colle
 					var zeroVal *string
 					return zeroVal, err
 				}
+				arg19, err := ec.unmarshalOString2ᚖstring(ctx, "cx")
+				if err != nil {
+					var zeroVal *string
+					return zeroVal, err
+				}
 				if ec.Directives.Probe == nil {
 					var zeroVal *string
 					return zeroVal, errors.New("directive probe is not implemented")
 				}
-				return ec.Directives.Probe(ctx, nil, directive0, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, arg11, arg12, nil, nil, nil, nil, nil, arg18)
+				return ec.Directives.Probe(ctx, nil, directive0, nil, nil, nil, nil, arg4, nil, nil, nil, nil, nil, nil, arg11, arg12, nil, nil, nil, nil, nil, arg18, arg19)
 			}
 
 			next = directive1
@@ -879,6 +994,38 @@ func (ec *executionContext) fieldContext_Query_literals(ctx context.Context, fie
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_shelf(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_shelf(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().Shelf(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *Shelf) graphql.Marshaler {
+			return ec.marshalOShelf2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋdirectiveargnamesᚐShelf(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Query_shelf(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Shelf(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query___type(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -950,6 +1097,61 @@ func (ec *executionContext) fieldContext_Query___schema(_ context.Context, field
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields___Schema(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Shelf_box(ctx context.Context, field graphql.CollectedField, obj *Shelf) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Shelf_box(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Box, nil
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				arg0, err := ec.unmarshalOString2ᚖstring(ctx, "bo")
+				if err != nil {
+					var zeroVal *Box
+					return zeroVal, err
+				}
+				arg1, err := ec.unmarshalOString2ᚖstring(ctx, "bd")
+				if err != nil {
+					var zeroVal *Box
+					return zeroVal, err
+				}
+				if ec.Directives.ProbeObject == nil {
+					var zeroVal *Box
+					return zeroVal, errors.New("directive probeObject is not implemented")
+				}
+				return ec.Directives.ProbeObject(ctx, obj, directive0, arg0, arg1)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *Box) graphql.Marshaler {
+			return ec.marshalOBox2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋdirectiveargnamesᚐBox(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Shelf_box(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Shelf",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Box(ctx, field)
 		},
 	}
 	return fc, nil
@@ -2048,11 +2250,43 @@ func (ec *executionContext) unmarshalInputProbeInput(ctx context.Context, obj an
 		switch k {
 		case "v":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("v"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
+			directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalOString2ᚖstring(ctx, v) }
+
+			directive1 := func(ctx context.Context) (any, error) {
+				arg0, err := ec.unmarshalOString2ᚖstring(ctx, "vo")
+				if err != nil {
+					var zeroVal *string
+					return zeroVal, err
+				}
+				arg4, err := ec.unmarshalOString2ᚖstring(ctx, "dc")
+				if err != nil {
+					var zeroVal *string
+					return zeroVal, err
+				}
+				arg9, err := ec.unmarshalOString2ᚖstring(ctx, "vd")
+				if err != nil {
+					var zeroVal *string
+					return zeroVal, err
+				}
+				if ec.Directives.Probe == nil {
+					var zeroVal *string
+					return zeroVal, errors.New("directive probe is not implemented")
+				}
+				return ec.Directives.Probe(ctx, obj, directive0, arg0, nil, nil, nil, arg4, nil, nil, nil, nil, arg9, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 			}
-			it.V = data
+
+			tmp, err := directive1(ctx)
+			if err != nil {
+				return it, graphql.ErrorOnPath(ctx, err)
+			}
+			if data, ok := tmp.(*string); ok {
+				it.V = data
+			} else if tmp == nil {
+				it.V = nil
+			} else {
+				err := fmt.Errorf(`unexpected type %T from directive, should be *string`, tmp)
+				return it, graphql.ErrorOnPath(ctx, err)
+			}
 		}
 	}
 	// Execute INPUT_OBJECT level directives (e.g., @oneOf, @directive3)
@@ -2068,10 +2302,14 @@ func (ec *executionContext) unmarshalInputProbeInput(ctx context.Context, obj an
 		if err != nil {
 			return it, graphql.ErrorOnPath(ctx, err)
 		}
+		arg4, err := ec.unmarshalOString2ᚖstring(ctx, "dc")
+		if err != nil {
+			return it, graphql.ErrorOnPath(ctx, err)
+		}
 		if ec.Directives.Probe == nil {
 			return it, graphql.ErrorOnPath(ctx, errors.New("directive probe is not implemented"))
 		}
-		return ec.Directives.Probe(ctx, asMap, directive0, nil, nil, arg2, arg3, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+		return ec.Directives.Probe(ctx, asMap, directive0, nil, nil, arg2, arg3, arg4, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 	}
 
 	tmp, err := directive1(ctx)
@@ -2103,6 +2341,39 @@ func UnmarshalProbeInput(ctx context.Context, raw any) (ProbeInput, error) {
 // endregion ************************** interface.gotpl ***************************
 
 // region    **************************** object.gotpl ****************************
+
+var boxImplementors = []string{"Box"}
+
+func (ec *executionContext) _Box(ctx context.Context, sel ast.SelectionSet, obj *Box) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, boxImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Box")
+		case "v":
+			out.Values[i] = ec._Box_v(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
 
 var queryImplementors = []string{"Query"}
 
@@ -2141,6 +2412,12 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_literals(ctx, field)
 				})
+		case "shelf":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_shelf(ctx, field)
+				})
 		case "__type":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Query___type(ctx, field)
@@ -2154,6 +2431,39 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			})
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var shelfImplementors = []string{"Shelf"}
+
+func (ec *executionContext) _Shelf(ctx context.Context, sel ast.SelectionSet, obj *Shelf) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, shelfImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Shelf")
+		case "box":
+			out.Values[i] = ec._Shelf_box(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -2734,12 +3044,26 @@ func (ec *executionContext) marshalOBoolean2ᚖbool(ctx context.Context, sel ast
 	return res
 }
 
+func (ec *executionContext) marshalOBox2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋdirectiveargnamesᚐBox(ctx context.Context, sel ast.SelectionSet, v *Box) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._Box(ctx, sel, v)
+}
+
 func (ec *executionContext) unmarshalOProbeInput2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋdirectiveargnamesᚐProbeInput(ctx context.Context, v any) (*ProbeInput, error) {
 	if v == nil {
 		return nil, nil
 	}
 	res, err := ec.unmarshalInputProbeInput(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOShelf2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋdirectiveargnamesᚐShelf(ctx context.Context, sel ast.SelectionSet, v *Shelf) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._Shelf(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalOString2ᚕᚖstring(ctx context.Context, v any) ([]*string, error) {

@@ -165,6 +165,45 @@ func TestCollectFieldsCache_DirectiveResult(t *testing.T) {
 	require.ElementsMatch(t, []string{"name", "email"}, fieldNames(fieldsD))
 }
 
+func TestCollectFieldsCache_RepeatedConditionalSpread(t *testing.T) {
+	const query = `
+		query Test($skip: Boolean!) {
+			user {
+				... on User {
+					...Contact @skip(if: $skip)
+				}
+				name
+				...Contact
+			}
+		}
+		fragment Contact on User { email }
+	`
+	doc := gqlparser.MustLoadQueryWithRules(collectFieldsSchema, query, rules.NewDefaultRules())
+	op := doc.Operations[0]
+	fields := op.SelectionSet[0].(*ast.Field).SelectionSet
+
+	for _, tc := range []struct {
+		skip bool
+		want []string
+	}{
+		{false, []string{"email", "name"}},
+		{true, []string{"name", "email"}},
+	} {
+		// Reuse the parsed operation across requests, but collect twice within each request.
+		ctx := &OperationContext{
+			RawQuery:  query,
+			Variables: map[string]any{"skip": tc.skip},
+			Doc:       doc,
+			Operation: op,
+		}
+		for range 2 {
+			got := CollectFields(ctx, fields, []string{"User"})
+			require.Equal(t, tc.want, fieldNames(got), "skip=%t", tc.skip)
+		}
+		require.Equal(t, 1, ctx.collectFieldsCache.Len())
+	}
+}
+
 func fieldNames(fields []CollectedField) []string {
 	names := make([]string, 0, len(fields))
 	for _, f := range fields {

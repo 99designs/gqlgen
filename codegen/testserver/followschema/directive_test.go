@@ -460,6 +460,21 @@ func TestDirectives(t *testing.T) {
 
 			require.Equal(t, `testes_id`, resp.DirectiveField)
 		})
+		t.Run("field directive arg unmarshal error does not panic", func(t *testing.T) {
+			var resp struct {
+				DirectiveField *string
+			}
+
+			err := c.Post(
+				`query($id: UUID!) { directiveField@logged(id:$id) }`,
+				&resp,
+				client.Var("id", []string{"not-a-uuid"}),
+			)
+
+			require.Error(t, err)
+			require.NotContains(t, err.Error(), "internal system error")
+			require.Nil(t, resp.DirectiveField)
+		})
 		t.Run("without field directive", func(t *testing.T) {
 			var resp struct {
 				DirectiveField *string

@@ -46,7 +46,11 @@ The arguments are:
  - *next*: the next directive in the directive chain, or the field resolver. This should be called to get the
            value of the field/argument/whatever. You can block access to the field by not calling `next(ctx)`
            after checking whether a user has a required permission, for example.
- - *...args*: finally, any args defined in the directive schema definition are passed in
+ - *...args*: finally, any args defined in the directive schema definition are passed in, each as a parameter
+           named after the argument in lowerCamelCase. A name that is a Go keyword, or that would repeat `ctx`,
+           `obj`, `next`, `res`, `err` or an earlier parameter, gets the suffix `Arg`: `type` becomes `typeArg`,
+           `obj` becomes `objArg`, and `foo_bar` and `fooBar` become `fooBar` and `fooBarArg`. The names do not
+           matter to Go, so a function whose parameters are named differently can still be assigned to the field.
 
 ## Implement the directive
 

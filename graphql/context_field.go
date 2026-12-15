@@ -110,6 +110,15 @@ func WithFieldContext(ctx context.Context, rc *FieldContext) context.Context {
 // typeName. It builds that error per call rather than up front because
 // validation rejects sub-selections on a scalar, so no well-formed query
 // reaches it.
+//
+// It is kept out of the inliner: generated code calls it from one function per
+// scalar field, and each inlined copy compiles a copy of its closure. On a schema
+// with 8,000 fields that was 17,000 functions; keeping this and MarshalString out
+// took the memory to compile the generated package from 8.0 to 7.1 GB. The extra
+// call made a full introspection query on that schema about 2% slower, and a
+// typical query no slower.
+//
+//go:noinline
 func NewScalarFieldContext(
 	objectName string,
 	field CollectedField,

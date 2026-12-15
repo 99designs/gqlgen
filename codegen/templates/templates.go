@@ -753,6 +753,15 @@ var pkgReplacer = strings.NewReplacer(
 	"~", "א",
 )
 
+// TypeIdentifier encodes t as a Go identifier fragment. Generated marshaler
+// and unmarshaler names are built from it, and codegen merges type references
+// whose names are equal, so distinct types must get distinct identifiers.
+//
+// Pointers are ᚖ and slices ᚕ, followed by the element. A named type is its
+// package path with / . - ~ as ᚋ ᚗ ᚑ א, then ᚐ and the type name. Type
+// arguments follow as their code.TypeKey, escaped by typeArgsIdentifier.
+// Top-level maps and interfaces are the bare words map and interface; codegen
+// reports an error if that ever merges two different types.
 func TypeIdentifier(t types.Type) string {
 	res := ""
 	for {
@@ -768,14 +777,7 @@ func TypeIdentifier(t types.Type) string {
 			res += pkgReplacer.Replace(it.Obj().Pkg().Path())
 			res += "ᚐ"
 			res += it.Obj().Name()
-			// Keep instantiations of a generic type apart, e.g. ID[A] and ID[B].
-			if args := it.TypeArgs(); args.Len() > 0 {
-				ids := make([]string, args.Len())
-				for i := range args.Len() {
-					ids[i] = TypeIdentifier(args.At(i))
-				}
-				res += "ᚘ" + strings.Join(ids, "ᚚ") + "ᚙ"
-			}
+			res += typeArgsIdentifier(it.TypeArgs())
 			return res
 		case *types.Basic:
 			res += it.Name()
@@ -790,6 +792,53 @@ func TypeIdentifier(t types.Type) string {
 			panic(fmt.Errorf("unexpected type %T", it))
 		}
 	}
+}
+
+// typeArgsIdentifier encodes type arguments as an identifier fragment, or ""
+// for a type without them. It escapes code.TypeKey of the arguments, so it
+// covers every kind of type and keeps ID[A] and ID[B] apart.
+//
+// The characters / . - * [ ] , become ᚋ ᚗ ᚑ ᚖ ᚘ ᚙ ᚚ. Any other rune that
+// is not valid in an identifier, and any Ogham rune, becomes its hex code
+// between two ᚌ. Every output rune that is not copied from the input is
+// Ogham, so the escaping is reversible and distinct keys stay distinct.
+func typeArgsIdentifier(args *types.TypeList) string {
+	if args.Len() == 0 {
+		return ""
+	}
+
+	keys := make([]string, args.Len())
+	for i := range args.Len() {
+		keys[i] = code.TypeKey(args.At(i))
+	}
+
+	var b strings.Builder
+	for _, r := range "[" + strings.Join(keys, ",") + "]" {
+		switch r {
+		case '/':
+			b.WriteRune('ᚋ')
+		case '.':
+			b.WriteRune('ᚗ')
+		case '-':
+			b.WriteRune('ᚑ')
+		case '*':
+			b.WriteRune('ᚖ')
+		case '[':
+			b.WriteRune('ᚘ')
+		case ']':
+			b.WriteRune('ᚙ')
+		case ',':
+			b.WriteRune('ᚚ')
+		default:
+			if (unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_') &&
+				!unicode.Is(unicode.Ogham, r) {
+				b.WriteRune(r)
+			} else {
+				b.WriteString("ᚌ" + strconv.FormatInt(int64(r), 16) + "ᚌ")
+			}
+		}
+	}
+	return b.String()
 }
 
 // CommonInitialisms is a set of common initialisms.

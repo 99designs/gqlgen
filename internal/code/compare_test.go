@@ -31,7 +31,9 @@ func TestCompatibleTypes(t *testing.T) {
 		{"interface{Foo() bool}", "interface{Foo() bool}"},
 		{"struct{Foo bool}", "struct{Foo bool}"},
 		{"Gen[Bar]", "Gen[Bar]"},
-		{"Gen[*Bar]", "Gen[Bar]"},
+		{"*Gen[Bar]", "Gen[Bar]"},
+		{"Gen[BarAlias]", "Gen[Bar]"},
+		{"GenBar", "Gen[Bar]"},
 		{"Gen[Gen[Bar]]", "Gen[Gen[Bar]]"},
 		{"Pair[Bar, Baz]", "Pair[Bar, Baz]"},
 	}
@@ -57,6 +59,8 @@ func TestCompatibleTypes(t *testing.T) {
 		{"interface{Foo() bool}", "any"},
 		{"struct{Foo bool}", "struct{Bar bool}"},
 		{"Gen[Bar]", "Gen[Baz]"},
+		{"Gen[*Bar]", "Gen[Bar]"},
+		{"Gen[map[string]int]", "Gen[map[string]bool]"},
 		{"Gen[Gen[Bar]]", "Gen[Gen[Baz]]"},
 		{"Pair[Bar, Baz]", "Pair[Baz, Bar]"},
 		{"Gen[Bar]", "Bar"},
@@ -80,6 +84,10 @@ func parseTypeStr(t *testing.T, s string) types.Type {
 		type Baz string
 		type Gen[T any] struct{ V T }
 		type Pair[K, V any] struct{ Key K; Val V }
+		type BarAlias = Bar
+		type GenBar = Gen[Bar]
+		type Reader interface{ Read() }
+		type Closer interface{ Close() }
 
 		type Foo struct {
 			Field `+s+`

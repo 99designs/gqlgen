@@ -494,14 +494,21 @@ func TestTypeIdentifier(t *testing.T) {
 		type BarID = ID[Bar]
 
 		var (
-			named   Bar
-			ptr     *Bar
-			slice   []*Bar
-			barID   ID[Bar]
-			bazID   ID[Baz]
-			alias   BarID
-			nested  []*ID[ID[Bar]]
-			pair    Pair[Bar, *Baz]
+			named     Bar
+			ptr       *Bar
+			slice     []*Bar
+			barID     ID[Bar]
+			bazID     ID[Baz]
+			alias     BarID
+			ptrArg    ID[*Bar]
+			nested    []*ID[ID[Bar]]
+			pair      Pair[Bar, *Baz]
+			mapArg    ID[map[string]int]
+			arrayArg  ID[[16]byte]
+			structArg ID[struct{ A int }]
+			funcArg   ID[func()]
+			chanArg   ID[<-chan int]
+			errorArg  ID[error]
 		)
 	`, 0)
 	require.NoError(t, err)
@@ -513,16 +520,31 @@ func TestTypeIdentifier(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	id := func(name string) string {
-		return TypeIdentifier(pkg.Scope().Lookup(name).Type())
+	cases := map[string]struct {
+		variable string
+		expected string
+	}{
+		"named":                        {"named", "xᚋtestᚐBar"},
+		"pointer":                      {"ptr", "ᚖxᚋtestᚐBar"},
+		"slice":                        {"slice", "ᚕᚖxᚋtestᚐBar"},
+		"type argument":                {"barID", "xᚋtestᚐIDᚘxᚋtestᚗBarᚙ"},
+		"other type argument":          {"bazID", "xᚋtestᚐIDᚘxᚋtestᚗBazᚙ"},
+		"alias of instantiation":       {"alias", "xᚋtestᚐIDᚘxᚋtestᚗBarᚙ"},
+		"pointer type argument":        {"ptrArg", "xᚋtestᚐIDᚘᚖxᚋtestᚗBarᚙ"},
+		"nested type arguments":        {"nested", "ᚕᚖxᚋtestᚐIDᚘxᚋtestᚗIDᚘxᚋtestᚗBarᚙᚙ"},
+		"two type arguments":           {"pair", "xᚋtestᚐPairᚘxᚋtestᚗBarᚚᚖxᚋtestᚗBazᚙ"},
+		"map type argument":            {"mapArg", "xᚋtestᚐIDᚘmapᚘstringᚙintᚙ"},
+		"array type argument":          {"arrayArg", "xᚋtestᚐIDᚘᚘ16ᚙuint8ᚙ"},
+		"struct type argument":         {"structArg", "xᚋtestᚐIDᚘstructᚌ7bᚌAᚌ20ᚌintᚌ7dᚌᚙ"},
+		"func type argument":           {"funcArg", "xᚋtestᚐIDᚘfuncᚌ28ᚌᚌ29ᚌᚌ28ᚌᚌ29ᚌᚙ"},
+		"channel type argument":        {"chanArg", "xᚋtestᚐIDᚘᚌ3cᚌᚑchanᚌ20ᚌintᚙ"},
+		"universe type as an argument": {"errorArg", "xᚋtestᚐIDᚘerrorᚙ"},
 	}
 
-	assert.Equal(t, "xᚋtestᚐBar", id("named"))
-	assert.Equal(t, "ᚖxᚋtestᚐBar", id("ptr"))
-	assert.Equal(t, "ᚕᚖxᚋtestᚐBar", id("slice"))
-	assert.Equal(t, "xᚋtestᚐIDᚘxᚋtestᚐBarᚙ", id("barID"))
-	assert.Equal(t, "xᚋtestᚐIDᚘxᚋtestᚐBazᚙ", id("bazID"))
-	assert.Equal(t, id("barID"), id("alias"))
-	assert.Equal(t, "ᚕᚖxᚋtestᚐIDᚘxᚋtestᚐIDᚘxᚋtestᚐBarᚙᚙ", id("nested"))
-	assert.Equal(t, "xᚋtestᚐPairᚘxᚋtestᚐBarᚚᚖxᚋtestᚐBazᚙ", id("pair"))
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			got := TypeIdentifier(pkg.Scope().Lookup(tc.variable).Type())
+			require.Equal(t, tc.expected, got)
+		})
+	}
 }

@@ -417,7 +417,10 @@ func BuildData(cfg *config.Config, plugins ...any) (*Data, error) {
 		return nil, err
 	}
 
-	s.ReferencedTypes = b.buildTypes()
+	s.ReferencedTypes, err = b.buildTypes()
+	if err != nil {
+		return nil, fmt.Errorf("unable to build type references: %w", err)
+	}
 
 	sort.Slice(s.Objects, func(i, j int) bool {
 		return s.Objects[i].Name < s.Objects[j].Name

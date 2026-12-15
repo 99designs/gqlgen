@@ -580,7 +580,7 @@ func (ec *executionContext) _Post_id(ctx context.Context, field graphql.Collecte
 		},
 		nil,
 
-		ec.marshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐPostKindᚙ,
+		ec.marshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚗPostKindᚙ,
 		true,
 		true,
 	)
@@ -600,7 +600,7 @@ func (ec *executionContext) _Post_authorId(ctx context.Context, field graphql.Co
 		},
 		nil,
 
-		ec.marshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐUserKindᚙ,
+		ec.marshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚗUserKindᚙ,
 		true,
 		true,
 	)
@@ -620,7 +620,7 @@ func (ec *executionContext) _Post_relatedPostIds(ctx context.Context, field grap
 		},
 		nil,
 
-		ec.marshalNID2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐPostKindᚙᚄ,
+		ec.marshalNID2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚗPostKindᚙᚄ,
 		true,
 		true,
 	)
@@ -768,7 +768,7 @@ func (ec *executionContext) _User_id(ctx context.Context, field graphql.Collecte
 		},
 		nil,
 
-		ec.marshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐUserKindᚙ,
+		ec.marshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚗUserKindᚙ,
 		true,
 		true,
 	)
@@ -1776,14 +1776,14 @@ func (ec *executionContext) unmarshalInputNewPost(ctx context.Context, obj any) 
 		switch k {
 		case "authorId":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("authorId"))
-			data, err := ec.unmarshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐUserKindᚙ(ctx, v)
+			data, err := ec.unmarshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚗUserKindᚙ(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.AuthorID = data
 		case "relatedPostIds":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("relatedPostIds"))
-			data, err := ec.unmarshalNID2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐPostKindᚙᚄ(ctx, v)
+			data, err := ec.unmarshalNID2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚗPostKindᚙᚄ(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -2375,12 +2375,12 @@ func (ec *executionContext) marshalNBoolean2bool(ctx context.Context, sel ast.Se
 	return res
 }
 
-func (ec *executionContext) unmarshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐPostKindᚙ(ctx context.Context, v any) (genericscalar.PostID, error) {
+func (ec *executionContext) unmarshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚗPostKindᚙ(ctx context.Context, v any) (genericscalar.PostID, error) {
 	res, err := genericscalar.UnmarshalPostID(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐPostKindᚙ(ctx context.Context, sel ast.SelectionSet, v genericscalar.PostID) graphql.Marshaler {
+func (ec *executionContext) marshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚗPostKindᚙ(ctx context.Context, sel ast.SelectionSet, v genericscalar.PostID) graphql.Marshaler {
 	_ = sel
 	res := genericscalar.MarshalPostID(v)
 	if res == graphql.Null {
@@ -2389,12 +2389,12 @@ func (ec *executionContext) marshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodeg
 	return res
 }
 
-func (ec *executionContext) unmarshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐUserKindᚙ(ctx context.Context, v any) (genericscalar.ID[genericscalar.UserKind], error) {
+func (ec *executionContext) unmarshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚗUserKindᚙ(ctx context.Context, v any) (genericscalar.ID[genericscalar.UserKind], error) {
 	res, err := genericscalar.UnmarshalUserID(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐUserKindᚙ(ctx context.Context, sel ast.SelectionSet, v genericscalar.ID[genericscalar.UserKind]) graphql.Marshaler {
+func (ec *executionContext) marshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚗUserKindᚙ(ctx context.Context, sel ast.SelectionSet, v genericscalar.ID[genericscalar.UserKind]) graphql.Marshaler {
 	_ = sel
 	res := genericscalar.MarshalUserID(v)
 	if res == graphql.Null {
@@ -2403,13 +2403,13 @@ func (ec *executionContext) marshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodeg
 	return res
 }
 
-func (ec *executionContext) unmarshalNID2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐPostKindᚙᚄ(ctx context.Context, v any) ([]genericscalar.PostID, error) {
+func (ec *executionContext) unmarshalNID2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚗPostKindᚙᚄ(ctx context.Context, v any) ([]genericscalar.PostID, error) {
 	vSlice := graphql.CoerceList(v)
 	var err error
 	res := make([]genericscalar.PostID, len(vSlice))
 	for i := range vSlice {
 		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐPostKindᚙ(ctx, vSlice[i])
+		res[i], err = ec.unmarshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚗPostKindᚙ(ctx, vSlice[i])
 		if err != nil {
 			return nil, err
 		}
@@ -2417,10 +2417,10 @@ func (ec *executionContext) unmarshalNID2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋ
 	return res, nil
 }
 
-func (ec *executionContext) marshalNID2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐPostKindᚙᚄ(ctx context.Context, sel ast.SelectionSet, v []genericscalar.PostID) graphql.Marshaler {
+func (ec *executionContext) marshalNID2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚗPostKindᚙᚄ(ctx context.Context, sel ast.SelectionSet, v []genericscalar.PostID) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	for i := range v {
-		ret[i] = ec.marshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐPostKindᚙ(ctx, sel, v[i])
+		ret[i] = ec.marshalNID2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚐIDᚘgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋgenericscalarᚗPostKindᚙ(ctx, sel, v[i])
 	}
 
 	for _, e := range ret {

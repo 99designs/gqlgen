@@ -6,7 +6,9 @@ import (
 	"go/types"
 )
 
-// CompatibleTypes isnt a strict comparison, it allows for pointer differences
+// CompatibleTypes isn't a strict comparison, it allows for pointer differences
+// at the top level and inside slices, maps and other composites. Type
+// arguments of generic types are compared strictly, by TypeKey.
 func CompatibleTypes(expected, actual types.Type) error {
 	// Unwrap any aliases
 	expected, actual = Unalias(expected), Unalias(actual)
@@ -165,20 +167,11 @@ func CompatibleTypes(expected, actual types.Type) error {
 				)
 			}
 
-			// Instantiations of the same generic type are only compatible
-			// when their type arguments are.
-			expectedArgs, actualArgs := expected.TypeArgs(), actual.TypeArgs()
-			if expectedArgs.Len() != actualArgs.Len() {
-				return fmt.Errorf(
-					"number of type arguments differs, %d != %d",
-					expectedArgs.Len(),
-					actualArgs.Len(),
-				)
-			}
-			for i := range expectedArgs.Len() {
-				if err := CompatibleTypes(expectedArgs.At(i), actualArgs.At(i)); err != nil {
-					return fmt.Errorf("type argument %d differs: %w", i, err)
-				}
+			// Type arguments must match exactly: nothing converts ID[*T] to
+			// ID[T], so the pointer leniency above stops at this level.
+			expectedKey, actualKey := TypeKey(expected), TypeKey(actual)
+			if expectedKey != actualKey {
+				return fmt.Errorf("type arguments differ, %s != %s", expectedKey, actualKey)
 			}
 
 			return nil

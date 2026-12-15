@@ -1,0 +1,19 @@
+# Int is bound to int, int32 and int64, and autobind picks the one of the Go type of each
+# field (int_widths.go): the fields marshal and unmarshal with the functions of that
+# type, and an int32 rejects a value out of its range.
+type IntWidths {
+  narrow: Int!
+  wide: Int!
+  optional: Int
+  list: [Int!]!
+}
+
+input IntWidthsInput {
+  narrow: Int!
+  wide: Int
+  list: [Int!]
+}
+
+extend type Query {
+  intWidths(input: IntWidthsInput!): IntWidths!
+}

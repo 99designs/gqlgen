@@ -361,9 +361,56 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "ArgObject":
+		return e.complexityArgObject(ctx, ec, field, childComplexity, rawArgs)
+	case "Cat":
+		return e.complexityCat(ctx, ec, field, childComplexity, rawArgs)
+	case "ChildProbe":
+		return e.complexityChildProbe(ctx, ec, field, childComplexity, rawArgs)
+	case "ChildProbeObject":
+		return e.complexityChildProbeObject(ctx, ec, field, childComplexity, rawArgs)
+	case "DeferItem":
+		return e.complexityDeferItem(ctx, ec, field, childComplexity, rawArgs)
+	case "Described":
+		return e.complexityDescribed(ctx, ec, field, childComplexity, rawArgs)
+	case "Dog":
+		return e.complexityDog(ctx, ec, field, childComplexity, rawArgs)
+	case "ErrorProbe":
+		return e.complexityErrorProbe(ctx, ec, field, childComplexity, rawArgs)
+	case "IntWidths":
+		return e.complexityIntWidths(ctx, ec, field, childComplexity, rawArgs)
+	case "LimitedItem":
+		return e.complexityLimitedItem(ctx, ec, field, childComplexity, rawArgs)
+	case "MapOut":
+		return e.complexityMapOut(ctx, ec, field, childComplexity, rawArgs)
+	case "MarkedChild":
+		return e.complexityMarkedChild(ctx, ec, field, childComplexity, rawArgs)
+	case "MarkedLeaf":
+		return e.complexityMarkedLeaf(ctx, ec, field, childComplexity, rawArgs)
+	case "MarkedParent":
+		return e.complexityMarkedParent(ctx, ec, field, childComplexity, rawArgs)
+	case "Mutation":
+		return e.complexityMutation(ctx, ec, field, childComplexity, rawArgs)
+	case "Nullability":
+		return e.complexityNullability(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Subscription":
+		return e.complexitySubscription(ctx, ec, field, childComplexity, rawArgs)
+	case "ValueViewer":
+		return e.complexityValueViewer(ctx, ec, field, childComplexity, rawArgs)
+	case "Viewer":
+		return e.complexityViewer(ctx, ec, field, childComplexity, rawArgs)
+	case "WrongTypes":
+		return e.complexityWrongTypes(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "ArgObject.echo":
+func (e *executableSchema) complexityArgObject(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "echo":
 		if e.ComplexityRoot.ArgObject.Echo == nil {
 			break
 		}
@@ -374,70 +421,85 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ArgObject.Echo(childComplexity, args["strict"].(Strict)), true
-	case "ArgObject.ok":
+	case "ok":
 		if e.ComplexityRoot.ArgObject.Ok == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ArgObject.Ok(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Cat.lives":
+func (e *executableSchema) complexityCat(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "lives":
 		if e.ComplexityRoot.Cat.Lives == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Cat.Lives(childComplexity), true
-	case "Cat.name":
+	case "name":
 		if e.ComplexityRoot.Cat.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Cat.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "ChildProbe.enumValue":
+func (e *executableSchema) complexityChildProbe(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "enumValue":
 		if e.ComplexityRoot.ChildProbe.EnumValue == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ChildProbe.EnumValue(childComplexity), true
-	case "ChildProbe.iface":
+	case "iface":
 		if e.ComplexityRoot.ChildProbe.Iface == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ChildProbe.Iface(childComplexity), true
-	case "ChildProbe.list":
+	case "list":
 		if e.ComplexityRoot.ChildProbe.List == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ChildProbe.List(childComplexity), true
-	case "ChildProbe.object":
+	case "object":
 		if e.ComplexityRoot.ChildProbe.Object == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ChildProbe.Object(childComplexity), true
-	case "ChildProbe.scalar":
+	case "scalar":
 		if e.ComplexityRoot.ChildProbe.Scalar == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ChildProbe.Scalar(childComplexity), true
-	case "ChildProbe.union":
+	case "union":
 		if e.ComplexityRoot.ChildProbe.Union == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ChildProbe.Union(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "ChildProbeObject.id":
+func (e *executableSchema) complexityChildProbeObject(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.ChildProbeObject.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ChildProbeObject.ID(childComplexity), true
-	case "ChildProbeObject.nested":
+	case "nested":
 		if e.ComplexityRoot.ChildProbeObject.Nested == nil {
 			break
 		}
@@ -448,39 +510,49 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ChildProbeObject.Nested(childComplexity, args["limit"].(*int)), true
+	}
+	return 0, false
+}
 
-	case "DeferItem.failing":
+func (e *executableSchema) complexityDeferItem(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "failing":
 		if e.ComplexityRoot.DeferItem.Failing == nil {
 			break
 		}
 
 		return e.ComplexityRoot.DeferItem.Failing(childComplexity), true
-	case "DeferItem.id":
+	case "id":
 		if e.ComplexityRoot.DeferItem.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.DeferItem.ID(childComplexity), true
-	case "DeferItem.nonNullFailing":
+	case "nonNullFailing":
 		if e.ComplexityRoot.DeferItem.NonNullFailing == nil {
 			break
 		}
 
 		return e.ComplexityRoot.DeferItem.NonNullFailing(childComplexity), true
-	case "DeferItem.slow":
+	case "slow":
 		if e.ComplexityRoot.DeferItem.Slow == nil {
 			break
 		}
 
 		return e.ComplexityRoot.DeferItem.Slow(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Described.link":
+func (e *executableSchema) complexityDescribed(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "link":
 		if e.ComplexityRoot.Described.Link == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Described.Link(childComplexity), true
-	case "Described.name":
+	case "name":
 		if e.ComplexityRoot.Described.Name == nil {
 			break
 		}
@@ -491,160 +563,205 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Described.Name(childComplexity, args["format"].(*NameFormat), args["legacyFormat"].(*string)), true
-	case "Described.oldName":
+	case "oldName":
 		if e.ComplexityRoot.Described.OldName == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Described.OldName(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Dog.barks":
+func (e *executableSchema) complexityDog(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "barks":
 		if e.ComplexityRoot.Dog.Barks == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Dog.Barks(childComplexity), true
-	case "Dog.name":
+	case "name":
 		if e.ComplexityRoot.Dog.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Dog.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "ErrorProbe.failing":
+func (e *executableSchema) complexityErrorProbe(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "failing":
 		if e.ComplexityRoot.ErrorProbe.Failing == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ErrorProbe.Failing(childComplexity), true
-	case "ErrorProbe.failingNonNull":
+	case "failingNonNull":
 		if e.ComplexityRoot.ErrorProbe.FailingNonNull == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ErrorProbe.FailingNonNull(childComplexity), true
-	case "ErrorProbe.multiple":
+	case "multiple":
 		if e.ComplexityRoot.ErrorProbe.Multiple == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ErrorProbe.Multiple(childComplexity), true
-	case "ErrorProbe.ok":
+	case "ok":
 		if e.ComplexityRoot.ErrorProbe.Ok == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ErrorProbe.Ok(childComplexity), true
-	case "ErrorProbe.valueAndError":
+	case "valueAndError":
 		if e.ComplexityRoot.ErrorProbe.ValueAndError == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ErrorProbe.ValueAndError(childComplexity), true
-	case "ErrorProbe.withExtensions":
+	case "withExtensions":
 		if e.ComplexityRoot.ErrorProbe.WithExtensions == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ErrorProbe.WithExtensions(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "IntWidths.list":
+func (e *executableSchema) complexityIntWidths(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "list":
 		if e.ComplexityRoot.IntWidths.List == nil {
 			break
 		}
 
 		return e.ComplexityRoot.IntWidths.List(childComplexity), true
-	case "IntWidths.narrow":
+	case "narrow":
 		if e.ComplexityRoot.IntWidths.Narrow == nil {
 			break
 		}
 
 		return e.ComplexityRoot.IntWidths.Narrow(childComplexity), true
-	case "IntWidths.optional":
+	case "optional":
 		if e.ComplexityRoot.IntWidths.Optional == nil {
 			break
 		}
 
 		return e.ComplexityRoot.IntWidths.Optional(childComplexity), true
-	case "IntWidths.wide":
+	case "wide":
 		if e.ComplexityRoot.IntWidths.Wide == nil {
 			break
 		}
 
 		return e.ComplexityRoot.IntWidths.Wide(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "LimitedItem.id":
+func (e *executableSchema) complexityLimitedItem(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.LimitedItem.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.LimitedItem.ID(childComplexity), true
-	case "LimitedItem.slow":
+	case "slow":
 		if e.ComplexityRoot.LimitedItem.Slow == nil {
 			break
 		}
 
 		return e.ComplexityRoot.LimitedItem.Slow(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "MapOut.count":
+func (e *executableSchema) complexityMapOut(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "count":
 		if e.ComplexityRoot.MapOut.Count == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MapOut.Count(childComplexity), true
-	case "MapOut.text":
+	case "text":
 		if e.ComplexityRoot.MapOut.Text == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MapOut.Text(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "MarkedChild.node":
+func (e *executableSchema) complexityMarkedChild(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "node":
 		if e.ComplexityRoot.MarkedChild.Node == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MarkedChild.Node(childComplexity), true
-	case "MarkedChild.plainNode":
+	case "plainNode":
 		if e.ComplexityRoot.MarkedChild.PlainNode == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MarkedChild.PlainNode(childComplexity), true
-	case "MarkedChild.resolvedValue":
+	case "resolvedValue":
 		if e.ComplexityRoot.MarkedChild.ResolvedValue == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MarkedChild.ResolvedValue(childComplexity), true
-	case "MarkedChild.value":
+	case "value":
 		if e.ComplexityRoot.MarkedChild.Value == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MarkedChild.Value(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "MarkedLeaf.id":
+func (e *executableSchema) complexityMarkedLeaf(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.MarkedLeaf.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MarkedLeaf.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "MarkedParent.child":
+func (e *executableSchema) complexityMarkedParent(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "child":
 		if e.ComplexityRoot.MarkedParent.Child == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MarkedParent.Child(childComplexity), true
-	case "MarkedParent.name":
+	case "name":
 		if e.ComplexityRoot.MarkedParent.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MarkedParent.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Mutation.appendLog":
+func (e *executableSchema) complexityMutation(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "appendLog":
 		if e.ComplexityRoot.Mutation.AppendLog == nil {
 			break
 		}
@@ -655,93 +772,103 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.AppendLog(childComplexity, args["entry"].(string)), true
-	case "Mutation.panicking":
+	case "panicking":
 		if e.ComplexityRoot.Mutation.Panicking == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Mutation.Panicking(childComplexity), true
-	case "Mutation.touch":
+	case "touch":
 		if e.ComplexityRoot.Mutation.Touch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Mutation.Touch(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Nullability.nested":
+func (e *executableSchema) complexityNullability(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "nested":
 		if e.ComplexityRoot.Nullability.Nested == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Nullability.Nested(childComplexity), true
-	case "Nullability.optional":
+	case "optional":
 		if e.ComplexityRoot.Nullability.Optional == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Nullability.Optional(childComplexity), true
-	case "Nullability.required":
+	case "required":
 		if e.ComplexityRoot.Nullability.Required == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Nullability.Required(childComplexity), true
-	case "Nullability.requiredDogs":
+	case "requiredDogs":
 		if e.ComplexityRoot.Nullability.RequiredDogs == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Nullability.RequiredDogs(childComplexity), true
-	case "Nullability.requiredElems":
+	case "requiredElems":
 		if e.ComplexityRoot.Nullability.RequiredElems == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Nullability.RequiredElems(childComplexity), true
-	case "Nullability.requiredList":
+	case "requiredList":
 		if e.ComplexityRoot.Nullability.RequiredList == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Nullability.RequiredList(childComplexity), true
-	case "Nullability.requiredObject":
+	case "requiredObject":
 		if e.ComplexityRoot.Nullability.RequiredObject == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Nullability.RequiredObject(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.animals":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "animals":
 		if e.ComplexityRoot.Query.Animals == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Animals(childComplexity), true
-	case "Query.anyArgAbsent":
+	case "anyArgAbsent":
 		if e.ComplexityRoot.Query.AnyArgAbsent == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.AnyArgAbsent(childComplexity), true
-	case "Query.anyArgMap":
+	case "anyArgMap":
 		if e.ComplexityRoot.Query.AnyArgMap == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.AnyArgMap(childComplexity), true
-	case "Query.anyArgNull":
+	case "anyArgNull":
 		if e.ComplexityRoot.Query.AnyArgNull == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.AnyArgNull(childComplexity), true
-	case "Query.argObject":
+	case "argObject":
 		if e.ComplexityRoot.Query.ArgObject == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.ArgObject(childComplexity), true
-	case "Query.argProbe":
+	case "argProbe":
 		if e.ComplexityRoot.Query.ArgProbe == nil {
 			break
 		}
@@ -752,13 +879,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.ArgProbe(childComplexity, args["strict"].(*Strict), args["withDefault"].(*int), args["plain"].(*string)), true
-	case "Query.badStrictDirective":
+	case "badStrictDirective":
 		if e.ComplexityRoot.Query.BadStrictDirective == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.BadStrictDirective(childComplexity), true
-	case "Query.checkedInput":
+	case "checkedInput":
 		if e.ComplexityRoot.Query.CheckedInput == nil {
 			break
 		}
@@ -769,13 +896,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.CheckedInput(childComplexity, args["input"].(CheckedInput)), true
-	case "Query.childProbe":
+	case "childProbe":
 		if e.ComplexityRoot.Query.ChildProbe == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.ChildProbe(childComplexity), true
-	case "Query.coerce":
+	case "coerce":
 		if e.ComplexityRoot.Query.Coerce == nil {
 			break
 		}
@@ -786,7 +913,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Coerce(childComplexity, args["input"].(*CoerceInput), args["numbers"].([]int), args["nested"].([][]int)), true
-	case "Query.coordinates":
+	case "coordinates":
 		if e.ComplexityRoot.Query.Coordinates == nil {
 			break
 		}
@@ -797,7 +924,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Coordinates(childComplexity, args["at"].(Coordinates)), true
-	case "Query.ctxMaybe":
+	case "ctxMaybe":
 		if e.ComplexityRoot.Query.CtxMaybe == nil {
 			break
 		}
@@ -808,7 +935,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.CtxMaybe(childComplexity, args["v"].(*string)), true
-	case "Query.ctxMaybeNonNull":
+	case "ctxMaybeNonNull":
 		if e.ComplexityRoot.Query.CtxMaybeNonNull == nil {
 			break
 		}
@@ -819,7 +946,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.CtxMaybeNonNull(childComplexity, args["v"].(string)), true
-	case "Query.defaultMap":
+	case "defaultMap":
 		if e.ComplexityRoot.Query.DefaultMap == nil {
 			break
 		}
@@ -830,19 +957,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.DefaultMap(childComplexity, args["input"].(DefaultMapInput)), true
-	case "Query.deferItem":
+	case "deferItem":
 		if e.ComplexityRoot.Query.DeferItem == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.DeferItem(childComplexity), true
-	case "Query.deferItems":
+	case "deferItems":
 		if e.ComplexityRoot.Query.DeferItems == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.DeferItems(childComplexity), true
-	case "Query.described":
+	case "described":
 		if e.ComplexityRoot.Query.Described == nil {
 			break
 		}
@@ -853,19 +980,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Described(childComplexity, args["input"].(*DescribedInput), args["choice"].(*OneOfInput)), true
-	case "Query.errorProbe":
+	case "errorProbe":
 		if e.ComplexityRoot.Query.ErrorProbe == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.ErrorProbe(childComplexity), true
-	case "Query.failingRoot":
+	case "failingRoot":
 		if e.ComplexityRoot.Query.FailingRoot == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.FailingRoot(childComplexity), true
-	case "Query.generationOnly":
+	case "generationOnly":
 		if e.ComplexityRoot.Query.GenerationOnly == nil {
 			break
 		}
@@ -876,13 +1003,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.GenerationOnly(childComplexity, args["arg"].(string), args["input"].(GenerationOnlyInput)), true
-	case "Query.infinite":
+	case "infinite":
 		if e.ComplexityRoot.Query.Infinite == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Infinite(childComplexity), true
-	case "Query.intWidths":
+	case "intWidths":
 		if e.ComplexityRoot.Query.IntWidths == nil {
 			break
 		}
@@ -893,8 +1020,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.IntWidths(childComplexity, args["input"].(IntWidthsInput)), true
-
-	case "Query.limitedItems":
+	case "limitedItems":
 		if e.ComplexityRoot.Query.LimitedItems == nil {
 			break
 		}
@@ -905,7 +1031,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.LimitedItems(childComplexity, args["count"].(int)), true
-	case "Query.mapNote":
+	case "mapNote":
 		if e.ComplexityRoot.Query.MapNote == nil {
 			break
 		}
@@ -916,19 +1042,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.MapNote(childComplexity, args["input"].(map[string]any)), true
-	case "Query.mapOut":
+	case "mapOut":
 		if e.ComplexityRoot.Query.MapOut == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.MapOut(childComplexity), true
-	case "Query.markedParent":
+	case "markedParent":
 		if e.ComplexityRoot.Query.MarkedParent == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.MarkedParent(childComplexity), true
-	case "Query.maybe":
+	case "maybe":
 		if e.ComplexityRoot.Query.Maybe == nil {
 			break
 		}
@@ -939,7 +1065,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Maybe(childComplexity, args["v"].(string)), true
-	case "Query.maybeNonNull":
+	case "maybeNonNull":
 		if e.ComplexityRoot.Query.MaybeNonNull == nil {
 			break
 		}
@@ -950,7 +1076,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.MaybeNonNull(childComplexity, args["v"].(string)), true
-	case "Query.nullability":
+	case "nullability":
 		if e.ComplexityRoot.Query.Nullability == nil {
 			break
 		}
@@ -961,7 +1087,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Nullability(childComplexity, args["valid"].(bool)), true
-	case "Query.nullableCoordinates":
+	case "nullableCoordinates":
 		if e.ComplexityRoot.Query.NullableCoordinates == nil {
 			break
 		}
@@ -972,13 +1098,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.NullableCoordinates(childComplexity, args["at"].(*Coordinates)), true
-	case "Query.nullableInfinite":
+	case "nullableInfinite":
 		if e.ComplexityRoot.Query.NullableInfinite == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.NullableInfinite(childComplexity), true
-	case "Query.omittable":
+	case "omittable":
 		if e.ComplexityRoot.Query.Omittable == nil {
 			break
 		}
@@ -989,31 +1115,31 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Omittable(childComplexity, args["input"].(OmittableInput)), true
-	case "Query.panicking":
+	case "panicking":
 		if e.ComplexityRoot.Query.Panicking == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Panicking(childComplexity), true
-	case "Query.panickingNonNull":
+	case "panickingNonNull":
 		if e.ComplexityRoot.Query.PanickingNonNull == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.PanickingNonNull(childComplexity), true
-	case "Query.pets":
+	case "pets":
 		if e.ComplexityRoot.Query.Pets == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Pets(childComplexity), true
-	case "Query.ping":
+	case "ping":
 		if e.ComplexityRoot.Query.Ping == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Ping(childComplexity), true
-	case "Query.resolvedInput":
+	case "resolvedInput":
 		if e.ComplexityRoot.Query.ResolvedInput == nil {
 			break
 		}
@@ -1024,7 +1150,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.ResolvedInput(childComplexity, args["input"].(ResolvedInput)), true
-	case "Query.strangeAnimal":
+	case "strangeAnimal":
 		if e.ComplexityRoot.Query.StrangeAnimal == nil {
 			break
 		}
@@ -1035,13 +1161,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.StrangeAnimal(childComplexity, args["kind"].(string)), true
-	case "Query.strictDirective":
+	case "strictDirective":
 		if e.ComplexityRoot.Query.StrictDirective == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.StrictDirective(childComplexity), true
-	case "Query.unmarshalNamed":
+	case "unmarshalNamed":
 		if e.ComplexityRoot.Query.UnmarshalNamed == nil {
 			break
 		}
@@ -1052,25 +1178,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.UnmarshalNamed(childComplexity, args["kind"].(string), args["raw"].(map[string]any)), true
-	case "Query.valueViewer":
+	case "valueViewer":
 		if e.ComplexityRoot.Query.ValueViewer == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.ValueViewer(childComplexity), true
-	case "Query.viewer":
+	case "viewer":
 		if e.ComplexityRoot.Query.Viewer == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Viewer(childComplexity), true
-	case "Query.wrapped":
+	case "wrapped":
 		if e.ComplexityRoot.Query.Wrapped == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Wrapped(childComplexity), true
-	case "Query.wrongTypeArg":
+	case "wrongTypeArg":
 		if e.ComplexityRoot.Query.WrongTypeArg == nil {
 			break
 		}
@@ -1081,7 +1207,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.WrongTypeArg(childComplexity, args["value"].(*string)), true
-	case "Query.wrongTypeInput":
+	case "wrongTypeInput":
 		if e.ComplexityRoot.Query.WrongTypeInput == nil {
 			break
 		}
@@ -1092,14 +1218,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.WrongTypeInput(childComplexity, args["input"].(WrongTypeInput)), true
-	case "Query.wrongTypes":
+	case "wrongTypes":
 		if e.ComplexityRoot.Query.WrongTypes == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.WrongTypes(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Subscription.count":
+func (e *executableSchema) complexitySubscription(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "count":
 		if e.ComplexityRoot.Subscription.Count == nil {
 			break
 		}
@@ -1110,7 +1241,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Subscription.Count(childComplexity, args["to"].(int)), true
-	case "Subscription.events":
+	case "events":
 		if e.ComplexityRoot.Subscription.Events == nil {
 			break
 		}
@@ -1121,148 +1252,162 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Subscription.Events(childComplexity, args["to"].(int)), true
-	case "Subscription.failing":
+	case "failing":
 		if e.ComplexityRoot.Subscription.Failing == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.Failing(childComplexity), true
-	case "Subscription.failingEvents":
+	case "failingEvents":
 		if e.ComplexityRoot.Subscription.FailingEvents == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.FailingEvents(childComplexity), true
-	case "Subscription.nilAnimal":
+	case "nilAnimal":
 		if e.ComplexityRoot.Subscription.NilAnimal == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.NilAnimal(childComplexity), true
-	case "Subscription.nilEvents":
+	case "nilEvents":
 		if e.ComplexityRoot.Subscription.NilEvents == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.NilEvents(childComplexity), true
-	case "Subscription.nilStream":
+	case "nilStream":
 		if e.ComplexityRoot.Subscription.NilStream == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.NilStream(childComplexity), true
-	case "Subscription.nullableNilAnimal":
+	case "nullableNilAnimal":
 		if e.ComplexityRoot.Subscription.NullableNilAnimal == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.NullableNilAnimal(childComplexity), true
-	case "Subscription.nullableNilStream":
+	case "nullableNilStream":
 		if e.ComplexityRoot.Subscription.NullableNilStream == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.NullableNilStream(childComplexity), true
-	case "Subscription.panicking":
+	case "panicking":
 		if e.ComplexityRoot.Subscription.Panicking == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.Panicking(childComplexity), true
-	case "Subscription.replacedEvents":
+	case "replacedEvents":
 		if e.ComplexityRoot.Subscription.ReplacedEvents == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.ReplacedEvents(childComplexity), true
-	case "Subscription.replacedStream":
+	case "replacedStream":
 		if e.ComplexityRoot.Subscription.ReplacedStream == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.ReplacedStream(childComplexity), true
-	case "Subscription.silentEvents":
+	case "silentEvents":
 		if e.ComplexityRoot.Subscription.SilentEvents == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.SilentEvents(childComplexity), true
-	case "Subscription.wrongType":
+	case "wrongType":
 		if e.ComplexityRoot.Subscription.WrongType == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.WrongType(childComplexity), true
-	case "Subscription.wrongTypeEvents":
+	case "wrongTypeEvents":
 		if e.ComplexityRoot.Subscription.WrongTypeEvents == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.WrongTypeEvents(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "ValueViewer.name":
+func (e *executableSchema) complexityValueViewer(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "name":
 		if e.ComplexityRoot.ValueViewer.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ValueViewer.Name(childComplexity), true
-	case "ValueViewer.query":
+	case "query":
 		if e.ComplexityRoot.ValueViewer.Query == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ValueViewer.Query(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Viewer.mutation":
+func (e *executableSchema) complexityViewer(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "mutation":
 		if e.ComplexityRoot.Viewer.Mutation == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Viewer.Mutation(childComplexity), true
-	case "Viewer.name":
+	case "name":
 		if e.ComplexityRoot.Viewer.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Viewer.Name(childComplexity), true
-	case "Viewer.optionalQuery":
+	case "optionalQuery":
 		if e.ComplexityRoot.Viewer.OptionalQuery == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Viewer.OptionalQuery(childComplexity), true
-	case "Viewer.query":
+	case "query":
 		if e.ComplexityRoot.Viewer.Query == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Viewer.Query(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "WrongTypes.intAsString":
+func (e *executableSchema) complexityWrongTypes(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "intAsString":
 		if e.ComplexityRoot.WrongTypes.IntAsString == nil {
 			break
 		}
 
 		return e.ComplexityRoot.WrongTypes.IntAsString(childComplexity), true
-	case "WrongTypes.marshaler":
+	case "marshaler":
 		if e.ComplexityRoot.WrongTypes.Marshaler == nil {
 			break
 		}
 
 		return e.ComplexityRoot.WrongTypes.Marshaler(childComplexity), true
-	case "WrongTypes.nonNullIntAsString":
+	case "nonNullIntAsString":
 		if e.ComplexityRoot.WrongTypes.NonNullIntAsString == nil {
 			break
 		}
 
 		return e.ComplexityRoot.WrongTypes.NonNullIntAsString(childComplexity), true
-	case "WrongTypes.replacedByMiddleware":
+	case "replacedByMiddleware":
 		if e.ComplexityRoot.WrongTypes.ReplacedByMiddleware == nil {
 			break
 		}
 
 		return e.ComplexityRoot.WrongTypes.ReplacedByMiddleware(childComplexity), true
-
 	}
 	return 0, false
 }
@@ -2584,7 +2729,7 @@ func (ec *executionContext) field_Query_wrongTypeArg_argsValue(
 	}
 
 	directive1 := func(ctx context.Context) (any, error) {
-		kind, err := ec.unmarshalNString2string(ctx, "int")
+		arg0, err := ec.unmarshalNString2string(ctx, "int")
 		if err != nil {
 			var zeroVal *string
 			return zeroVal, err
@@ -2593,7 +2738,7 @@ func (ec *executionContext) field_Query_wrongTypeArg_argsValue(
 			var zeroVal *string
 			return zeroVal, errors.New("directive returnValue is not implemented")
 		}
-		return ec.Directives.ReturnValue(ctx, rawArgs, directive0, kind)
+		return ec.Directives.ReturnValue(ctx, rawArgs, directive0, arg0)
 	}
 
 	tmp, err := directive1(ctx)
@@ -2733,9 +2878,7 @@ func (ec *executionContext) _ArgObject_echo(ctx context.Context, field graphql.C
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ArgObject_echo(ctx, field)
-		},
+		ec.fieldContext_ArgObject_echo,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.ArgObject().Echo(ctx, obj, fc.Args["strict"].(Strict))
@@ -2743,9 +2886,8 @@ func (ec *executionContext) _ArgObject_echo(ctx context.Context, field graphql.C
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -2779,18 +2921,15 @@ func (ec *executionContext) _ArgObject_ok(ctx context.Context, field graphql.Col
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ArgObject_ok(ctx, field)
-		},
+		ec.fieldContext_ArgObject_ok,
 		func(ctx context.Context) (any, error) {
 			return obj.Ok, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -2804,18 +2943,15 @@ func (ec *executionContext) _Cat_name(ctx context.Context, field graphql.Collect
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Cat_name(ctx, field)
-		},
+		ec.fieldContext_Cat_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -2829,18 +2965,15 @@ func (ec *executionContext) _Cat_lives(ctx context.Context, field graphql.Collec
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Cat_lives(ctx, field)
-		},
+		ec.fieldContext_Cat_lives,
 		func(ctx context.Context) (any, error) {
 			return obj.Lives, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -2854,18 +2987,15 @@ func (ec *executionContext) _ChildProbe_scalar(ctx context.Context, field graphq
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ChildProbe_scalar(ctx, field)
-		},
+		ec.fieldContext_ChildProbe_scalar,
 		func(ctx context.Context) (any, error) {
 			return obj.Scalar, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -2879,18 +3009,15 @@ func (ec *executionContext) _ChildProbe_enumValue(ctx context.Context, field gra
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ChildProbe_enumValue(ctx, field)
-		},
+		ec.fieldContext_ChildProbe_enumValue,
 		func(ctx context.Context) (any, error) {
 			return obj.EnumValue, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *ProbeEnum) graphql.Marshaler {
-			return ec.marshalOProbeEnum2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐProbeEnum(ctx, selections, v)
-		},
+
+		ec.marshalOProbeEnum2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐProbeEnum,
 		true,
 		false,
 	)
@@ -2904,18 +3031,15 @@ func (ec *executionContext) _ChildProbe_union(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ChildProbe_union(ctx, field)
-		},
+		ec.fieldContext_ChildProbe_union,
 		func(ctx context.Context) (any, error) {
 			return obj.Union, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v ProbeUnion) graphql.Marshaler {
-			return ec.marshalOProbeUnion2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐProbeUnion(ctx, selections, v)
-		},
+
+		ec.marshalOProbeUnion2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐProbeUnion,
 		true,
 		false,
 	)
@@ -2929,18 +3053,15 @@ func (ec *executionContext) _ChildProbe_iface(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ChildProbe_iface(ctx, field)
-		},
+		ec.fieldContext_ChildProbe_iface,
 		func(ctx context.Context) (any, error) {
 			return obj.Iface, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v MarkedNode) graphql.Marshaler {
-			return ec.marshalOMarkedNode2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐMarkedNode(ctx, selections, v)
-		},
+
+		ec.marshalOMarkedNode2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐMarkedNode,
 		true,
 		false,
 	)
@@ -2963,18 +3084,15 @@ func (ec *executionContext) _ChildProbe_object(ctx context.Context, field graphq
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ChildProbe_object(ctx, field)
-		},
+		ec.fieldContext_ChildProbe_object,
 		func(ctx context.Context) (any, error) {
 			return obj.Object, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *ChildProbeObject) graphql.Marshaler {
-			return ec.marshalOChildProbeObject2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐChildProbeObject(ctx, selections, v)
-		},
+
+		ec.marshalOChildProbeObject2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐChildProbeObject,
 		true,
 		false,
 	)
@@ -2997,18 +3115,15 @@ func (ec *executionContext) _ChildProbe_list(ctx context.Context, field graphql.
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ChildProbe_list(ctx, field)
-		},
+		ec.fieldContext_ChildProbe_list,
 		func(ctx context.Context) (any, error) {
 			return obj.List, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []*ChildProbeObject) graphql.Marshaler {
-			return ec.marshalOChildProbeObject2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐChildProbeObjectᚄ(ctx, selections, v)
-		},
+
+		ec.marshalOChildProbeObject2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐChildProbeObjectᚄ,
 		true,
 		false,
 	)
@@ -3031,18 +3146,15 @@ func (ec *executionContext) _ChildProbeObject_id(ctx context.Context, field grap
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ChildProbeObject_id(ctx, field)
-		},
+		ec.fieldContext_ChildProbeObject_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNID2string(ctx, selections, v)
-		},
+
+		ec.marshalNID2string,
 		true,
 		true,
 	)
@@ -3056,18 +3168,15 @@ func (ec *executionContext) _ChildProbeObject_nested(ctx context.Context, field 
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ChildProbeObject_nested(ctx, field)
-		},
+		ec.fieldContext_ChildProbeObject_nested,
 		func(ctx context.Context) (any, error) {
 			return obj.Nested, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -3101,18 +3210,15 @@ func (ec *executionContext) _DeferItem_id(ctx context.Context, field graphql.Col
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_DeferItem_id(ctx, field)
-		},
+		ec.fieldContext_DeferItem_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -3126,18 +3232,15 @@ func (ec *executionContext) _DeferItem_slow(ctx context.Context, field graphql.C
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_DeferItem_slow(ctx, field)
-		},
+		ec.fieldContext_DeferItem_slow,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.DeferItem().Slow(ctx, obj)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -3151,18 +3254,15 @@ func (ec *executionContext) _DeferItem_failing(ctx context.Context, field graphq
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_DeferItem_failing(ctx, field)
-		},
+		ec.fieldContext_DeferItem_failing,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.DeferItem().Failing(ctx, obj)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -3176,18 +3276,15 @@ func (ec *executionContext) _DeferItem_nonNullFailing(ctx context.Context, field
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_DeferItem_nonNullFailing(ctx, field)
-		},
+		ec.fieldContext_DeferItem_nonNullFailing,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.DeferItem().NonNullFailing(ctx, obj)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -3201,9 +3298,7 @@ func (ec *executionContext) _Described_name(ctx context.Context, field graphql.C
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Described_name(ctx, field)
-		},
+		ec.fieldContext_Described_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
@@ -3211,7 +3306,7 @@ func (ec *executionContext) _Described_name(ctx context.Context, field graphql.C
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				name, err := ec.unmarshalNString2string(ctx, "c")
+				arg0, err := ec.unmarshalNString2string(ctx, "c")
 				if err != nil {
 					var zeroVal string
 					return zeroVal, err
@@ -3220,15 +3315,14 @@ func (ec *executionContext) _Described_name(ctx context.Context, field graphql.C
 					var zeroVal string
 					return zeroVal, errors.New("directive tag is not implemented")
 				}
-				return ec.Directives.Tag(ctx, obj, directive0, name)
+				return ec.Directives.Tag(ctx, obj, directive0, arg0)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -3262,18 +3356,15 @@ func (ec *executionContext) _Described_oldName(ctx context.Context, field graphq
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Described_oldName(ctx, field)
-		},
+		ec.fieldContext_Described_oldName,
 		func(ctx context.Context) (any, error) {
 			return obj.OldName, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -3287,18 +3378,15 @@ func (ec *executionContext) _Described_link(ctx context.Context, field graphql.C
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Described_link(ctx, field)
-		},
+		ec.fieldContext_Described_link,
 		func(ctx context.Context) (any, error) {
 			return obj.Link, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOUrl2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOUrl2ᚖstring,
 		true,
 		false,
 	)
@@ -3312,18 +3400,15 @@ func (ec *executionContext) _Dog_name(ctx context.Context, field graphql.Collect
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Dog_name(ctx, field)
-		},
+		ec.fieldContext_Dog_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -3337,18 +3422,15 @@ func (ec *executionContext) _Dog_barks(ctx context.Context, field graphql.Collec
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Dog_barks(ctx, field)
-		},
+		ec.fieldContext_Dog_barks,
 		func(ctx context.Context) (any, error) {
 			return obj.Barks, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
-			return ec.marshalNBoolean2bool(ctx, selections, v)
-		},
+
+		ec.marshalNBoolean2bool,
 		true,
 		true,
 	)
@@ -3362,18 +3444,15 @@ func (ec *executionContext) _ErrorProbe_ok(ctx context.Context, field graphql.Co
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ErrorProbe_ok(ctx, field)
-		},
+		ec.fieldContext_ErrorProbe_ok,
 		func(ctx context.Context) (any, error) {
 			return obj.Ok, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -3387,18 +3466,15 @@ func (ec *executionContext) _ErrorProbe_failing(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ErrorProbe_failing(ctx, field)
-		},
+		ec.fieldContext_ErrorProbe_failing,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.ErrorProbe().Failing(ctx, obj)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -3412,18 +3488,15 @@ func (ec *executionContext) _ErrorProbe_failingNonNull(ctx context.Context, fiel
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ErrorProbe_failingNonNull(ctx, field)
-		},
+		ec.fieldContext_ErrorProbe_failingNonNull,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.ErrorProbe().FailingNonNull(ctx, obj)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -3437,18 +3510,15 @@ func (ec *executionContext) _ErrorProbe_withExtensions(ctx context.Context, fiel
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ErrorProbe_withExtensions(ctx, field)
-		},
+		ec.fieldContext_ErrorProbe_withExtensions,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.ErrorProbe().WithExtensions(ctx, obj)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -3462,18 +3532,15 @@ func (ec *executionContext) _ErrorProbe_multiple(ctx context.Context, field grap
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ErrorProbe_multiple(ctx, field)
-		},
+		ec.fieldContext_ErrorProbe_multiple,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.ErrorProbe().Multiple(ctx, obj)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -3487,18 +3554,15 @@ func (ec *executionContext) _ErrorProbe_valueAndError(ctx context.Context, field
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ErrorProbe_valueAndError(ctx, field)
-		},
+		ec.fieldContext_ErrorProbe_valueAndError,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.ErrorProbe().ValueAndError(ctx, obj)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -3512,18 +3576,15 @@ func (ec *executionContext) _IntWidths_narrow(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_IntWidths_narrow(ctx, field)
-		},
+		ec.fieldContext_IntWidths_narrow,
 		func(ctx context.Context) (any, error) {
 			return obj.Narrow, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int32) graphql.Marshaler {
-			return ec.marshalNInt2int32(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int32,
 		true,
 		true,
 	)
@@ -3537,18 +3598,15 @@ func (ec *executionContext) _IntWidths_wide(ctx context.Context, field graphql.C
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_IntWidths_wide(ctx, field)
-		},
+		ec.fieldContext_IntWidths_wide,
 		func(ctx context.Context) (any, error) {
 			return obj.Wide, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int64) graphql.Marshaler {
-			return ec.marshalNInt2int64(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int64,
 		true,
 		true,
 	)
@@ -3562,18 +3620,15 @@ func (ec *executionContext) _IntWidths_optional(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_IntWidths_optional(ctx, field)
-		},
+		ec.fieldContext_IntWidths_optional,
 		func(ctx context.Context) (any, error) {
 			return obj.Optional, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *int32) graphql.Marshaler {
-			return ec.marshalOInt2ᚖint32(ctx, selections, v)
-		},
+
+		ec.marshalOInt2ᚖint32,
 		true,
 		false,
 	)
@@ -3587,18 +3642,15 @@ func (ec *executionContext) _IntWidths_list(ctx context.Context, field graphql.C
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_IntWidths_list(ctx, field)
-		},
+		ec.fieldContext_IntWidths_list,
 		func(ctx context.Context) (any, error) {
 			return obj.List, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []int64) graphql.Marshaler {
-			return ec.marshalNInt2ᚕint64ᚄ(ctx, selections, v)
-		},
+
+		ec.marshalNInt2ᚕint64ᚄ,
 		true,
 		true,
 	)
@@ -3612,18 +3664,15 @@ func (ec *executionContext) _LimitedItem_id(ctx context.Context, field graphql.C
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_LimitedItem_id(ctx, field)
-		},
+		ec.fieldContext_LimitedItem_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -3637,18 +3686,15 @@ func (ec *executionContext) _LimitedItem_slow(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_LimitedItem_slow(ctx, field)
-		},
+		ec.fieldContext_LimitedItem_slow,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.LimitedItem().Slow(ctx, obj)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -3662,9 +3708,7 @@ func (ec *executionContext) _MapOut_text(ctx context.Context, field graphql.Coll
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_MapOut_text(ctx, field)
-		},
+		ec.fieldContext_MapOut_text,
 		func(ctx context.Context) (any, error) {
 			switch v := obj["text"].(type) {
 			case *string:
@@ -3680,9 +3724,8 @@ func (ec *executionContext) _MapOut_text(ctx context.Context, field graphql.Coll
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -3696,9 +3739,7 @@ func (ec *executionContext) _MapOut_count(ctx context.Context, field graphql.Col
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_MapOut_count(ctx, field)
-		},
+		ec.fieldContext_MapOut_count,
 		func(ctx context.Context) (any, error) {
 			switch v := obj["count"].(type) {
 			case *int:
@@ -3714,9 +3755,8 @@ func (ec *executionContext) _MapOut_count(ctx context.Context, field graphql.Col
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
-			return ec.marshalOInt2ᚖint(ctx, selections, v)
-		},
+
+		ec.marshalOInt2ᚖint,
 		true,
 		false,
 	)
@@ -3730,18 +3770,15 @@ func (ec *executionContext) _MarkedChild_value(ctx context.Context, field graphq
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_MarkedChild_value(ctx, field)
-		},
+		ec.fieldContext_MarkedChild_value,
 		func(ctx context.Context) (any, error) {
 			return obj.Value, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -3755,18 +3792,15 @@ func (ec *executionContext) _MarkedChild_resolvedValue(ctx context.Context, fiel
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_MarkedChild_resolvedValue(ctx, field)
-		},
+		ec.fieldContext_MarkedChild_resolvedValue,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.MarkedChild().ResolvedValue(ctx, obj)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -3780,18 +3814,15 @@ func (ec *executionContext) _MarkedChild_node(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_MarkedChild_node(ctx, field)
-		},
+		ec.fieldContext_MarkedChild_node,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.MarkedChild().Node(ctx, obj)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v MarkedNode) graphql.Marshaler {
-			return ec.marshalOMarkedNode2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐMarkedNode(ctx, selections, v)
-		},
+
+		ec.marshalOMarkedNode2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐMarkedNode,
 		true,
 		false,
 	)
@@ -3814,18 +3845,15 @@ func (ec *executionContext) _MarkedChild_plainNode(ctx context.Context, field gr
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_MarkedChild_plainNode(ctx, field)
-		},
+		ec.fieldContext_MarkedChild_plainNode,
 		func(ctx context.Context) (any, error) {
 			return obj.PlainNode, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v MarkedNode) graphql.Marshaler {
-			return ec.marshalOMarkedNode2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐMarkedNode(ctx, selections, v)
-		},
+
+		ec.marshalOMarkedNode2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐMarkedNode,
 		true,
 		false,
 	)
@@ -3848,18 +3876,15 @@ func (ec *executionContext) _MarkedLeaf_id(ctx context.Context, field graphql.Co
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_MarkedLeaf_id(ctx, field)
-		},
+		ec.fieldContext_MarkedLeaf_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNID2string(ctx, selections, v)
-		},
+
+		ec.marshalNID2string,
 		true,
 		true,
 	)
@@ -3873,18 +3898,15 @@ func (ec *executionContext) _MarkedParent_name(ctx context.Context, field graphq
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_MarkedParent_name(ctx, field)
-		},
+		ec.fieldContext_MarkedParent_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -3898,18 +3920,15 @@ func (ec *executionContext) _MarkedParent_child(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_MarkedParent_child(ctx, field)
-		},
+		ec.fieldContext_MarkedParent_child,
 		func(ctx context.Context) (any, error) {
 			return obj.Child, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *MarkedChild) graphql.Marshaler {
-			return ec.marshalOMarkedChild2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐMarkedChild(ctx, selections, v)
-		},
+
+		ec.marshalOMarkedChild2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐMarkedChild,
 		true,
 		false,
 	)
@@ -3932,18 +3951,15 @@ func (ec *executionContext) _Mutation_touch(ctx context.Context, field graphql.C
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Mutation_touch(ctx, field)
-		},
+		ec.fieldContext_Mutation_touch,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Mutation().Touch(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -3957,18 +3973,15 @@ func (ec *executionContext) _Mutation_panicking(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Mutation_panicking(ctx, field)
-		},
+		ec.fieldContext_Mutation_panicking,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Mutation().Panicking(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -3982,9 +3995,7 @@ func (ec *executionContext) _Mutation_appendLog(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Mutation_appendLog(ctx, field)
-		},
+		ec.fieldContext_Mutation_appendLog,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Mutation().AppendLog(ctx, fc.Args["entry"].(string))
@@ -3992,9 +4003,8 @@ func (ec *executionContext) _Mutation_appendLog(ctx context.Context, field graph
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
-			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
-		},
+
+		ec.marshalNString2ᚕstringᚄ,
 		true,
 		true,
 	)
@@ -4028,18 +4038,15 @@ func (ec *executionContext) _Nullability_optional(ctx context.Context, field gra
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Nullability_optional(ctx, field)
-		},
+		ec.fieldContext_Nullability_optional,
 		func(ctx context.Context) (any, error) {
 			return obj.Optional, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -4053,18 +4060,15 @@ func (ec *executionContext) _Nullability_required(ctx context.Context, field gra
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Nullability_required(ctx, field)
-		},
+		ec.fieldContext_Nullability_required,
 		func(ctx context.Context) (any, error) {
 			return obj.Required, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalNString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalNString2ᚖstring,
 		true,
 		true,
 	)
@@ -4078,18 +4082,15 @@ func (ec *executionContext) _Nullability_requiredElems(ctx context.Context, fiel
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Nullability_requiredElems(ctx, field)
-		},
+		ec.fieldContext_Nullability_requiredElems,
 		func(ctx context.Context) (any, error) {
 			return obj.RequiredElems, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []*string) graphql.Marshaler {
-			return ec.marshalOString2ᚕᚖstringᚄ(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚕᚖstringᚄ,
 		true,
 		false,
 	)
@@ -4103,18 +4104,15 @@ func (ec *executionContext) _Nullability_requiredList(ctx context.Context, field
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Nullability_requiredList(ctx, field)
-		},
+		ec.fieldContext_Nullability_requiredList,
 		func(ctx context.Context) (any, error) {
 			return obj.RequiredList, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []*string) graphql.Marshaler {
-			return ec.marshalNString2ᚕᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalNString2ᚕᚖstring,
 		true,
 		true,
 	)
@@ -4128,18 +4126,15 @@ func (ec *executionContext) _Nullability_nested(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Nullability_nested(ctx, field)
-		},
+		ec.fieldContext_Nullability_nested,
 		func(ctx context.Context) (any, error) {
 			return obj.Nested, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v [][]*string) graphql.Marshaler {
-			return ec.marshalOString2ᚕᚕᚖstringᚄ(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚕᚕᚖstringᚄ,
 		true,
 		false,
 	)
@@ -4153,18 +4148,15 @@ func (ec *executionContext) _Nullability_requiredObject(ctx context.Context, fie
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Nullability_requiredObject(ctx, field)
-		},
+		ec.fieldContext_Nullability_requiredObject,
 		func(ctx context.Context) (any, error) {
 			return obj.RequiredObject, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *Dog) graphql.Marshaler {
-			return ec.marshalNDog2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐDog(ctx, selections, v)
-		},
+
+		ec.marshalNDog2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐDog,
 		true,
 		true,
 	)
@@ -4187,18 +4179,15 @@ func (ec *executionContext) _Nullability_requiredDogs(ctx context.Context, field
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Nullability_requiredDogs(ctx, field)
-		},
+		ec.fieldContext_Nullability_requiredDogs,
 		func(ctx context.Context) (any, error) {
 			return obj.RequiredDogs, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []*Dog) graphql.Marshaler {
-			return ec.marshalODog2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐDogᚄ(ctx, selections, v)
-		},
+
+		ec.marshalODog2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐDogᚄ,
 		true,
 		false,
 	)
@@ -4221,18 +4210,15 @@ func (ec *executionContext) _Query_ping(ctx context.Context, field graphql.Colle
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_ping(ctx, field)
-		},
+		ec.fieldContext_Query_ping,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Ping(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -4246,18 +4232,15 @@ func (ec *executionContext) _Query_animals(ctx context.Context, field graphql.Co
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_animals(ctx, field)
-		},
+		ec.fieldContext_Query_animals,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Animals(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []Animal) graphql.Marshaler {
-			return ec.marshalNAnimal2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐAnimal(ctx, selections, v)
-		},
+
+		ec.marshalNAnimal2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐAnimal,
 		true,
 		true,
 	)
@@ -4280,18 +4263,15 @@ func (ec *executionContext) _Query_pets(ctx context.Context, field graphql.Colle
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_pets(ctx, field)
-		},
+		ec.fieldContext_Query_pets,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Pets(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []Pet) graphql.Marshaler {
-			return ec.marshalNPet2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐPetᚄ(ctx, selections, v)
-		},
+
+		ec.marshalNPet2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐPetᚄ,
 		true,
 		true,
 	)
@@ -4305,9 +4285,7 @@ func (ec *executionContext) _Query_strangeAnimal(ctx context.Context, field grap
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_strangeAnimal(ctx, field)
-		},
+		ec.fieldContext_Query_strangeAnimal,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().StrangeAnimal(ctx, fc.Args["kind"].(string))
@@ -4315,9 +4293,8 @@ func (ec *executionContext) _Query_strangeAnimal(ctx context.Context, field grap
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v Animal) graphql.Marshaler {
-			return ec.marshalOAnimal2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐAnimal(ctx, selections, v)
-		},
+
+		ec.marshalOAnimal2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐAnimal,
 		true,
 		false,
 	)
@@ -4351,9 +4328,7 @@ func (ec *executionContext) _Query_argProbe(ctx context.Context, field graphql.C
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_argProbe(ctx, field)
-		},
+		ec.fieldContext_Query_argProbe,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().ArgProbe(ctx, fc.Args["strict"].(*Strict), fc.Args["withDefault"].(*int), fc.Args["plain"].(*string))
@@ -4361,9 +4336,8 @@ func (ec *executionContext) _Query_argProbe(ctx context.Context, field graphql.C
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -4397,18 +4371,15 @@ func (ec *executionContext) _Query_argObject(ctx context.Context, field graphql.
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_argObject(ctx, field)
-		},
+		ec.fieldContext_Query_argObject,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().ArgObject(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *ArgObject) graphql.Marshaler {
-			return ec.marshalOArgObject2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐArgObject(ctx, selections, v)
-		},
+
+		ec.marshalOArgObject2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐArgObject,
 		true,
 		false,
 	)
@@ -4431,9 +4402,7 @@ func (ec *executionContext) _Query_strictDirective(ctx context.Context, field gr
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_strictDirective(ctx, field)
-		},
+		ec.fieldContext_Query_strictDirective,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().StrictDirective(ctx)
 		},
@@ -4441,7 +4410,7 @@ func (ec *executionContext) _Query_strictDirective(ctx context.Context, field gr
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				value, err := ec.unmarshalNStrict2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐStrict(ctx, "good")
+				arg0, err := ec.unmarshalNStrict2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐStrict(ctx, "good")
 				if err != nil {
 					var zeroVal *string
 					return zeroVal, err
@@ -4450,15 +4419,14 @@ func (ec *executionContext) _Query_strictDirective(ctx context.Context, field gr
 					var zeroVal *string
 					return zeroVal, errors.New("directive strictArg is not implemented")
 				}
-				return ec.Directives.StrictArg(ctx, nil, directive0, value)
+				return ec.Directives.StrictArg(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -4472,9 +4440,7 @@ func (ec *executionContext) _Query_badStrictDirective(ctx context.Context, field
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_badStrictDirective(ctx, field)
-		},
+		ec.fieldContext_Query_badStrictDirective,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().BadStrictDirective(ctx)
 		},
@@ -4482,7 +4448,7 @@ func (ec *executionContext) _Query_badStrictDirective(ctx context.Context, field
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				value, err := ec.unmarshalNStrict2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐStrict(ctx, "bad")
+				arg0, err := ec.unmarshalNStrict2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐStrict(ctx, "bad")
 				if err != nil {
 					var zeroVal *string
 					return zeroVal, err
@@ -4491,15 +4457,14 @@ func (ec *executionContext) _Query_badStrictDirective(ctx context.Context, field
 					var zeroVal *string
 					return zeroVal, errors.New("directive strictArg is not implemented")
 				}
-				return ec.Directives.StrictArg(ctx, nil, directive0, value)
+				return ec.Directives.StrictArg(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -4513,18 +4478,15 @@ func (ec *executionContext) _Query_deferItem(ctx context.Context, field graphql.
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_deferItem(ctx, field)
-		},
+		ec.fieldContext_Query_deferItem,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().DeferItem(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *DeferItem) graphql.Marshaler {
-			return ec.marshalODeferItem2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐDeferItem(ctx, selections, v)
-		},
+
+		ec.marshalODeferItem2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐDeferItem,
 		true,
 		false,
 	)
@@ -4547,18 +4509,15 @@ func (ec *executionContext) _Query_deferItems(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_deferItems(ctx, field)
-		},
+		ec.fieldContext_Query_deferItems,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().DeferItems(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []*DeferItem) graphql.Marshaler {
-			return ec.marshalNDeferItem2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐDeferItemᚄ(ctx, selections, v)
-		},
+
+		ec.marshalNDeferItem2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐDeferItemᚄ,
 		true,
 		true,
 	)
@@ -4581,9 +4540,7 @@ func (ec *executionContext) _Query_wrapped(ctx context.Context, field graphql.Co
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_wrapped(ctx, field)
-		},
+		ec.fieldContext_Query_wrapped,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Wrapped(ctx)
 		},
@@ -4601,9 +4558,8 @@ func (ec *executionContext) _Query_wrapped(ctx context.Context, field graphql.Co
 			next = directive1
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -4617,18 +4573,15 @@ func (ec *executionContext) _Query_childProbe(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_childProbe(ctx, field)
-		},
+		ec.fieldContext_Query_childProbe,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().ChildProbe(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *ChildProbe) graphql.Marshaler {
-			return ec.marshalOChildProbe2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐChildProbe(ctx, selections, v)
-		},
+
+		ec.marshalOChildProbe2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐChildProbe,
 		true,
 		false,
 	)
@@ -4651,9 +4604,7 @@ func (ec *executionContext) _Query_maybe(ctx context.Context, field graphql.Coll
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_maybe(ctx, field)
-		},
+		ec.fieldContext_Query_maybe,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().Maybe(ctx, fc.Args["v"].(string))
@@ -4661,9 +4612,8 @@ func (ec *executionContext) _Query_maybe(ctx context.Context, field graphql.Coll
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOMaybe2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOMaybe2ᚖstring,
 		true,
 		false,
 	)
@@ -4697,9 +4647,7 @@ func (ec *executionContext) _Query_maybeNonNull(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_maybeNonNull(ctx, field)
-		},
+		ec.fieldContext_Query_maybeNonNull,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().MaybeNonNull(ctx, fc.Args["v"].(string))
@@ -4707,9 +4655,8 @@ func (ec *executionContext) _Query_maybeNonNull(ctx context.Context, field graph
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNMaybe2string(ctx, selections, v)
-		},
+
+		ec.marshalNMaybe2string,
 		true,
 		true,
 	)
@@ -4743,9 +4690,7 @@ func (ec *executionContext) _Query_ctxMaybe(ctx context.Context, field graphql.C
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_ctxMaybe(ctx, field)
-		},
+		ec.fieldContext_Query_ctxMaybe,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().CtxMaybe(ctx, fc.Args["v"].(*string))
@@ -4753,9 +4698,8 @@ func (ec *executionContext) _Query_ctxMaybe(ctx context.Context, field graphql.C
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOCtxMaybe2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOCtxMaybe2ᚖstring,
 		true,
 		false,
 	)
@@ -4789,9 +4733,7 @@ func (ec *executionContext) _Query_ctxMaybeNonNull(ctx context.Context, field gr
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_ctxMaybeNonNull(ctx, field)
-		},
+		ec.fieldContext_Query_ctxMaybeNonNull,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().CtxMaybeNonNull(ctx, fc.Args["v"].(string))
@@ -4799,9 +4741,8 @@ func (ec *executionContext) _Query_ctxMaybeNonNull(ctx context.Context, field gr
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNCtxMaybe2string(ctx, selections, v)
-		},
+
+		ec.marshalNCtxMaybe2string,
 		true,
 		true,
 	)
@@ -4835,9 +4776,7 @@ func (ec *executionContext) _Query_coerce(ctx context.Context, field graphql.Col
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_coerce(ctx, field)
-		},
+		ec.fieldContext_Query_coerce,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().Coerce(ctx, fc.Args["input"].(*CoerceInput), fc.Args["numbers"].([]int), fc.Args["nested"].([][]int))
@@ -4845,9 +4784,8 @@ func (ec *executionContext) _Query_coerce(ctx context.Context, field graphql.Col
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -4881,9 +4819,7 @@ func (ec *executionContext) _Query_resolvedInput(ctx context.Context, field grap
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_resolvedInput(ctx, field)
-		},
+		ec.fieldContext_Query_resolvedInput,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().ResolvedInput(ctx, fc.Args["input"].(ResolvedInput))
@@ -4891,9 +4827,8 @@ func (ec *executionContext) _Query_resolvedInput(ctx context.Context, field grap
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -4927,9 +4862,7 @@ func (ec *executionContext) _Query_checkedInput(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_checkedInput(ctx, field)
-		},
+		ec.fieldContext_Query_checkedInput,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().CheckedInput(ctx, fc.Args["input"].(CheckedInput))
@@ -4937,9 +4870,8 @@ func (ec *executionContext) _Query_checkedInput(ctx context.Context, field graph
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -4973,9 +4905,7 @@ func (ec *executionContext) _Query_coordinates(ctx context.Context, field graphq
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_coordinates(ctx, field)
-		},
+		ec.fieldContext_Query_coordinates,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().Coordinates(ctx, fc.Args["at"].(Coordinates))
@@ -4983,9 +4913,8 @@ func (ec *executionContext) _Query_coordinates(ctx context.Context, field graphq
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -5019,9 +4948,7 @@ func (ec *executionContext) _Query_nullableCoordinates(ctx context.Context, fiel
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_nullableCoordinates(ctx, field)
-		},
+		ec.fieldContext_Query_nullableCoordinates,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().NullableCoordinates(ctx, fc.Args["at"].(*Coordinates))
@@ -5029,9 +4956,8 @@ func (ec *executionContext) _Query_nullableCoordinates(ctx context.Context, fiel
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -5065,9 +4991,7 @@ func (ec *executionContext) _Query_intWidths(ctx context.Context, field graphql.
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_intWidths(ctx, field)
-		},
+		ec.fieldContext_Query_intWidths,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().IntWidths(ctx, fc.Args["input"].(IntWidthsInput))
@@ -5075,9 +4999,8 @@ func (ec *executionContext) _Query_intWidths(ctx context.Context, field graphql.
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *IntWidths) graphql.Marshaler {
-			return ec.marshalNIntWidths2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐIntWidths(ctx, selections, v)
-		},
+
+		ec.marshalNIntWidths2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐIntWidths,
 		true,
 		true,
 	)
@@ -5111,9 +5034,7 @@ func (ec *executionContext) _Query_described(ctx context.Context, field graphql.
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_described(ctx, field)
-		},
+		ec.fieldContext_Query_described,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().Described(ctx, fc.Args["input"].(*DescribedInput), fc.Args["choice"].(*OneOfInput))
@@ -5122,7 +5043,7 @@ func (ec *executionContext) _Query_described(ctx context.Context, field graphql.
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				name, err := ec.unmarshalNString2string(ctx, "a")
+				arg0, err := ec.unmarshalNString2string(ctx, "a")
 				if err != nil {
 					var zeroVal *Described
 					return zeroVal, err
@@ -5131,10 +5052,10 @@ func (ec *executionContext) _Query_described(ctx context.Context, field graphql.
 					var zeroVal *Described
 					return zeroVal, errors.New("directive tag is not implemented")
 				}
-				return ec.Directives.Tag(ctx, nil, directive0, name)
+				return ec.Directives.Tag(ctx, nil, directive0, arg0)
 			}
 			directive2 := func(ctx context.Context) (any, error) {
-				name, err := ec.unmarshalNString2string(ctx, "b")
+				arg0, err := ec.unmarshalNString2string(ctx, "b")
 				if err != nil {
 					var zeroVal *Described
 					return zeroVal, err
@@ -5143,15 +5064,14 @@ func (ec *executionContext) _Query_described(ctx context.Context, field graphql.
 					var zeroVal *Described
 					return zeroVal, errors.New("directive tag is not implemented")
 				}
-				return ec.Directives.Tag(ctx, nil, directive1, name)
+				return ec.Directives.Tag(ctx, nil, directive1, arg0)
 			}
 
 			next = directive2
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *Described) graphql.Marshaler {
-			return ec.marshalODescribed2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐDescribed(ctx, selections, v)
-		},
+
+		ec.marshalODescribed2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐDescribed,
 		true,
 		false,
 	)
@@ -5185,9 +5105,7 @@ func (ec *executionContext) _Query_mapNote(ctx context.Context, field graphql.Co
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_mapNote(ctx, field)
-		},
+		ec.fieldContext_Query_mapNote,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().MapNote(ctx, fc.Args["input"].(map[string]any))
@@ -5195,9 +5113,8 @@ func (ec *executionContext) _Query_mapNote(ctx context.Context, field graphql.Co
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -5231,18 +5148,15 @@ func (ec *executionContext) _Query_markedParent(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_markedParent(ctx, field)
-		},
+		ec.fieldContext_Query_markedParent,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().MarkedParent(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *MarkedParent) graphql.Marshaler {
-			return ec.marshalOMarkedParent2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐMarkedParent(ctx, selections, v)
-		},
+
+		ec.marshalOMarkedParent2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐMarkedParent,
 		true,
 		false,
 	)
@@ -5265,9 +5179,7 @@ func (ec *executionContext) _Query_unmarshalNamed(ctx context.Context, field gra
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_unmarshalNamed(ctx, field)
-		},
+		ec.fieldContext_Query_unmarshalNamed,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().UnmarshalNamed(ctx, fc.Args["kind"].(string), fc.Args["raw"].(map[string]any))
@@ -5275,9 +5187,8 @@ func (ec *executionContext) _Query_unmarshalNamed(ctx context.Context, field gra
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -5311,9 +5222,7 @@ func (ec *executionContext) _Query_nullability(ctx context.Context, field graphq
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_nullability(ctx, field)
-		},
+		ec.fieldContext_Query_nullability,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().Nullability(ctx, fc.Args["valid"].(bool))
@@ -5321,9 +5230,8 @@ func (ec *executionContext) _Query_nullability(ctx context.Context, field graphq
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *Nullability) graphql.Marshaler {
-			return ec.marshalONullability2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐNullability(ctx, selections, v)
-		},
+
+		ec.marshalONullability2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐNullability,
 		true,
 		false,
 	)
@@ -5357,9 +5265,7 @@ func (ec *executionContext) _Query_omittable(ctx context.Context, field graphql.
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_omittable(ctx, field)
-		},
+		ec.fieldContext_Query_omittable,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().Omittable(ctx, fc.Args["input"].(OmittableInput))
@@ -5367,9 +5273,8 @@ func (ec *executionContext) _Query_omittable(ctx context.Context, field graphql.
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -5403,18 +5308,15 @@ func (ec *executionContext) _Query_mapOut(ctx context.Context, field graphql.Col
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_mapOut(ctx, field)
-		},
+		ec.fieldContext_Query_mapOut,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().MapOut(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v map[string]any) graphql.Marshaler {
-			return ec.marshalOMapOut2map(ctx, selections, v)
-		},
+
+		ec.marshalOMapOut2map,
 		true,
 		false,
 	)
@@ -5437,18 +5339,15 @@ func (ec *executionContext) _Query_infinite(ctx context.Context, field graphql.C
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_infinite(ctx, field)
-		},
+		ec.fieldContext_Query_infinite,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Infinite(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
-			return ec.marshalNFloat2float64(ctx, selections, v)
-		},
+
+		ec.marshalNFloat2float64,
 		true,
 		true,
 	)
@@ -5462,18 +5361,15 @@ func (ec *executionContext) _Query_nullableInfinite(ctx context.Context, field g
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_nullableInfinite(ctx, field)
-		},
+		ec.fieldContext_Query_nullableInfinite,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().NullableInfinite(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *float64) graphql.Marshaler {
-			return ec.marshalOFloat2ᚖfloat64(ctx, selections, v)
-		},
+
+		ec.marshalOFloat2ᚖfloat64,
 		true,
 		false,
 	)
@@ -5487,18 +5383,15 @@ func (ec *executionContext) _Query_panicking(ctx context.Context, field graphql.
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_panicking(ctx, field)
-		},
+		ec.fieldContext_Query_panicking,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Panicking(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -5512,18 +5405,15 @@ func (ec *executionContext) _Query_panickingNonNull(ctx context.Context, field g
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_panickingNonNull(ctx, field)
-		},
+		ec.fieldContext_Query_panickingNonNull,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().PanickingNonNull(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -5537,18 +5427,15 @@ func (ec *executionContext) _Query_errorProbe(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_errorProbe(ctx, field)
-		},
+		ec.fieldContext_Query_errorProbe,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().ErrorProbe(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *ErrorProbe) graphql.Marshaler {
-			return ec.marshalOErrorProbe2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐErrorProbe(ctx, selections, v)
-		},
+
+		ec.marshalOErrorProbe2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐErrorProbe,
 		true,
 		false,
 	)
@@ -5571,18 +5458,15 @@ func (ec *executionContext) _Query_failingRoot(ctx context.Context, field graphq
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_failingRoot(ctx, field)
-		},
+		ec.fieldContext_Query_failingRoot,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().FailingRoot(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -5596,18 +5480,15 @@ func (ec *executionContext) _Query_viewer(ctx context.Context, field graphql.Col
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_viewer(ctx, field)
-		},
+		ec.fieldContext_Query_viewer,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Viewer(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *Viewer) graphql.Marshaler {
-			return ec.marshalNViewer2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐViewer(ctx, selections, v)
-		},
+
+		ec.marshalNViewer2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐViewer,
 		true,
 		true,
 	)
@@ -5630,18 +5511,15 @@ func (ec *executionContext) _Query_valueViewer(ctx context.Context, field graphq
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_valueViewer(ctx, field)
-		},
+		ec.fieldContext_Query_valueViewer,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().ValueViewer(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *ValueViewer) graphql.Marshaler {
-			return ec.marshalNValueViewer2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐValueViewer(ctx, selections, v)
-		},
+
+		ec.marshalNValueViewer2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐValueViewer,
 		true,
 		true,
 	)
@@ -5664,9 +5542,7 @@ func (ec *executionContext) _Query_anyArgAbsent(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_anyArgAbsent(ctx, field)
-		},
+		ec.fieldContext_Query_anyArgAbsent,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().AnyArgAbsent(ctx)
 		},
@@ -5684,9 +5560,8 @@ func (ec *executionContext) _Query_anyArgAbsent(ctx context.Context, field graph
 			next = directive1
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -5700,9 +5575,7 @@ func (ec *executionContext) _Query_anyArgNull(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_anyArgNull(ctx, field)
-		},
+		ec.fieldContext_Query_anyArgNull,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().AnyArgNull(ctx)
 		},
@@ -5720,9 +5593,8 @@ func (ec *executionContext) _Query_anyArgNull(ctx context.Context, field graphql
 			next = directive1
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -5736,9 +5608,7 @@ func (ec *executionContext) _Query_anyArgMap(ctx context.Context, field graphql.
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_anyArgMap(ctx, field)
-		},
+		ec.fieldContext_Query_anyArgMap,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().AnyArgMap(ctx)
 		},
@@ -5746,7 +5616,7 @@ func (ec *executionContext) _Query_anyArgMap(ctx context.Context, field graphql.
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				value, err := ec.unmarshalOAny2interface(ctx, map[string]any{"a": 1})
+				arg0, err := ec.unmarshalOAny2interface(ctx, map[string]any{"a": 1})
 				if err != nil {
 					var zeroVal *string
 					return zeroVal, err
@@ -5755,15 +5625,14 @@ func (ec *executionContext) _Query_anyArgMap(ctx context.Context, field graphql.
 					var zeroVal *string
 					return zeroVal, errors.New("directive anyArg is not implemented")
 				}
-				return ec.Directives.AnyArg(ctx, nil, directive0, value)
+				return ec.Directives.AnyArg(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -5777,9 +5646,7 @@ func (ec *executionContext) _Query_defaultMap(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_defaultMap(ctx, field)
-		},
+		ec.fieldContext_Query_defaultMap,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().DefaultMap(ctx, fc.Args["input"].(DefaultMapInput))
@@ -5787,9 +5654,8 @@ func (ec *executionContext) _Query_defaultMap(ctx context.Context, field graphql
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -5823,9 +5689,7 @@ func (ec *executionContext) _Query_generationOnly(ctx context.Context, field gra
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_generationOnly(ctx, field)
-		},
+		ec.fieldContext_Query_generationOnly,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().GenerationOnly(ctx, fc.Args["arg"].(string), fc.Args["input"].(GenerationOnlyInput))
@@ -5833,9 +5697,8 @@ func (ec *executionContext) _Query_generationOnly(ctx context.Context, field gra
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -5869,9 +5732,7 @@ func (ec *executionContext) _Query_limitedItems(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_limitedItems(ctx, field)
-		},
+		ec.fieldContext_Query_limitedItems,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().LimitedItems(ctx, fc.Args["count"].(int))
@@ -5879,9 +5740,8 @@ func (ec *executionContext) _Query_limitedItems(ctx context.Context, field graph
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []*LimitedItem) graphql.Marshaler {
-			return ec.marshalNLimitedItem2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐLimitedItemᚄ(ctx, selections, v)
-		},
+
+		ec.marshalNLimitedItem2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐLimitedItemᚄ,
 		true,
 		true,
 	)
@@ -5915,18 +5775,15 @@ func (ec *executionContext) _Query_wrongTypes(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_wrongTypes(ctx, field)
-		},
+		ec.fieldContext_Query_wrongTypes,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().WrongTypes(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *WrongTypes) graphql.Marshaler {
-			return ec.marshalOWrongTypes2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐWrongTypes(ctx, selections, v)
-		},
+
+		ec.marshalOWrongTypes2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐWrongTypes,
 		true,
 		false,
 	)
@@ -5949,9 +5806,7 @@ func (ec *executionContext) _Query_wrongTypeArg(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_wrongTypeArg(ctx, field)
-		},
+		ec.fieldContext_Query_wrongTypeArg,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().WrongTypeArg(ctx, fc.Args["value"].(*string))
@@ -5959,9 +5814,8 @@ func (ec *executionContext) _Query_wrongTypeArg(ctx context.Context, field graph
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -5995,9 +5849,7 @@ func (ec *executionContext) _Query_wrongTypeInput(ctx context.Context, field gra
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_wrongTypeInput(ctx, field)
-		},
+		ec.fieldContext_Query_wrongTypeInput,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().WrongTypeInput(ctx, fc.Args["input"].(WrongTypeInput))
@@ -6005,9 +5857,8 @@ func (ec *executionContext) _Query_wrongTypeInput(ctx context.Context, field gra
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -6041,9 +5892,7 @@ func (ec *executionContext) _Query___type(ctx context.Context, field graphql.Col
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query___type(ctx, field)
-		},
+		ec.fieldContext_Query___type,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.IntrospectType(fc.Args["name"].(string))
@@ -6051,9 +5900,8 @@ func (ec *executionContext) _Query___type(ctx context.Context, field graphql.Col
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
-			return ec.marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, selections, v)
-		},
+
+		ec.marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType,
 		true,
 		false,
 	)
@@ -6087,18 +5935,15 @@ func (ec *executionContext) _Query___schema(ctx context.Context, field graphql.C
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query___schema(ctx, field)
-		},
+		ec.fieldContext_Query___schema,
 		func(ctx context.Context) (any, error) {
 			return ec.IntrospectSchema()
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Schema) graphql.Marshaler {
-			return ec.marshalN__Schema2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐSchema(ctx, selections, v)
-		},
+
+		ec.marshalN__Schema2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐSchema,
 		true,
 		true,
 	)
@@ -6121,9 +5966,7 @@ func (ec *executionContext) _Subscription_count(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_count(ctx, field)
-		},
+		ec.fieldContext_Subscription_count,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Subscription().Count(ctx, fc.Args["to"].(int))
@@ -6131,9 +5974,8 @@ func (ec *executionContext) _Subscription_count(ctx context.Context, field graph
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -6167,9 +6009,7 @@ func (ec *executionContext) _Subscription_events(ctx context.Context, field grap
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_events(ctx, field)
-		},
+		ec.fieldContext_Subscription_events,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Subscription().Events(ctx, fc.Args["to"].(int))
@@ -6177,9 +6017,8 @@ func (ec *executionContext) _Subscription_events(ctx context.Context, field grap
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -6213,18 +6052,15 @@ func (ec *executionContext) _Subscription_failing(ctx context.Context, field gra
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_failing(ctx, field)
-		},
+		ec.fieldContext_Subscription_failing,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().Failing(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -6238,18 +6074,15 @@ func (ec *executionContext) _Subscription_failingEvents(ctx context.Context, fie
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_failingEvents(ctx, field)
-		},
+		ec.fieldContext_Subscription_failingEvents,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().FailingEvents(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -6263,9 +6096,7 @@ func (ec *executionContext) _Subscription_nilStream(ctx context.Context, field g
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_nilStream(ctx, field)
-		},
+		ec.fieldContext_Subscription_nilStream,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().NilStream(ctx)
 		},
@@ -6273,7 +6104,7 @@ func (ec *executionContext) _Subscription_nilStream(ctx context.Context, field g
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				with, err := ec.unmarshalNString2string(ctx, "nil")
+				arg0, err := ec.unmarshalNString2string(ctx, "nil")
 				if err != nil {
 					var zeroVal int
 					return zeroVal, err
@@ -6282,15 +6113,14 @@ func (ec *executionContext) _Subscription_nilStream(ctx context.Context, field g
 					var zeroVal int
 					return zeroVal, errors.New("directive replaceStream is not implemented")
 				}
-				return ec.Directives.ReplaceStream(ctx, nil, directive0, with)
+				return ec.Directives.ReplaceStream(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -6304,9 +6134,7 @@ func (ec *executionContext) _Subscription_nullableNilStream(ctx context.Context,
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_nullableNilStream(ctx, field)
-		},
+		ec.fieldContext_Subscription_nullableNilStream,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().NullableNilStream(ctx)
 		},
@@ -6314,7 +6142,7 @@ func (ec *executionContext) _Subscription_nullableNilStream(ctx context.Context,
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				with, err := ec.unmarshalNString2string(ctx, "nil")
+				arg0, err := ec.unmarshalNString2string(ctx, "nil")
 				if err != nil {
 					var zeroVal *int
 					return zeroVal, err
@@ -6323,15 +6151,14 @@ func (ec *executionContext) _Subscription_nullableNilStream(ctx context.Context,
 					var zeroVal *int
 					return zeroVal, errors.New("directive replaceStream is not implemented")
 				}
-				return ec.Directives.ReplaceStream(ctx, nil, directive0, with)
+				return ec.Directives.ReplaceStream(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
-			return ec.marshalOInt2ᚖint(ctx, selections, v)
-		},
+
+		ec.marshalOInt2ᚖint,
 		true,
 		false,
 	)
@@ -6345,9 +6172,7 @@ func (ec *executionContext) _Subscription_nilEvents(ctx context.Context, field g
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_nilEvents(ctx, field)
-		},
+		ec.fieldContext_Subscription_nilEvents,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().NilEvents(ctx)
 		},
@@ -6355,7 +6180,7 @@ func (ec *executionContext) _Subscription_nilEvents(ctx context.Context, field g
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				with, err := ec.unmarshalNString2string(ctx, "nil")
+				arg0, err := ec.unmarshalNString2string(ctx, "nil")
 				if err != nil {
 					var zeroVal int
 					return zeroVal, err
@@ -6364,15 +6189,14 @@ func (ec *executionContext) _Subscription_nilEvents(ctx context.Context, field g
 					var zeroVal int
 					return zeroVal, errors.New("directive replaceStream is not implemented")
 				}
-				return ec.Directives.ReplaceStream(ctx, nil, directive0, with)
+				return ec.Directives.ReplaceStream(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -6386,18 +6210,15 @@ func (ec *executionContext) _Subscription_panicking(ctx context.Context, field g
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_panicking(ctx, field)
-		},
+		ec.fieldContext_Subscription_panicking,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().Panicking(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -6411,9 +6232,7 @@ func (ec *executionContext) _Subscription_replacedStream(ctx context.Context, fi
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_replacedStream(ctx, field)
-		},
+		ec.fieldContext_Subscription_replacedStream,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().ReplacedStream(ctx)
 		},
@@ -6421,7 +6240,7 @@ func (ec *executionContext) _Subscription_replacedStream(ctx context.Context, fi
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				with, err := ec.unmarshalNString2string(ctx, "stream")
+				arg0, err := ec.unmarshalNString2string(ctx, "stream")
 				if err != nil {
 					var zeroVal *string
 					return zeroVal, err
@@ -6430,15 +6249,14 @@ func (ec *executionContext) _Subscription_replacedStream(ctx context.Context, fi
 					var zeroVal *string
 					return zeroVal, errors.New("directive replaceStream is not implemented")
 				}
-				return ec.Directives.ReplaceStream(ctx, nil, directive0, with)
+				return ec.Directives.ReplaceStream(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -6452,9 +6270,7 @@ func (ec *executionContext) _Subscription_replacedEvents(ctx context.Context, fi
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_replacedEvents(ctx, field)
-		},
+		ec.fieldContext_Subscription_replacedEvents,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().ReplacedEvents(ctx)
 		},
@@ -6462,7 +6278,7 @@ func (ec *executionContext) _Subscription_replacedEvents(ctx context.Context, fi
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				with, err := ec.unmarshalNString2string(ctx, "events")
+				arg0, err := ec.unmarshalNString2string(ctx, "events")
 				if err != nil {
 					var zeroVal *string
 					return zeroVal, err
@@ -6471,15 +6287,14 @@ func (ec *executionContext) _Subscription_replacedEvents(ctx context.Context, fi
 					var zeroVal *string
 					return zeroVal, errors.New("directive replaceStream is not implemented")
 				}
-				return ec.Directives.ReplaceStream(ctx, nil, directive0, with)
+				return ec.Directives.ReplaceStream(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -6493,9 +6308,7 @@ func (ec *executionContext) _Subscription_wrongType(ctx context.Context, field g
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_wrongType(ctx, field)
-		},
+		ec.fieldContext_Subscription_wrongType,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().WrongType(ctx)
 		},
@@ -6503,7 +6316,7 @@ func (ec *executionContext) _Subscription_wrongType(ctx context.Context, field g
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				with, err := ec.unmarshalNString2string(ctx, "wrong")
+				arg0, err := ec.unmarshalNString2string(ctx, "wrong")
 				if err != nil {
 					var zeroVal *int
 					return zeroVal, err
@@ -6512,15 +6325,14 @@ func (ec *executionContext) _Subscription_wrongType(ctx context.Context, field g
 					var zeroVal *int
 					return zeroVal, errors.New("directive replaceStream is not implemented")
 				}
-				return ec.Directives.ReplaceStream(ctx, nil, directive0, with)
+				return ec.Directives.ReplaceStream(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
-			return ec.marshalOInt2ᚖint(ctx, selections, v)
-		},
+
+		ec.marshalOInt2ᚖint,
 		true,
 		false,
 	)
@@ -6534,9 +6346,7 @@ func (ec *executionContext) _Subscription_wrongTypeEvents(ctx context.Context, f
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_wrongTypeEvents(ctx, field)
-		},
+		ec.fieldContext_Subscription_wrongTypeEvents,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().WrongTypeEvents(ctx)
 		},
@@ -6544,7 +6354,7 @@ func (ec *executionContext) _Subscription_wrongTypeEvents(ctx context.Context, f
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				with, err := ec.unmarshalNString2string(ctx, "wrong")
+				arg0, err := ec.unmarshalNString2string(ctx, "wrong")
 				if err != nil {
 					var zeroVal *int
 					return zeroVal, err
@@ -6553,15 +6363,14 @@ func (ec *executionContext) _Subscription_wrongTypeEvents(ctx context.Context, f
 					var zeroVal *int
 					return zeroVal, errors.New("directive replaceStream is not implemented")
 				}
-				return ec.Directives.ReplaceStream(ctx, nil, directive0, with)
+				return ec.Directives.ReplaceStream(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
-			return ec.marshalOInt2ᚖint(ctx, selections, v)
-		},
+
+		ec.marshalOInt2ᚖint,
 		true,
 		false,
 	)
@@ -6575,18 +6384,15 @@ func (ec *executionContext) _Subscription_silentEvents(ctx context.Context, fiel
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_silentEvents(ctx, field)
-		},
+		ec.fieldContext_Subscription_silentEvents,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().SilentEvents(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
-			return ec.marshalOInt2ᚖint(ctx, selections, v)
-		},
+
+		ec.marshalOInt2ᚖint,
 		true,
 		false,
 	)
@@ -6600,18 +6406,15 @@ func (ec *executionContext) _Subscription_nilAnimal(ctx context.Context, field g
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_nilAnimal(ctx, field)
-		},
+		ec.fieldContext_Subscription_nilAnimal,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().NilAnimal(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v Animal) graphql.Marshaler {
-			return ec.marshalNAnimal2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐAnimal(ctx, selections, v)
-		},
+
+		ec.marshalNAnimal2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐAnimal,
 		true,
 		true,
 	)
@@ -6634,18 +6437,15 @@ func (ec *executionContext) _Subscription_nullableNilAnimal(ctx context.Context,
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Subscription_nullableNilAnimal(ctx, field)
-		},
+		ec.fieldContext_Subscription_nullableNilAnimal,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Subscription().NullableNilAnimal(ctx)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, nil, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v Animal) graphql.Marshaler {
-			return ec.marshalOAnimal2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐAnimal(ctx, selections, v)
-		},
+
+		ec.marshalOAnimal2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐAnimal,
 		true,
 		false,
 	)
@@ -6668,18 +6468,15 @@ func (ec *executionContext) _ValueViewer_name(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ValueViewer_name(ctx, field)
-		},
+		ec.fieldContext_ValueViewer_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -6722,18 +6519,15 @@ func (ec *executionContext) _Viewer_name(ctx context.Context, field graphql.Coll
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Viewer_name(ctx, field)
-		},
+		ec.fieldContext_Viewer_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -6834,9 +6628,7 @@ func (ec *executionContext) _WrongTypes_intAsString(ctx context.Context, field g
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_WrongTypes_intAsString(ctx, field)
-		},
+		ec.fieldContext_WrongTypes_intAsString,
 		func(ctx context.Context) (any, error) {
 			return obj.IntAsString, nil
 		},
@@ -6844,7 +6636,7 @@ func (ec *executionContext) _WrongTypes_intAsString(ctx context.Context, field g
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				kind, err := ec.unmarshalNString2string(ctx, "int")
+				arg0, err := ec.unmarshalNString2string(ctx, "int")
 				if err != nil {
 					var zeroVal *string
 					return zeroVal, err
@@ -6853,15 +6645,14 @@ func (ec *executionContext) _WrongTypes_intAsString(ctx context.Context, field g
 					var zeroVal *string
 					return zeroVal, errors.New("directive returnValue is not implemented")
 				}
-				return ec.Directives.ReturnValue(ctx, obj, directive0, kind)
+				return ec.Directives.ReturnValue(ctx, obj, directive0, arg0)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -6875,9 +6666,7 @@ func (ec *executionContext) _WrongTypes_nonNullIntAsString(ctx context.Context, 
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_WrongTypes_nonNullIntAsString(ctx, field)
-		},
+		ec.fieldContext_WrongTypes_nonNullIntAsString,
 		func(ctx context.Context) (any, error) {
 			return obj.NonNullIntAsString, nil
 		},
@@ -6885,7 +6674,7 @@ func (ec *executionContext) _WrongTypes_nonNullIntAsString(ctx context.Context, 
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				kind, err := ec.unmarshalNString2string(ctx, "int")
+				arg0, err := ec.unmarshalNString2string(ctx, "int")
 				if err != nil {
 					var zeroVal string
 					return zeroVal, err
@@ -6894,15 +6683,14 @@ func (ec *executionContext) _WrongTypes_nonNullIntAsString(ctx context.Context, 
 					var zeroVal string
 					return zeroVal, errors.New("directive returnValue is not implemented")
 				}
-				return ec.Directives.ReturnValue(ctx, obj, directive0, kind)
+				return ec.Directives.ReturnValue(ctx, obj, directive0, arg0)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -6916,9 +6704,7 @@ func (ec *executionContext) _WrongTypes_marshaler(ctx context.Context, field gra
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_WrongTypes_marshaler(ctx, field)
-		},
+		ec.fieldContext_WrongTypes_marshaler,
 		func(ctx context.Context) (any, error) {
 			return obj.Marshaler, nil
 		},
@@ -6926,7 +6712,7 @@ func (ec *executionContext) _WrongTypes_marshaler(ctx context.Context, field gra
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				kind, err := ec.unmarshalNString2string(ctx, "marshaler")
+				arg0, err := ec.unmarshalNString2string(ctx, "marshaler")
 				if err != nil {
 					var zeroVal string
 					return zeroVal, err
@@ -6935,15 +6721,14 @@ func (ec *executionContext) _WrongTypes_marshaler(ctx context.Context, field gra
 					var zeroVal string
 					return zeroVal, errors.New("directive returnValue is not implemented")
 				}
-				return ec.Directives.ReturnValue(ctx, obj, directive0, kind)
+				return ec.Directives.ReturnValue(ctx, obj, directive0, arg0)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -6957,18 +6742,15 @@ func (ec *executionContext) _WrongTypes_replacedByMiddleware(ctx context.Context
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_WrongTypes_replacedByMiddleware(ctx, field)
-		},
+		ec.fieldContext_WrongTypes_replacedByMiddleware,
 		func(ctx context.Context) (any, error) {
 			return obj.ReplacedByMiddleware, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -6982,18 +6764,15 @@ func (ec *executionContext) ___Directive_name(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Directive_name(ctx, field)
-		},
+		ec.fieldContext___Directive_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -7007,18 +6786,15 @@ func (ec *executionContext) ___Directive_description(ctx context.Context, field 
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Directive_description(ctx, field)
-		},
+		ec.fieldContext___Directive_description,
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -7032,18 +6808,15 @@ func (ec *executionContext) ___Directive_isRepeatable(ctx context.Context, field
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Directive_isRepeatable(ctx, field)
-		},
+		ec.fieldContext___Directive_isRepeatable,
 		func(ctx context.Context) (any, error) {
 			return obj.IsRepeatable, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
-			return ec.marshalNBoolean2bool(ctx, selections, v)
-		},
+
+		ec.marshalNBoolean2bool,
 		true,
 		true,
 	)
@@ -7057,18 +6830,15 @@ func (ec *executionContext) ___Directive_locations(ctx context.Context, field gr
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Directive_locations(ctx, field)
-		},
+		ec.fieldContext___Directive_locations,
 		func(ctx context.Context) (any, error) {
 			return obj.Locations, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
-			return ec.marshalN__DirectiveLocation2ᚕstringᚄ(ctx, selections, v)
-		},
+
+		ec.marshalN__DirectiveLocation2ᚕstringᚄ,
 		true,
 		true,
 	)
@@ -7082,9 +6852,7 @@ func (ec *executionContext) ___Directive_args(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Directive_args(ctx, field)
-		},
+		ec.fieldContext___Directive_args,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return obj.VisibleArgs(fc.Args["includeDeprecated"].(bool)), nil
@@ -7092,9 +6860,8 @@ func (ec *executionContext) ___Directive_args(ctx context.Context, field graphql
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []introspection.InputValue) graphql.Marshaler {
-			return ec.marshalN__InputValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValueᚄ(ctx, selections, v)
-		},
+
+		ec.marshalN__InputValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValueᚄ,
 		true,
 		true,
 	)
@@ -7128,18 +6895,15 @@ func (ec *executionContext) ___EnumValue_name(ctx context.Context, field graphql
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___EnumValue_name(ctx, field)
-		},
+		ec.fieldContext___EnumValue_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -7153,18 +6917,15 @@ func (ec *executionContext) ___EnumValue_description(ctx context.Context, field 
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___EnumValue_description(ctx, field)
-		},
+		ec.fieldContext___EnumValue_description,
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -7178,18 +6939,15 @@ func (ec *executionContext) ___EnumValue_isDeprecated(ctx context.Context, field
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___EnumValue_isDeprecated(ctx, field)
-		},
+		ec.fieldContext___EnumValue_isDeprecated,
 		func(ctx context.Context) (any, error) {
 			return obj.IsDeprecated(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
-			return ec.marshalNBoolean2bool(ctx, selections, v)
-		},
+
+		ec.marshalNBoolean2bool,
 		true,
 		true,
 	)
@@ -7203,18 +6961,15 @@ func (ec *executionContext) ___EnumValue_deprecationReason(ctx context.Context, 
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___EnumValue_deprecationReason(ctx, field)
-		},
+		ec.fieldContext___EnumValue_deprecationReason,
 		func(ctx context.Context) (any, error) {
 			return obj.DeprecationReason(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -7228,18 +6983,15 @@ func (ec *executionContext) ___Field_name(ctx context.Context, field graphql.Col
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Field_name(ctx, field)
-		},
+		ec.fieldContext___Field_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -7253,18 +7005,15 @@ func (ec *executionContext) ___Field_description(ctx context.Context, field grap
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Field_description(ctx, field)
-		},
+		ec.fieldContext___Field_description,
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -7278,9 +7027,7 @@ func (ec *executionContext) ___Field_args(ctx context.Context, field graphql.Col
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Field_args(ctx, field)
-		},
+		ec.fieldContext___Field_args,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return obj.VisibleArgs(fc.Args["includeDeprecated"].(bool)), nil
@@ -7288,9 +7035,8 @@ func (ec *executionContext) ___Field_args(ctx context.Context, field graphql.Col
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []introspection.InputValue) graphql.Marshaler {
-			return ec.marshalN__InputValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValueᚄ(ctx, selections, v)
-		},
+
+		ec.marshalN__InputValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValueᚄ,
 		true,
 		true,
 	)
@@ -7324,18 +7070,15 @@ func (ec *executionContext) ___Field_type(ctx context.Context, field graphql.Col
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Field_type(ctx, field)
-		},
+		ec.fieldContext___Field_type,
 		func(ctx context.Context) (any, error) {
 			return obj.Type, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
-			return ec.marshalN__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, selections, v)
-		},
+
+		ec.marshalN__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType,
 		true,
 		true,
 	)
@@ -7358,18 +7101,15 @@ func (ec *executionContext) ___Field_isDeprecated(ctx context.Context, field gra
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Field_isDeprecated(ctx, field)
-		},
+		ec.fieldContext___Field_isDeprecated,
 		func(ctx context.Context) (any, error) {
 			return obj.IsDeprecated(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
-			return ec.marshalNBoolean2bool(ctx, selections, v)
-		},
+
+		ec.marshalNBoolean2bool,
 		true,
 		true,
 	)
@@ -7383,18 +7123,15 @@ func (ec *executionContext) ___Field_deprecationReason(ctx context.Context, fiel
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Field_deprecationReason(ctx, field)
-		},
+		ec.fieldContext___Field_deprecationReason,
 		func(ctx context.Context) (any, error) {
 			return obj.DeprecationReason(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -7408,18 +7145,15 @@ func (ec *executionContext) ___InputValue_name(ctx context.Context, field graphq
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___InputValue_name(ctx, field)
-		},
+		ec.fieldContext___InputValue_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -7433,18 +7167,15 @@ func (ec *executionContext) ___InputValue_description(ctx context.Context, field
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___InputValue_description(ctx, field)
-		},
+		ec.fieldContext___InputValue_description,
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -7458,18 +7189,15 @@ func (ec *executionContext) ___InputValue_type(ctx context.Context, field graphq
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___InputValue_type(ctx, field)
-		},
+		ec.fieldContext___InputValue_type,
 		func(ctx context.Context) (any, error) {
 			return obj.Type, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
-			return ec.marshalN__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, selections, v)
-		},
+
+		ec.marshalN__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType,
 		true,
 		true,
 	)
@@ -7492,18 +7220,15 @@ func (ec *executionContext) ___InputValue_defaultValue(ctx context.Context, fiel
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___InputValue_defaultValue(ctx, field)
-		},
+		ec.fieldContext___InputValue_defaultValue,
 		func(ctx context.Context) (any, error) {
 			return obj.DefaultValue, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -7517,18 +7242,15 @@ func (ec *executionContext) ___InputValue_isDeprecated(ctx context.Context, fiel
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___InputValue_isDeprecated(ctx, field)
-		},
+		ec.fieldContext___InputValue_isDeprecated,
 		func(ctx context.Context) (any, error) {
 			return obj.IsDeprecated(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
-			return ec.marshalNBoolean2bool(ctx, selections, v)
-		},
+
+		ec.marshalNBoolean2bool,
 		true,
 		true,
 	)
@@ -7542,18 +7264,15 @@ func (ec *executionContext) ___InputValue_deprecationReason(ctx context.Context,
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___InputValue_deprecationReason(ctx, field)
-		},
+		ec.fieldContext___InputValue_deprecationReason,
 		func(ctx context.Context) (any, error) {
 			return obj.DeprecationReason(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -7567,18 +7286,15 @@ func (ec *executionContext) ___Schema_description(ctx context.Context, field gra
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Schema_description(ctx, field)
-		},
+		ec.fieldContext___Schema_description,
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -7592,18 +7308,15 @@ func (ec *executionContext) ___Schema_types(ctx context.Context, field graphql.C
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Schema_types(ctx, field)
-		},
+		ec.fieldContext___Schema_types,
 		func(ctx context.Context) (any, error) {
 			return obj.Types(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Type) graphql.Marshaler {
-			return ec.marshalN__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐTypeᚄ(ctx, selections, v)
-		},
+
+		ec.marshalN__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐTypeᚄ,
 		true,
 		true,
 	)
@@ -7626,18 +7339,15 @@ func (ec *executionContext) ___Schema_queryType(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Schema_queryType(ctx, field)
-		},
+		ec.fieldContext___Schema_queryType,
 		func(ctx context.Context) (any, error) {
 			return obj.QueryType(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
-			return ec.marshalN__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, selections, v)
-		},
+
+		ec.marshalN__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType,
 		true,
 		true,
 	)
@@ -7660,18 +7370,15 @@ func (ec *executionContext) ___Schema_mutationType(ctx context.Context, field gr
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Schema_mutationType(ctx, field)
-		},
+		ec.fieldContext___Schema_mutationType,
 		func(ctx context.Context) (any, error) {
 			return obj.MutationType(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
-			return ec.marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, selections, v)
-		},
+
+		ec.marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType,
 		true,
 		false,
 	)
@@ -7694,18 +7401,15 @@ func (ec *executionContext) ___Schema_subscriptionType(ctx context.Context, fiel
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Schema_subscriptionType(ctx, field)
-		},
+		ec.fieldContext___Schema_subscriptionType,
 		func(ctx context.Context) (any, error) {
 			return obj.SubscriptionType(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
-			return ec.marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, selections, v)
-		},
+
+		ec.marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType,
 		true,
 		false,
 	)
@@ -7728,18 +7432,15 @@ func (ec *executionContext) ___Schema_directives(ctx context.Context, field grap
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Schema_directives(ctx, field)
-		},
+		ec.fieldContext___Schema_directives,
 		func(ctx context.Context) (any, error) {
 			return obj.Directives(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Directive) graphql.Marshaler {
-			return ec.marshalN__Directive2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐDirectiveᚄ(ctx, selections, v)
-		},
+
+		ec.marshalN__Directive2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐDirectiveᚄ,
 		true,
 		true,
 	)
@@ -7762,18 +7463,15 @@ func (ec *executionContext) ___Type_kind(ctx context.Context, field graphql.Coll
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Type_kind(ctx, field)
-		},
+		ec.fieldContext___Type_kind,
 		func(ctx context.Context) (any, error) {
 			return obj.Kind(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalN__TypeKind2string(ctx, selections, v)
-		},
+
+		ec.marshalN__TypeKind2string,
 		true,
 		true,
 	)
@@ -7787,18 +7485,15 @@ func (ec *executionContext) ___Type_name(ctx context.Context, field graphql.Coll
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Type_name(ctx, field)
-		},
+		ec.fieldContext___Type_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -7812,18 +7507,15 @@ func (ec *executionContext) ___Type_description(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Type_description(ctx, field)
-		},
+		ec.fieldContext___Type_description,
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -7837,18 +7529,15 @@ func (ec *executionContext) ___Type_specifiedByURL(ctx context.Context, field gr
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Type_specifiedByURL(ctx, field)
-		},
+		ec.fieldContext___Type_specifiedByURL,
 		func(ctx context.Context) (any, error) {
 			return obj.SpecifiedByURL(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -7862,9 +7551,7 @@ func (ec *executionContext) ___Type_fields(ctx context.Context, field graphql.Co
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Type_fields(ctx, field)
-		},
+		ec.fieldContext___Type_fields,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return obj.Fields(fc.Args["includeDeprecated"].(bool)), nil
@@ -7872,9 +7559,8 @@ func (ec *executionContext) ___Type_fields(ctx context.Context, field graphql.Co
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Field) graphql.Marshaler {
-			return ec.marshalO__Field2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐFieldᚄ(ctx, selections, v)
-		},
+
+		ec.marshalO__Field2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐFieldᚄ,
 		true,
 		false,
 	)
@@ -7908,18 +7594,15 @@ func (ec *executionContext) ___Type_interfaces(ctx context.Context, field graphq
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Type_interfaces(ctx, field)
-		},
+		ec.fieldContext___Type_interfaces,
 		func(ctx context.Context) (any, error) {
 			return obj.Interfaces(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Type) graphql.Marshaler {
-			return ec.marshalO__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐTypeᚄ(ctx, selections, v)
-		},
+
+		ec.marshalO__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐTypeᚄ,
 		true,
 		false,
 	)
@@ -7942,18 +7625,15 @@ func (ec *executionContext) ___Type_possibleTypes(ctx context.Context, field gra
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Type_possibleTypes(ctx, field)
-		},
+		ec.fieldContext___Type_possibleTypes,
 		func(ctx context.Context) (any, error) {
 			return obj.PossibleTypes(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Type) graphql.Marshaler {
-			return ec.marshalO__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐTypeᚄ(ctx, selections, v)
-		},
+
+		ec.marshalO__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐTypeᚄ,
 		true,
 		false,
 	)
@@ -7976,9 +7656,7 @@ func (ec *executionContext) ___Type_enumValues(ctx context.Context, field graphq
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Type_enumValues(ctx, field)
-		},
+		ec.fieldContext___Type_enumValues,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return obj.EnumValues(fc.Args["includeDeprecated"].(bool)), nil
@@ -7986,9 +7664,8 @@ func (ec *executionContext) ___Type_enumValues(ctx context.Context, field graphq
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []introspection.EnumValue) graphql.Marshaler {
-			return ec.marshalO__EnumValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐEnumValueᚄ(ctx, selections, v)
-		},
+
+		ec.marshalO__EnumValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐEnumValueᚄ,
 		true,
 		false,
 	)
@@ -8022,9 +7699,7 @@ func (ec *executionContext) ___Type_inputFields(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Type_inputFields(ctx, field)
-		},
+		ec.fieldContext___Type_inputFields,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return obj.VisibleInputFields(fc.Args["includeDeprecated"].(bool)), nil
@@ -8032,9 +7707,8 @@ func (ec *executionContext) ___Type_inputFields(ctx context.Context, field graph
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []introspection.InputValue) graphql.Marshaler {
-			return ec.marshalO__InputValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValueᚄ(ctx, selections, v)
-		},
+
+		ec.marshalO__InputValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValueᚄ,
 		true,
 		false,
 	)
@@ -8068,18 +7742,15 @@ func (ec *executionContext) ___Type_ofType(ctx context.Context, field graphql.Co
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Type_ofType(ctx, field)
-		},
+		ec.fieldContext___Type_ofType,
 		func(ctx context.Context) (any, error) {
 			return obj.OfType(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
-			return ec.marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, selections, v)
-		},
+
+		ec.marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType,
 		true,
 		false,
 	)
@@ -8102,18 +7773,15 @@ func (ec *executionContext) ___Type_isOneOf(ctx context.Context, field graphql.C
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext___Type_isOneOf(ctx, field)
-		},
+		ec.fieldContext___Type_isOneOf,
 		func(ctx context.Context) (any, error) {
 			return obj.IsOneOf(), nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
-			return ec.marshalOBoolean2bool(ctx, selections, v)
-		},
+
+		ec.marshalOBoolean2bool,
 		true,
 		false,
 	)
@@ -8505,7 +8173,7 @@ func (ec *executionContext) unmarshalInputMapNote(ctx context.Context, obj any) 
 			directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalOString2ᚖstring(ctx, v) }
 
 			directive1 := func(ctx context.Context) (any, error) {
-				kind, err := ec.unmarshalNString2string(ctx, "nil")
+				arg0, err := ec.unmarshalNString2string(ctx, "nil")
 				if err != nil {
 					var zeroVal *string
 					return zeroVal, err
@@ -8514,7 +8182,7 @@ func (ec *executionContext) unmarshalInputMapNote(ctx context.Context, obj any) 
 					var zeroVal *string
 					return zeroVal, errors.New("directive returnValue is not implemented")
 				}
-				return ec.Directives.ReturnValue(ctx, obj, directive0, kind)
+				return ec.Directives.ReturnValue(ctx, obj, directive0, arg0)
 			}
 
 			tmp, err := directive1(ctx)
@@ -8690,7 +8358,7 @@ func (ec *executionContext) unmarshalInputResolvedInput(ctx context.Context, obj
 			directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalOString2ᚖstring(ctx, v) }
 
 			directive1 := func(ctx context.Context) (any, error) {
-				with, err := ec.unmarshalOString2ᚖstring(ctx, "replaced")
+				arg0, err := ec.unmarshalOString2ᚖstring(ctx, "replaced")
 				if err != nil {
 					var zeroVal *string
 					return zeroVal, err
@@ -8699,7 +8367,7 @@ func (ec *executionContext) unmarshalInputResolvedInput(ctx context.Context, obj
 					var zeroVal *string
 					return zeroVal, errors.New("directive replaceInput is not implemented")
 				}
-				return ec.Directives.ReplaceInput(ctx, obj, directive0, with)
+				return ec.Directives.ReplaceInput(ctx, obj, directive0, arg0)
 			}
 
 			tmp, err := directive1(ctx)
@@ -8754,7 +8422,7 @@ func (ec *executionContext) unmarshalInputWrongTypeInput(ctx context.Context, ob
 			directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalOString2ᚖstring(ctx, v) }
 
 			directive1 := func(ctx context.Context) (any, error) {
-				kind, err := ec.unmarshalNString2string(ctx, "int")
+				arg0, err := ec.unmarshalNString2string(ctx, "int")
 				if err != nil {
 					var zeroVal *string
 					return zeroVal, err
@@ -8763,7 +8431,7 @@ func (ec *executionContext) unmarshalInputWrongTypeInput(ctx context.Context, ob
 					var zeroVal *string
 					return zeroVal, errors.New("directive returnValue is not implemented")
 				}
-				return ec.Directives.ReturnValue(ctx, obj, directive0, kind)
+				return ec.Directives.ReturnValue(ctx, obj, directive0, arg0)
 			}
 
 			tmp, err := directive1(ctx)

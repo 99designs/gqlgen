@@ -39,25 +39,42 @@ func TestOmittableInputFields(t *testing.T) {
 	}
 	srv := newServer(resolvers, DirectiveRoot{})
 
-	for _, tc := range []struct{ query, want string }{
-		{`{ omittable(input: {}) }`, "text=absent count=absent list=absent"},
-		{`{ omittable(input: {text: null, count: null, list: null}) }`, "text=null count=null list=null"},
-		{`{ omittable(input: {text: "a", count: 2, list: ["x", "y"]}) }`, "text=a count=2 list=[x,y]"},
-		{`{ omittable(input: {count: 0, list: []}) }`, "text=absent count=0 list=[]"},
-	} {
-		require.JSONEq(t, `{"data":{"omittable":"`+tc.want+`"}}`, post(t, srv, tc.query), tc.query)
-	}
-
 	// Variables that are absent or null behave like the literals.
-	query := `query($text: String) { omittable(input: {text: $text}) }`
-	require.JSONEq(
-		t,
-		`{"data":{"omittable":"text=absent count=absent list=absent"}}`,
-		postVars(t, srv, query, nil),
-	)
-	require.JSONEq(
-		t,
-		`{"data":{"omittable":"text=null count=absent list=absent"}}`,
-		postVars(t, srv, query, map[string]any{"text": nil}),
-	)
+	withVariable := `query($text: String) { omittable(input: {text: $text}) }`
+	for name, tc := range map[string]struct {
+		query     string
+		variables map[string]any
+		want      string
+	}{
+		"absent": {
+			query: `{ omittable(input: {}) }`,
+			want:  "text=absent count=absent list=absent",
+		},
+		"null": {
+			query: `{ omittable(input: {text: null, count: null, list: null}) }`,
+			want:  "text=null count=null list=null",
+		},
+		"set": {
+			query: `{ omittable(input: {text: "a", count: 2, list: ["x", "y"]}) }`,
+			want:  "text=a count=2 list=[x,y]",
+		},
+		"zero values": {
+			query: `{ omittable(input: {count: 0, list: []}) }`,
+			want:  "text=absent count=0 list=[]",
+		},
+		"absent variable": {
+			query: withVariable,
+			want:  "text=absent count=absent list=absent",
+		},
+		"null variable": {
+			query:     withVariable,
+			variables: map[string]any{"text": nil},
+			want:      "text=null count=absent list=absent",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := postVars(t, srv, tc.query, tc.variables)
+			require.JSONEq(t, `{"data":{"omittable":"`+tc.want+`"}}`, got)
+		})
+	}
 }

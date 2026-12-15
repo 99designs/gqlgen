@@ -172,17 +172,14 @@ func (ec *executionContext) _Query_checkedInput(ctx context.Context, field graph
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_checkedInput(ctx, field)
-		},
+		ec.fieldContext_Query_checkedInput,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().CheckedInput(ctx, fc.Args["input"].(*CheckedInput))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)

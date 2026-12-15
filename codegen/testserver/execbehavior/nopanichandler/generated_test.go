@@ -34,17 +34,22 @@ func TestOmitPanicHandler(t *testing.T) {
 	srv := handler.New(NewExecutableSchema(Config{Resolvers: resolvers}))
 	srv.AddTransport(transport.POST{})
 
-	post := func(query string) (int, string) {
+	post := func(t *testing.T, query string) (int, string) {
+		t.Helper()
 		w := exectest.RawPost(t, srv, query, nil)
 		return w.Code, w.Body.String()
 	}
 
-	code, body := post(`{ ping }`)
+	code, body := post(t, `{ ping }`)
 	require.Equal(t, http.StatusOK, code)
 	require.JSONEq(t, `{"data":{"ping":"pong"}}`, body)
 
 	// Only panics in fields resolved on the request's goroutine are tested: without a
-	// panic handler, a panic in a field resolved concurrently would end the process.
+	// panic handler, a panic in a field resolved concurrently would end the process. Each
+	// query selects one field that resolves concurrently, which FieldSet.Dispatch runs on
+	// the calling goroutine, and a list of one element, which MarshalSliceConcurrently
+	// marshals there too. A query with a second such field or element would crash the
+	// test binary rather than fail this test.
 	failed := `{"errors":[{"message":"internal system error"}],"data":null}`
 	for _, query := range []string{
 		`{ panicking }`,
@@ -52,8 +57,10 @@ func TestOmitPanicHandler(t *testing.T) {
 		`{ panickingList { boom } }`,
 		`mutation { panicking }`,
 	} {
-		code, body := post(query)
-		require.Equal(t, http.StatusInternalServerError, code, query)
-		require.JSONEq(t, failed, body, query)
+		t.Run(query, func(t *testing.T) {
+			code, body := post(t, query)
+			require.Equal(t, http.StatusInternalServerError, code)
+			require.JSONEq(t, failed, body)
+		})
 	}
 }

@@ -40,6 +40,8 @@ func TestSubscription(t *testing.T) {
 			`[{"errors":[{"message":"must subscribe to exactly one stream"}],"data":null}]`,
 		},
 	} {
-		require.JSONEq(t, tc.want, exectest.Subscribe(t, exec, tc.query), tc.query)
+		t.Run(tc.query, func(t *testing.T) {
+			require.JSONEq(t, tc.want, exectest.Subscribe(t, exec, tc.query))
+		})
 	}
 }

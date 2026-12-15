@@ -23,15 +23,25 @@ func TestPanicInResolver(t *testing.T) {
 	}
 	srv := newServer(resolvers, DirectiveRoot{})
 
-	got := post(t, srv, `{ ping panicking }`)
-	require.JSONEq(t, `{"data":{"ping":"pong","panicking":null},"errors":[
-		{"message":"internal system error","path":["panicking"]}]}`, got)
-
-	got = post(t, srv, `{ ping panickingNonNull }`)
-	require.JSONEq(t, `{"data":null,"errors":[
-		{"message":"internal system error","path":["panickingNonNull"]}]}`, got)
-
-	got = post(t, srv, `mutation { panicking }`)
-	require.JSONEq(t, `{"data":{"panicking":null},"errors":[
-		{"message":"internal system error","path":["panicking"]}]}`, got)
+	for name, tc := range map[string]struct{ query, want string }{
+		"nullable field": {
+			query: `{ ping panicking }`,
+			want: `{"data":{"ping":"pong","panicking":null},"errors":[
+				{"message":"internal system error","path":["panicking"]}]}`,
+		},
+		"non-null field": {
+			query: `{ ping panickingNonNull }`,
+			want: `{"data":null,"errors":[
+				{"message":"internal system error","path":["panickingNonNull"]}]}`,
+		},
+		"mutation": {
+			query: `mutation { panicking }`,
+			want: `{"data":{"panicking":null},"errors":[
+				{"message":"internal system error","path":["panicking"]}]}`,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			require.JSONEq(t, tc.want, post(t, srv, tc.query))
+		})
+	}
 }

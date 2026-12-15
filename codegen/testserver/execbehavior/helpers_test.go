@@ -26,13 +26,13 @@ func newServer(resolvers *Stub, directives DirectiveRoot) *handler.Server {
 	return srv
 }
 
-// post sends query to srv with exectest.Post.
+// post and postVars shorten the calls of exectest.Post in the many tests of this
+// package.
 func post(t *testing.T, srv http.Handler, query string) string {
 	t.Helper()
 	return exectest.Post(t, srv, query, nil)
 }
 
-// postVars is post with variables.
 func postVars(t *testing.T, srv http.Handler, query string, variables map[string]any) string {
 	t.Helper()
 	return exectest.Post(t, srv, query, variables)

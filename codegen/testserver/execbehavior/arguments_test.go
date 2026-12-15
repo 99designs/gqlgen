@@ -2,6 +2,7 @@ package execbehavior
 
 import (
 	"context"
+	"net/http"
 	"strconv"
 	"testing"
 
@@ -80,6 +81,7 @@ func TestArguments(t *testing.T) {
 		// the variables before it executes the operation, and fails the request when one
 		// cannot be coerced.
 		// Issue: https://github.com/99designs/gqlgen/issues/4460
+		require.Equal(t, http.StatusOK, w.Code)
 		require.JSONEq(t, `{"data":{"argProbe":null},"errors":[
 			{"message":"strict rejects this value","path":["argProbe","strict"]}]}`,
 			w.Body.String())

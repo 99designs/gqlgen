@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"net/http"
 	"strings"
 	"sync"
 	"testing"
@@ -117,6 +118,7 @@ func TestResponseOrder(t *testing.T) {
 
 	w := exectest.RawPost(t, srv,
 		`{ animals { ... on Dog { barks } name __typename ... on Animal { name } } ping }`, nil)
+	require.Equal(t, http.StatusOK, w.Code)
 	want := `{"data":{"animals":[` +
 		`{"barks":true,"name":"rex","__typename":"Dog"},` +
 		`{"name":"tom","__typename":"Cat"}` +

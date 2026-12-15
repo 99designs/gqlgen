@@ -2,6 +2,7 @@ package execbehavior
 
 import (
 	"context"
+	"net/http"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -46,6 +47,7 @@ func TestErrorLocations(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := exectest.RawPost(t, srv, tc.query, nil)
+			require.Equal(t, http.StatusOK, w.Code)
 			require.JSONEq(t, tc.want, w.Body.String())
 		})
 	}

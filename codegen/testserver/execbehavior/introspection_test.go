@@ -3,6 +3,7 @@ package execbehavior
 import (
 	"bytes"
 	"encoding/json"
+	"flag"
 	"net/http"
 	"os"
 	"slices"
@@ -18,9 +19,14 @@ import (
 	"github.com/99designs/gqlgen/graphql/introspection"
 )
 
+// update rewrites the snapshot of TestIntrospectionSnapshot instead of comparing with it.
+var update = flag.Bool("update", false, "rewrite testdata/introspection.json")
+
 // TestIntrospectionSnapshot compares the responses to the full introspection query, and to
-// a query for what it leaves out, with testdata/introspection.json. Run it with
-// UPDATE_SNAPSHOT=1 to rewrite the file after changing introspection.graphql on purpose.
+// a query for what it leaves out, with testdata/introspection.json. Run it with -update
+// to rewrite the file after changing introspection.graphql on purpose:
+//
+//	go test ./codegen/testserver/execbehavior/ -run TestIntrospectionSnapshot -update
 //
 // The snapshot keeps the part of the schema that introspection.graphql and the prelude
 // declare, so that the schemas of the other tests do not change it.
@@ -53,7 +59,7 @@ func TestIntrospectionSnapshot(t *testing.T) {
 	got = append(got, '\n')
 
 	const path = "testdata/introspection.json"
-	if os.Getenv("UPDATE_SNAPSHOT") != "" {
+	if *update {
 		require.NoError(t, os.MkdirAll("testdata", 0o755))
 		require.NoError(t, os.WriteFile(path, got, 0o644))
 	}

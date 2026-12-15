@@ -47,8 +47,8 @@ func RawPost(
 // other keys of the body are kept as they are, so that a response without data differs
 // from one whose data is null. Post also checks that the status of the response agrees
 // with its errors, as the transport decides it: 422 when the errors have the codes of a
-// request that cannot be executed, such as validation errors, and 200 otherwise. The
-// tests of such requests that need to pin the status check it on the raw response.
+// request that cannot be executed, such as validation errors, and 200 otherwise. Tests
+// that compare a raw response from RawPost check its status themselves.
 func Post(t testing.TB, srv http.Handler, query string, variables map[string]any) string {
 	t.Helper()
 
@@ -168,7 +168,9 @@ func ComparePaths(a, b ast.Path) int {
 
 // Subscribe runs the subscription query on exec and returns its responses as a JSON
 // array, without the locations of errors, or, when running it panics, the value of the
-// panic as a string.
+// panic as a string. It recovers every panic, so that a test can pin one that is a known
+// bug, and an unexpected panic then shows only as a response that differs, without the
+// stack of the panic.
 func Subscribe(t testing.TB, exec *executor.Executor, query string) (res string) {
 	t.Helper()
 	defer func() {

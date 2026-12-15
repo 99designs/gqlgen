@@ -24,6 +24,13 @@ func (l *rootFieldLog) record(s string) {
 	l.entries = append(l.entries, s)
 }
 
+// snapshot returns a copy of the entries recorded so far.
+func (l *rootFieldLog) snapshot() []string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return slices.Clone(l.entries)
+}
+
 // newRootFieldServer returns a server whose root field and field middleware, and whose
 // resolvers, record into the returned log.
 func newRootFieldServer() (*handler.Server, *rootFieldLog) {
@@ -63,7 +70,7 @@ func TestRootFieldMiddleware(t *testing.T) {
 	t.Run("query", func(t *testing.T) {
 		srv, l := newRootFieldServer()
 		got := post(t, srv, `{ __typename ping replaced: ping }`)
-		log := l.entries
+		log := l.snapshot()
 		require.JSONEq(
 			t,
 			`{"data":{"__typename":"Query","ping":"pong","replaced":"replaced by the root middleware"}}`,
@@ -96,6 +103,6 @@ func TestRootFieldMiddleware(t *testing.T) {
 		require.Equal(t, []string{
 			"root appendLog=first", "field first", "resolve appendLog a",
 			"root appendLog=second", "field second", "resolve appendLog b",
-		}, l.entries)
+		}, l.snapshot())
 	})
 }

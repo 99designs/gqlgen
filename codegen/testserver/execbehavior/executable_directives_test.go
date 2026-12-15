@@ -11,9 +11,9 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
-// executableDirectives returns a server whose directives record their calls in the
-// returned function's result. ping and appendLog are from schema.graphql and
-// root_fields.graphql.
+// executableDirectives returns resolvers, directives that record their calls, and a
+// function that returns the calls recorded so far. ping and appendLog are from
+// schema.graphql and root_fields.graphql.
 func executableDirectives(t *testing.T) (*Stub, DirectiveRoot, func() []string) {
 	t.Helper()
 	var mu sync.Mutex

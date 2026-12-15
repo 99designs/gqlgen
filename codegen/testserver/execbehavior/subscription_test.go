@@ -236,13 +236,18 @@ func subscribe(t *testing.T, es graphql.ExecutableSchema, query string) string {
 
 func TestSubscriptionEndsWithContext(t *testing.T) {
 	start := func(t *testing.T) (graphql.ResponseHandler, context.Context) {
+		t.Helper()
 		resolvers := &Stub{}
 		silent := make(chan graphql.Event[*int])
 		resolvers.SubscriptionResolver.SilentEvents = func(ctx context.Context) (<-chan graphql.Event[*int], error) {
 			return silent, nil
 		}
 		exec := executor.New(NewExecutableSchema(Config{Resolvers: resolvers}))
-		ctx := graphql.StartOperationTrace(context.Background())
+		// The deadline makes a handler that stops watching its context fail the test
+		// instead of blocking it.
+		ctx, cancel := context.WithTimeout(t.Context(), exectest.Timeout)
+		t.Cleanup(cancel)
+		ctx = graphql.StartOperationTrace(ctx)
 		opCtx, errs := exec.CreateOperationContext(ctx, &graphql.RawParams{
 			Query: `subscription { silentEvents }`,
 		})

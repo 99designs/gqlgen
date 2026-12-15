@@ -42,14 +42,17 @@ func TestArgumentDirectivesWithNull(t *testing.T) {
 	}))
 	srv.AddTransport(transport.POST{})
 
-	for _, tc := range []struct{ query, want string }{
-		{`{ echo(arg: "given") }`, `{"data":{"echo":"given"}}`},
-		{`{ echo }`, `{"data":{"echo":"filled"}}`},
-		{`{ echo(arg: null) }`, `{"data":{"echo":"filled"}}`},
+	for name, tc := range map[string]struct{ query, want, received string }{
+		"given":  {`{ echo(arg: "given") }`, `{"data":{"echo":"given"}}`, "given"},
+		"absent": {`{ echo }`, `{"data":{"echo":"filled"}}`, "*string(nil)"},
+		"null":   {`{ echo(arg: null) }`, `{"data":{"echo":"filled"}}`, "*string(nil)"},
 	} {
-		require.JSONEq(t, tc.want, exectest.Post(t, srv, tc.query, nil), tc.query)
+		t.Run(name, func(t *testing.T) {
+			received = nil
+			require.JSONEq(t, tc.want, exectest.Post(t, srv, tc.query, nil))
+			require.Equal(t, []string{tc.received}, received)
+		})
 	}
-	require.Equal(t, []string{"given", "*string(nil)", "*string(nil)"}, received)
 }
 
 func TestDirectiveArgumentOfInterfaceType(t *testing.T) {

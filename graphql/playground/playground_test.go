@@ -114,6 +114,16 @@ func TestWithGraphiqlUiHeaders(t *testing.T) {
 	})
 }
 
+func TestWithGraphiqlDefaultQuery(t *testing.T) {
+	t.Run("should set default query", func(t *testing.T) {
+		config := &GraphiqlConfig{}
+
+		WithGraphiqlDefaultQuery("{ hello }")(config)
+
+		assert.Equal(t, "{ hello }", config.DefaultQuery)
+	})
+}
+
 func TestWithGraphiqlPersistStateInURL(t *testing.T) {
 	t.Run("should enable URL state persistence", func(t *testing.T) {
 		config := &GraphiqlConfig{}
@@ -254,6 +264,28 @@ func TestHandler_WithOptions(t *testing.T) {
 					t,
 					strings.Contains(body, `const uiHeaders = {"X-Custom-Header":"value"};`),
 				)
+			},
+		},
+		{
+			name: "WithGraphiqlDefaultQuery",
+			options: []GraphiqlConfigOption{
+				WithGraphiqlDefaultQuery("{\n  a(b: \"</script>\")\n}"),
+			},
+			assert: func(t *testing.T, body string) {
+				assert.Contains(t, body, `defaultQuery: defaultQuery,`)
+				// A JS string literal: quotes and tags are escaped, so it can't end the script.
+				assert.Contains(
+					t,
+					body,
+					`const defaultQuery = "{\n  a(b: \"\u003c/script\u003e\")\n}";`,
+				)
+			},
+		},
+		{
+			name:    "no default query",
+			options: nil,
+			assert: func(t *testing.T, body string) {
+				assert.Contains(t, body, `const defaultQuery = undefined;`)
 			},
 		},
 		{

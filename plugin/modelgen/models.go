@@ -132,6 +132,9 @@ func (m *Plugin) MutateConfig(cfg *config.Config) error {
 
 	cfg.Directives["goEmbedInterface"] = config.DirectiveConfig{SkipRuntime: true}
 
+	// One binder serves every type, so that it indexes the definitions of each bound package
+	// once rather than once per type. Its indexes describe the packages as loaded now, so it
+	// must not be used after ReloadAllPackages below.
 	binder := cfg.NewBinder()
 
 	// Generate Base structs for interfaces if embedded structs are enabled
@@ -288,9 +291,6 @@ func (m *Plugin) MutateConfig(cfg *config.Config) error {
 	return nil
 }
 
-// generateFields builds the fields of schemaType. binder is shared by all the
-// types of a generation, so that it indexes the definitions of each bound
-// package only once.
 func (m *Plugin) generateFields(
 	cfg *config.Config,
 	binder *config.Binder,

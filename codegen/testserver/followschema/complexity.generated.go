@@ -31,18 +31,15 @@ func (ec *executionContext) _OverlappingFields_oneFoo(ctx context.Context, field
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_OverlappingFields_oneFoo(ctx, field)
-		},
+		ec.fieldContext_OverlappingFields_oneFoo,
 		func(ctx context.Context) (any, error) {
 			return obj.Foo, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -56,18 +53,15 @@ func (ec *executionContext) _OverlappingFields_twoFoo(ctx context.Context, field
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_OverlappingFields_twoFoo(ctx, field)
-		},
+		ec.fieldContext_OverlappingFields_twoFoo,
 		func(ctx context.Context) (any, error) {
 			return obj.Foo, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -81,18 +75,15 @@ func (ec *executionContext) _OverlappingFields_oldFoo(ctx context.Context, field
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_OverlappingFields_oldFoo(ctx, field)
-		},
+		ec.fieldContext_OverlappingFields_oldFoo,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.OverlappingFields().OldFoo(ctx, obj)
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -106,18 +97,15 @@ func (ec *executionContext) _OverlappingFields_newFoo(ctx context.Context, field
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_OverlappingFields_newFoo(ctx, field)
-		},
+		ec.fieldContext_OverlappingFields_newFoo,
 		func(ctx context.Context) (any, error) {
 			return obj.NewFoo, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)
@@ -131,18 +119,15 @@ func (ec *executionContext) _OverlappingFields_new_foo(ctx context.Context, fiel
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_OverlappingFields_new_foo(ctx, field)
-		},
+		ec.fieldContext_OverlappingFields_new_foo,
 		func(ctx context.Context) (any, error) {
 			return obj.NewFoo, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
+
+		ec.marshalNInt2int,
 		true,
 		true,
 	)

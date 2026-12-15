@@ -33,7 +33,14 @@ func {{$.FuncReceiver}}_{{$object.Name}}_{{$field.Name}}(ctx context.Context, {{
 			ctx,
 			ec.OperationContext,
 			field,
+			{{- /* A method value rather than a closure that calls the method: a large schema has
+			thousands of fields, and each closure is one more function for the compiler. With the
+			function syntax there is no method to take the value of. */}}
+			{{- if $.Config.UseFunctionSyntaxForExecutionContext }}
 			func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) { return {{$.ECDot}}{{ $field.FieldContextFunc }}(ctx, {{$.ECArg}}field) },
+			{{- else }}
+			ec.{{ $field.FieldContextFunc }},
+			{{- end }}
 			func(ctx context.Context) (any, error) {
 				{{- template "fieldDefinition" $field }}
 			},
@@ -53,7 +60,11 @@ func {{$.FuncReceiver}}_{{$object.Name}}_{{$field.Name}}(ctx context.Context, {{
 			{{else -}}
 		    nil,
 			{{end -}}
+			{{- if $.Config.UseFunctionSyntaxForExecutionContext }}
 			func(ctx context.Context, selections ast.SelectionSet, v {{ $field.TypeReference.GO | ref }}) graphql.Marshaler { return {{$.ECDot}}{{ $field.TypeReference.MarshalFunc }}(ctx, {{$.ECArg}}selections, v) },
+			{{- else }}
+			ec.{{ $field.TypeReference.MarshalFunc }},
+			{{- end }}
 			{{ not $.Config.OmitPanicHandler }},
 			{{ $field.TypeReference.GQL.NonNull }},
 		)

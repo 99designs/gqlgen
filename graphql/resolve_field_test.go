@@ -3,6 +3,7 @@ package graphql
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -698,4 +699,59 @@ func TestResolveFieldMiddlewareReturningMarshaler(t *testing.T) {
 			assert.Equal(t, `"test value"`, sb.String())
 		},
 	)
+}
+
+// The result of a field is kept on its field context before it is marshaled, as batch
+// resolvers and middleware read it there, and not kept when it has neither the type of the
+// field nor that of a Marshaler.
+func TestResolveFieldSetsResult(t *testing.T) {
+	for name, tc := range map[string]struct {
+		resolved any
+		want     string
+	}{
+		"value of the field's type": {resolved: "test value", want: "test value"},
+		"marshaler from middleware": {resolved: MarshalString("m"), want: `"m"`},
+		"value of another type":     {resolved: 123, want: "<nil>"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			oc := &OperationContext{
+				ResolverMiddleware: func(ctx context.Context, next Resolver) (any, error) {
+					return next(ctx)
+				},
+			}
+			ctx := WithResponseContext(context.Background(), DefaultErrorPresenter, DefaultRecover)
+			var fc *FieldContext
+			ResolveField(
+				ctx,
+				oc,
+				CollectedField{Field: &ast.Field{Alias: "testField"}},
+				func(ctx context.Context, field CollectedField) (*FieldContext, error) {
+					fc = &FieldContext{Object: "Test", Field: field}
+					return fc, nil
+				},
+				func(ctx context.Context) (any, error) {
+					return tc.resolved, nil
+				},
+				nil,
+				func(ctx context.Context, sel ast.SelectionSet, v string) Marshaler {
+					assert.Equal(t, v, fc.Result, "the result is kept before it is marshaled")
+					return MarshalString(v)
+				},
+				false,
+				false,
+			)
+			assert.Equal(t, tc.want, showResult(fc.Result))
+		})
+	}
+}
+
+// showResult formats the result kept on a field context, marshaling a Marshaler, whose
+// value cannot be compared.
+func showResult(result any) string {
+	if m, ok := result.(Marshaler); ok {
+		var sb strings.Builder
+		m.MarshalGQL(&sb)
+		return sb.String()
+	}
+	return fmt.Sprint(result)
 }

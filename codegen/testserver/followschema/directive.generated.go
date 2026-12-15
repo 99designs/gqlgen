@@ -151,9 +151,7 @@ func (ec *executionContext) _ObjectDirectives_text(ctx context.Context, field gr
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ObjectDirectives_text(ctx, field)
-		},
+		ec.fieldContext_ObjectDirectives_text,
 		func(ctx context.Context) (any, error) {
 			return obj.Text, nil
 		},
@@ -186,9 +184,8 @@ func (ec *executionContext) _ObjectDirectives_text(ctx context.Context, field gr
 			next = directive1
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -202,9 +199,7 @@ func (ec *executionContext) _ObjectDirectives_nullableText(ctx context.Context, 
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ObjectDirectives_nullableText(ctx, field)
-		},
+		ec.fieldContext_ObjectDirectives_nullableText,
 		func(ctx context.Context) (any, error) {
 			return obj.NullableText, nil
 		},
@@ -222,9 +217,8 @@ func (ec *executionContext) _ObjectDirectives_nullableText(ctx context.Context, 
 			next = directive1
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -238,18 +232,15 @@ func (ec *executionContext) _ObjectDirectives_order(ctx context.Context, field g
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ObjectDirectives_order(ctx, field)
-		},
+		ec.fieldContext_ObjectDirectives_order,
 		func(ctx context.Context) (any, error) {
 			return obj.Order, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
-			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
-		},
+
+		ec.marshalNString2ᚕstringᚄ,
 		true,
 		true,
 	)
@@ -263,9 +254,7 @@ func (ec *executionContext) _ObjectDirectivesWithCustomGoModel_nullableText(ctx 
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ObjectDirectivesWithCustomGoModel_nullableText(ctx, field)
-		},
+		ec.fieldContext_ObjectDirectivesWithCustomGoModel_nullableText,
 		func(ctx context.Context) (any, error) {
 			return obj.NullableText, nil
 		},
@@ -283,9 +272,8 @@ func (ec *executionContext) _ObjectDirectivesWithCustomGoModel_nullableText(ctx 
 			next = directive1
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalOString2string(ctx, selections, v)
-		},
+
+		ec.marshalOString2string,
 		true,
 		false,
 	)

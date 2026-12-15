@@ -27,18 +27,15 @@ func (ec *executionContext) _PtrToSliceContainer_ptrToSlice(ctx context.Context,
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_PtrToSliceContainer_ptrToSlice(ctx, field)
-		},
+		ec.fieldContext_PtrToSliceContainer_ptrToSlice,
 		func(ctx context.Context) (any, error) {
 			return obj.PtrToSlice, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *[]string) graphql.Marshaler {
-			return ec.marshalOString2ᚖᚕstringᚄ(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖᚕstringᚄ,
 		true,
 		false,
 	)

@@ -1554,6 +1554,7 @@ func _Entity_findHelloByName(ctx context.Context, ec *executionContext, field gr
 			return ec.Resolvers.Entity().FindHelloByName(ctx, fc.Args["name"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Hello) graphql.Marshaler {
 			return marshalNHello2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐHello(ctx, ec, selections, v)
 		},
@@ -1598,6 +1599,7 @@ func _Entity_findHelloMultiSingleKeysByKey1AndKey2(ctx context.Context, ec *exec
 			return ec.Resolvers.Entity().FindHelloMultiSingleKeysByKey1AndKey2(ctx, fc.Args["key1"].(string), fc.Args["key2"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *model.HelloMultiSingleKeys) graphql.Marshaler {
 			return marshalNHelloMultiSingleKeys2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐHelloMultiSingleKeys(ctx, ec, selections, v)
 		},
@@ -1642,6 +1644,7 @@ func _Entity_findHelloWithErrorsByName(ctx context.Context, ec *executionContext
 			return ec.Resolvers.Entity().FindHelloWithErrorsByName(ctx, fc.Args["name"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *model.HelloWithErrors) graphql.Marshaler {
 			return marshalNHelloWithErrors2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐHelloWithErrors(ctx, ec, selections, v)
 		},
@@ -1686,6 +1689,7 @@ func _Entity_findManyMultiHelloByNames(ctx context.Context, ec *executionContext
 			return ec.Resolvers.Entity().FindManyMultiHelloByNames(ctx, fc.Args["reps"].([]*model.MultiHelloByNamesInput))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []*model.MultiHello) graphql.Marshaler {
 			return marshalOMultiHello2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐMultiHello(ctx, ec, selections, v)
 		},
@@ -1730,6 +1734,7 @@ func _Entity_findManyMultiHelloMultipleRequiresByNames(ctx context.Context, ec *
 			return ec.Resolvers.Entity().FindManyMultiHelloMultipleRequiresByNames(ctx, fc.Args["reps"].([]*model.MultiHelloMultipleRequiresByNamesInput))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []*model.MultiHelloMultipleRequires) graphql.Marshaler {
 			return marshalOMultiHelloMultipleRequires2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐMultiHelloMultipleRequires(ctx, ec, selections, v)
 		},
@@ -1774,6 +1779,7 @@ func _Entity_findManyMultiHelloRequiresByNames(ctx context.Context, ec *executio
 			return ec.Resolvers.Entity().FindManyMultiHelloRequiresByNames(ctx, fc.Args["reps"].([]*model.MultiHelloRequiresByNamesInput))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []*model.MultiHelloRequires) graphql.Marshaler {
 			return marshalOMultiHelloRequires2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐMultiHelloRequires(ctx, ec, selections, v)
 		},
@@ -1818,6 +1824,7 @@ func _Entity_findManyMultiHelloWithErrorByNames(ctx context.Context, ec *executi
 			return ec.Resolvers.Entity().FindManyMultiHelloWithErrorByNames(ctx, fc.Args["reps"].([]*model.MultiHelloWithErrorByNamesInput))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []*model.MultiHelloWithError) graphql.Marshaler {
 			return marshalOMultiHelloWithError2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐMultiHelloWithError(ctx, ec, selections, v)
 		},
@@ -1862,6 +1869,7 @@ func _Entity_findManyMultiPlanetRequiresNestedByNames(ctx context.Context, ec *e
 			return ec.Resolvers.Entity().FindManyMultiPlanetRequiresNestedByNames(ctx, fc.Args["reps"].([]*model.MultiPlanetRequiresNestedByNamesInput))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []*model.MultiPlanetRequiresNested) graphql.Marshaler {
 			return marshalOMultiPlanetRequiresNested2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐMultiPlanetRequiresNested(ctx, ec, selections, v)
 		},
@@ -1906,6 +1914,7 @@ func _Entity_findPlanetMultipleRequiresByName(ctx context.Context, ec *execution
 			return ec.Resolvers.Entity().FindPlanetMultipleRequiresByName(ctx, fc.Args["name"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PlanetMultipleRequires) graphql.Marshaler {
 			return marshalNPlanetMultipleRequires2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐPlanetMultipleRequires(ctx, ec, selections, v)
 		},
@@ -1950,6 +1959,7 @@ func _Entity_findPlanetRequiresByName(ctx context.Context, ec *executionContext,
 			return ec.Resolvers.Entity().FindPlanetRequiresByName(ctx, fc.Args["name"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PlanetRequires) graphql.Marshaler {
 			return marshalNPlanetRequires2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐPlanetRequires(ctx, ec, selections, v)
 		},
@@ -1994,6 +2004,7 @@ func _Entity_findPlanetRequiresNestedByName(ctx context.Context, ec *executionCo
 			return ec.Resolvers.Entity().FindPlanetRequiresNestedByName(ctx, fc.Args["name"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *model.PlanetRequiresNested) graphql.Marshaler {
 			return marshalNPlanetRequiresNested2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐPlanetRequiresNested(ctx, ec, selections, v)
 		},
@@ -2038,6 +2049,7 @@ func _Entity_findWorldByHelloNameAndFoo(ctx context.Context, ec *executionContex
 			return ec.Resolvers.Entity().FindWorldByHelloNameAndFoo(ctx, fc.Args["helloName"].(string), fc.Args["foo"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *model.World) graphql.Marshaler {
 			return marshalNWorld2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐWorld(ctx, ec, selections, v)
 		},
@@ -2082,6 +2094,7 @@ func _Entity_findWorldNameByName(ctx context.Context, ec *executionContext, fiel
 			return ec.Resolvers.Entity().FindWorldNameByName(ctx, fc.Args["name"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *model.WorldName) graphql.Marshaler {
 			return marshalNWorldName2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐWorldName(ctx, ec, selections, v)
 		},
@@ -2126,6 +2139,7 @@ func _Entity_findWorldWithMultipleKeysByHelloNameAndFoo(ctx context.Context, ec 
 			return ec.Resolvers.Entity().FindWorldWithMultipleKeysByHelloNameAndFoo(ctx, fc.Args["helloName"].(string), fc.Args["foo"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *model.WorldWithMultipleKeys) graphql.Marshaler {
 			return marshalNWorldWithMultipleKeys2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐWorldWithMultipleKeys(ctx, ec, selections, v)
 		},
@@ -2170,6 +2184,7 @@ func _Entity_findWorldWithMultipleKeysByBar(ctx context.Context, ec *executionCo
 			return ec.Resolvers.Entity().FindWorldWithMultipleKeysByBar(ctx, fc.Args["bar"].(int))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *model.WorldWithMultipleKeys) graphql.Marshaler {
 			return marshalNWorldWithMultipleKeys2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐWorldWithMultipleKeys(ctx, ec, selections, v)
 		},
@@ -2213,6 +2228,7 @@ func _Hello_name(ctx context.Context, ec *executionContext, field graphql.Collec
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2236,6 +2252,7 @@ func _Hello_secondary(ctx context.Context, ec *executionContext, field graphql.C
 			return obj.Secondary, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2259,6 +2276,7 @@ func _HelloMultiSingleKeys_key1(ctx context.Context, ec *executionContext, field
 			return obj.Key1, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2282,6 +2300,7 @@ func _HelloMultiSingleKeys_key2(ctx context.Context, ec *executionContext, field
 			return obj.Key2, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2305,6 +2324,7 @@ func _HelloWithErrors_name(ctx context.Context, ec *executionContext, field grap
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2328,6 +2348,7 @@ func _MultiHello_name(ctx context.Context, ec *executionContext, field graphql.C
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2351,6 +2372,7 @@ func _MultiHelloMultipleRequires_name(ctx context.Context, ec *executionContext,
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2374,6 +2396,7 @@ func _MultiHelloMultipleRequires_key1(ctx context.Context, ec *executionContext,
 			return obj.Key1, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2397,6 +2420,7 @@ func _MultiHelloMultipleRequires_key2(ctx context.Context, ec *executionContext,
 			return obj.Key2, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2420,6 +2444,7 @@ func _MultiHelloMultipleRequires_key3(ctx context.Context, ec *executionContext,
 			return obj.Key3, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2443,6 +2468,7 @@ func _MultiHelloRequires_name(ctx context.Context, ec *executionContext, field g
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2466,6 +2492,7 @@ func _MultiHelloRequires_key1(ctx context.Context, ec *executionContext, field g
 			return obj.Key1, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2489,6 +2516,7 @@ func _MultiHelloRequires_key2(ctx context.Context, ec *executionContext, field g
 			return obj.Key2, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2512,6 +2540,7 @@ func _MultiHelloWithError_name(ctx context.Context, ec *executionContext, field 
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2535,6 +2564,7 @@ func _MultiPlanetRequiresNested_name(ctx context.Context, ec *executionContext, 
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2558,6 +2588,7 @@ func _MultiPlanetRequiresNested_world(ctx context.Context, ec *executionContext,
 			return obj.World, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *model.World) graphql.Marshaler {
 			return marshalNWorld2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐWorld(ctx, ec, selections, v)
 		},
@@ -2590,6 +2621,7 @@ func _MultiPlanetRequiresNested_size(ctx context.Context, ec *executionContext, 
 			return obj.Size, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
 			return marshalNInt2int(ctx, ec, selections, v)
 		},
@@ -2613,6 +2645,7 @@ func _PlanetMultipleRequires_name(ctx context.Context, ec *executionContext, fie
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2636,6 +2669,7 @@ func _PlanetMultipleRequires_diameter(ctx context.Context, ec *executionContext,
 			return obj.Diameter, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
 			return marshalNInt2int(ctx, ec, selections, v)
 		},
@@ -2659,6 +2693,7 @@ func _PlanetMultipleRequires_density(ctx context.Context, ec *executionContext, 
 			return obj.Density, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
 			return marshalNInt2int(ctx, ec, selections, v)
 		},
@@ -2682,6 +2717,7 @@ func _PlanetMultipleRequires_weight(ctx context.Context, ec *executionContext, f
 			return obj.Weight, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
 			return marshalNInt2int(ctx, ec, selections, v)
 		},
@@ -2705,6 +2741,7 @@ func _PlanetRequires_name(ctx context.Context, ec *executionContext, field graph
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2728,6 +2765,7 @@ func _PlanetRequires_size(ctx context.Context, ec *executionContext, field graph
 			return obj.Size, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
 			return marshalNInt2int(ctx, ec, selections, v)
 		},
@@ -2751,6 +2789,7 @@ func _PlanetRequires_diameter(ctx context.Context, ec *executionContext, field g
 			return obj.Diameter, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
 			return marshalNInt2int(ctx, ec, selections, v)
 		},
@@ -2774,6 +2813,7 @@ func _PlanetRequiresNested_name(ctx context.Context, ec *executionContext, field
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -2797,6 +2837,7 @@ func _PlanetRequiresNested_world(ctx context.Context, ec *executionContext, fiel
 			return obj.World, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *model.World) graphql.Marshaler {
 			return marshalNWorld2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐWorld(ctx, ec, selections, v)
 		},
@@ -2829,6 +2870,7 @@ func _PlanetRequiresNested_size(ctx context.Context, ec *executionContext, field
 			return obj.Size, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
 			return marshalNInt2int(ctx, ec, selections, v)
 		},
@@ -2853,6 +2895,7 @@ func _Query__entities(ctx context.Context, ec *executionContext, field graphql.C
 			return ec.__resolve_entities(ctx, fc.Args["representations"].([]map[string]any)), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []fedruntime.Entity) graphql.Marshaler {
 			return marshalN_Entity2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋfedruntimeᚐEntity(ctx, ec, selections, v)
 		},
@@ -2896,6 +2939,7 @@ func _Query__service(ctx context.Context, ec *executionContext, field graphql.Co
 			return ec.__resolve__service(ctx)
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v fedruntime.Service) graphql.Marshaler {
 			return marshalN_Service2githubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋfedruntimeᚐService(ctx, ec, selections, v)
 		},
@@ -2929,6 +2973,7 @@ func _Query___type(ctx context.Context, ec *executionContext, field graphql.Coll
 			return ec.IntrospectType(fc.Args["name"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -2972,6 +3017,7 @@ func _Query___schema(ctx context.Context, ec *executionContext, field graphql.Co
 			return ec.IntrospectSchema()
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Schema) graphql.Marshaler {
 			return marshalN__Schema2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐSchema(ctx, ec, selections, v)
 		},
@@ -3004,6 +3050,7 @@ func _World_foo(ctx context.Context, ec *executionContext, field graphql.Collect
 			return obj.Foo, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -3027,6 +3074,7 @@ func _World_bar(ctx context.Context, ec *executionContext, field graphql.Collect
 			return obj.Bar, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
 			return marshalNInt2int(ctx, ec, selections, v)
 		},
@@ -3050,6 +3098,7 @@ func _World_hello(ctx context.Context, ec *executionContext, field graphql.Colle
 			return obj.Hello, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Hello) graphql.Marshaler {
 			return marshalOHello2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐHello(ctx, ec, selections, v)
 		},
@@ -3082,6 +3131,7 @@ func _WorldName_name(ctx context.Context, ec *executionContext, field graphql.Co
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -3105,6 +3155,7 @@ func _WorldWithMultipleKeys_foo(ctx context.Context, ec *executionContext, field
 			return obj.Foo, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -3128,6 +3179,7 @@ func _WorldWithMultipleKeys_bar(ctx context.Context, ec *executionContext, field
 			return obj.Bar, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
 			return marshalNInt2int(ctx, ec, selections, v)
 		},
@@ -3151,6 +3203,7 @@ func _WorldWithMultipleKeys_hello(ctx context.Context, ec *executionContext, fie
 			return obj.Hello, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Hello) graphql.Marshaler {
 			return marshalOHello2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋusefunctionsyntaxforexecutioncontextᚋgeneratedᚋmodelᚐHello(ctx, ec, selections, v)
 		},
@@ -3183,6 +3236,7 @@ func __Service_sdl(ctx context.Context, ec *executionContext, field graphql.Coll
 			return obj.SDL, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalOString2string(ctx, ec, selections, v)
 		},
@@ -3206,6 +3260,7 @@ func ___Directive_name(ctx context.Context, ec *executionContext, field graphql.
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -3229,6 +3284,7 @@ func ___Directive_description(ctx context.Context, ec *executionContext, field g
 			return obj.Description(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -3252,6 +3308,7 @@ func ___Directive_isRepeatable(ctx context.Context, ec *executionContext, field 
 			return obj.IsRepeatable, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
 			return marshalNBoolean2bool(ctx, ec, selections, v)
 		},
@@ -3275,6 +3332,7 @@ func ___Directive_locations(ctx context.Context, ec *executionContext, field gra
 			return obj.Locations, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
 			return marshalN__DirectiveLocation2ᚕstringᚄ(ctx, ec, selections, v)
 		},
@@ -3299,6 +3357,7 @@ func ___Directive_args(ctx context.Context, ec *executionContext, field graphql.
 			return obj.VisibleArgs(fc.Args["includeDeprecated"].(bool)), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.InputValue) graphql.Marshaler {
 			return marshalN__InputValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValueᚄ(ctx, ec, selections, v)
 		},
@@ -3342,6 +3401,7 @@ func ___EnumValue_name(ctx context.Context, ec *executionContext, field graphql.
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -3365,6 +3425,7 @@ func ___EnumValue_description(ctx context.Context, ec *executionContext, field g
 			return obj.Description(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -3388,6 +3449,7 @@ func ___EnumValue_isDeprecated(ctx context.Context, ec *executionContext, field 
 			return obj.IsDeprecated(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
 			return marshalNBoolean2bool(ctx, ec, selections, v)
 		},
@@ -3411,6 +3473,7 @@ func ___EnumValue_deprecationReason(ctx context.Context, ec *executionContext, f
 			return obj.DeprecationReason(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -3434,6 +3497,7 @@ func ___Field_name(ctx context.Context, ec *executionContext, field graphql.Coll
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -3457,6 +3521,7 @@ func ___Field_description(ctx context.Context, ec *executionContext, field graph
 			return obj.Description(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -3481,6 +3546,7 @@ func ___Field_args(ctx context.Context, ec *executionContext, field graphql.Coll
 			return obj.VisibleArgs(fc.Args["includeDeprecated"].(bool)), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.InputValue) graphql.Marshaler {
 			return marshalN__InputValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValueᚄ(ctx, ec, selections, v)
 		},
@@ -3524,6 +3590,7 @@ func ___Field_type(ctx context.Context, ec *executionContext, field graphql.Coll
 			return obj.Type, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalN__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -3556,6 +3623,7 @@ func ___Field_isDeprecated(ctx context.Context, ec *executionContext, field grap
 			return obj.IsDeprecated(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
 			return marshalNBoolean2bool(ctx, ec, selections, v)
 		},
@@ -3579,6 +3647,7 @@ func ___Field_deprecationReason(ctx context.Context, ec *executionContext, field
 			return obj.DeprecationReason(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -3602,6 +3671,7 @@ func ___InputValue_name(ctx context.Context, ec *executionContext, field graphql
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -3625,6 +3695,7 @@ func ___InputValue_description(ctx context.Context, ec *executionContext, field 
 			return obj.Description(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -3648,6 +3719,7 @@ func ___InputValue_type(ctx context.Context, ec *executionContext, field graphql
 			return obj.Type, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalN__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -3680,6 +3752,7 @@ func ___InputValue_defaultValue(ctx context.Context, ec *executionContext, field
 			return obj.DefaultValue, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -3703,6 +3776,7 @@ func ___InputValue_isDeprecated(ctx context.Context, ec *executionContext, field
 			return obj.IsDeprecated(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
 			return marshalNBoolean2bool(ctx, ec, selections, v)
 		},
@@ -3726,6 +3800,7 @@ func ___InputValue_deprecationReason(ctx context.Context, ec *executionContext, 
 			return obj.DeprecationReason(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -3749,6 +3824,7 @@ func ___Schema_description(ctx context.Context, ec *executionContext, field grap
 			return obj.Description(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -3772,6 +3848,7 @@ func ___Schema_types(ctx context.Context, ec *executionContext, field graphql.Co
 			return obj.Types(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Type) graphql.Marshaler {
 			return marshalN__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐTypeᚄ(ctx, ec, selections, v)
 		},
@@ -3804,6 +3881,7 @@ func ___Schema_queryType(ctx context.Context, ec *executionContext, field graphq
 			return obj.QueryType(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalN__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -3836,6 +3914,7 @@ func ___Schema_mutationType(ctx context.Context, ec *executionContext, field gra
 			return obj.MutationType(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -3868,6 +3947,7 @@ func ___Schema_subscriptionType(ctx context.Context, ec *executionContext, field
 			return obj.SubscriptionType(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -3900,6 +3980,7 @@ func ___Schema_directives(ctx context.Context, ec *executionContext, field graph
 			return obj.Directives(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Directive) graphql.Marshaler {
 			return marshalN__Directive2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐDirectiveᚄ(ctx, ec, selections, v)
 		},
@@ -3932,6 +4013,7 @@ func ___Type_kind(ctx context.Context, ec *executionContext, field graphql.Colle
 			return obj.Kind(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalN__TypeKind2string(ctx, ec, selections, v)
 		},
@@ -3955,6 +4037,7 @@ func ___Type_name(ctx context.Context, ec *executionContext, field graphql.Colle
 			return obj.Name(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -3978,6 +4061,7 @@ func ___Type_description(ctx context.Context, ec *executionContext, field graphq
 			return obj.Description(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -4001,6 +4085,7 @@ func ___Type_specifiedByURL(ctx context.Context, ec *executionContext, field gra
 			return obj.SpecifiedByURL(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -4025,6 +4110,7 @@ func ___Type_fields(ctx context.Context, ec *executionContext, field graphql.Col
 			return obj.Fields(fc.Args["includeDeprecated"].(bool)), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Field) graphql.Marshaler {
 			return marshalO__Field2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐFieldᚄ(ctx, ec, selections, v)
 		},
@@ -4068,6 +4154,7 @@ func ___Type_interfaces(ctx context.Context, ec *executionContext, field graphql
 			return obj.Interfaces(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Type) graphql.Marshaler {
 			return marshalO__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐTypeᚄ(ctx, ec, selections, v)
 		},
@@ -4100,6 +4187,7 @@ func ___Type_possibleTypes(ctx context.Context, ec *executionContext, field grap
 			return obj.PossibleTypes(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Type) graphql.Marshaler {
 			return marshalO__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐTypeᚄ(ctx, ec, selections, v)
 		},
@@ -4133,6 +4221,7 @@ func ___Type_enumValues(ctx context.Context, ec *executionContext, field graphql
 			return obj.EnumValues(fc.Args["includeDeprecated"].(bool)), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.EnumValue) graphql.Marshaler {
 			return marshalO__EnumValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐEnumValueᚄ(ctx, ec, selections, v)
 		},
@@ -4177,6 +4266,7 @@ func ___Type_inputFields(ctx context.Context, ec *executionContext, field graphq
 			return obj.VisibleInputFields(fc.Args["includeDeprecated"].(bool)), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.InputValue) graphql.Marshaler {
 			return marshalO__InputValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValueᚄ(ctx, ec, selections, v)
 		},
@@ -4220,6 +4310,7 @@ func ___Type_ofType(ctx context.Context, ec *executionContext, field graphql.Col
 			return obj.OfType(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -4252,6 +4343,7 @@ func ___Type_isOneOf(ctx context.Context, ec *executionContext, field graphql.Co
 			return obj.IsOneOf(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
 			return marshalOBoolean2bool(ctx, ec, selections, v)
 		},

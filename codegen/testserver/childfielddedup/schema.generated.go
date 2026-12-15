@@ -146,6 +146,7 @@ func _Article_id(ctx context.Context, ec *executionContext, field graphql.Collec
 			return obj.ID, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNID2string(ctx, ec, selections, v)
 		},
@@ -169,6 +170,7 @@ func _Article_headline(ctx context.Context, ec *executionContext, field graphql.
 			return obj.Headline, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -192,6 +194,7 @@ func _Article_author(ctx context.Context, ec *executionContext, field graphql.Co
 			return obj.Author, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *Author) graphql.Marshaler {
 			return marshalNAuthor2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐAuthor(ctx, ec, selections, v)
 		},
@@ -224,6 +227,7 @@ func _Article_assignee(ctx context.Context, ec *executionContext, field graphql.
 			return obj.Assignee, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *User) graphql.Marshaler {
 			return marshalOUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐUser(ctx, ec, selections, v)
 		},
@@ -256,6 +260,7 @@ func _Author_id(ctx context.Context, ec *executionContext, field graphql.Collect
 			return obj.ID, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNID2string(ctx, ec, selections, v)
 		},
@@ -279,6 +284,7 @@ func _Author_name(ctx context.Context, ec *executionContext, field graphql.Colle
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -302,6 +308,7 @@ func _Author_email(ctx context.Context, ec *executionContext, field graphql.Coll
 			return obj.Email, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -325,6 +332,7 @@ func _Book_id(ctx context.Context, ec *executionContext, field graphql.Collected
 			return obj.ID, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNID2string(ctx, ec, selections, v)
 		},
@@ -348,6 +356,7 @@ func _Book_title(ctx context.Context, ec *executionContext, field graphql.Collec
 			return obj.Title, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -371,6 +380,7 @@ func _Book_author(ctx context.Context, ec *executionContext, field graphql.Colle
 			return obj.Author, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *Author) graphql.Marshaler {
 			return marshalNAuthor2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐAuthor(ctx, ec, selections, v)
 		},
@@ -403,6 +413,7 @@ func _Book_reviewer(ctx context.Context, ec *executionContext, field graphql.Col
 			return obj.Reviewer, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *User) graphql.Marshaler {
 			return marshalOUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐUser(ctx, ec, selections, v)
 		},
@@ -435,6 +446,7 @@ func _Book_editor(ctx context.Context, ec *executionContext, field graphql.Colle
 			return obj.Editor, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *User) graphql.Marshaler {
 			return marshalOUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐUser(ctx, ec, selections, v)
 		},
@@ -467,6 +479,7 @@ func _Comment_id(ctx context.Context, ec *executionContext, field graphql.Collec
 			return obj.ID, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNID2string(ctx, ec, selections, v)
 		},
@@ -490,6 +503,7 @@ func _Comment_text(ctx context.Context, ec *executionContext, field graphql.Coll
 			return obj.Text, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -513,6 +527,7 @@ func _Comment_commenter(ctx context.Context, ec *executionContext, field graphql
 			return obj.Commenter, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *User) graphql.Marshaler {
 			return marshalNUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐUser(ctx, ec, selections, v)
 		},
@@ -545,6 +560,7 @@ func _Invoice_id(ctx context.Context, ec *executionContext, field graphql.Collec
 			return obj.ID, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNID2string(ctx, ec, selections, v)
 		},
@@ -568,6 +584,7 @@ func _Invoice_total(ctx context.Context, ec *executionContext, field graphql.Col
 			return obj.Total, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -591,6 +608,7 @@ func _Invoice_createdBy(ctx context.Context, ec *executionContext, field graphql
 			return ec.Resolvers.Invoice().CreatedBy(ctx, obj)
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *User) graphql.Marshaler {
 			return marshalNUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐUser(ctx, ec, selections, v)
 		},
@@ -623,6 +641,7 @@ func _Invoice_approvedBy(ctx context.Context, ec *executionContext, field graphq
 			return ec.Resolvers.Invoice().ApprovedBy(ctx, obj)
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *User) graphql.Marshaler {
 			return marshalOUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐUser(ctx, ec, selections, v)
 		},
@@ -656,6 +675,7 @@ func _Query_book(ctx context.Context, ec *executionContext, field graphql.Collec
 			return ec.Resolvers.Query().Book(ctx, fc.Args["id"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *Book) graphql.Marshaler {
 			return marshalOBook2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐBook(ctx, ec, selections, v)
 		},
@@ -700,6 +720,7 @@ func _Query_article(ctx context.Context, ec *executionContext, field graphql.Col
 			return ec.Resolvers.Query().Article(ctx, fc.Args["id"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *Article) graphql.Marshaler {
 			return marshalOArticle2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐArticle(ctx, ec, selections, v)
 		},
@@ -744,6 +765,7 @@ func _Query_review(ctx context.Context, ec *executionContext, field graphql.Coll
 			return ec.Resolvers.Query().Review(ctx, fc.Args["id"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *Review) graphql.Marshaler {
 			return marshalOReview2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐReview(ctx, ec, selections, v)
 		},
@@ -788,6 +810,7 @@ func _Query_comment(ctx context.Context, ec *executionContext, field graphql.Col
 			return ec.Resolvers.Query().Comment(ctx, fc.Args["id"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *Comment) graphql.Marshaler {
 			return marshalOComment2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐComment(ctx, ec, selections, v)
 		},
@@ -832,6 +855,7 @@ func _Query_task(ctx context.Context, ec *executionContext, field graphql.Collec
 			return ec.Resolvers.Query().Task(ctx, fc.Args["id"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *Task) graphql.Marshaler {
 			return marshalOTask2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐTask(ctx, ec, selections, v)
 		},
@@ -876,6 +900,7 @@ func _Query_invoice(ctx context.Context, ec *executionContext, field graphql.Col
 			return ec.Resolvers.Query().Invoice(ctx, fc.Args["id"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *Invoice) graphql.Marshaler {
 			return marshalOInvoice2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐInvoice(ctx, ec, selections, v)
 		},
@@ -920,6 +945,7 @@ func _Query___type(ctx context.Context, ec *executionContext, field graphql.Coll
 			return ec.IntrospectType(fc.Args["name"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -963,6 +989,7 @@ func _Query___schema(ctx context.Context, ec *executionContext, field graphql.Co
 			return ec.IntrospectSchema()
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Schema) graphql.Marshaler {
 			return marshalN__Schema2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐSchema(ctx, ec, selections, v)
 		},
@@ -995,6 +1022,7 @@ func _Review_id(ctx context.Context, ec *executionContext, field graphql.Collect
 			return obj.ID, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNID2string(ctx, ec, selections, v)
 		},
@@ -1018,6 +1046,7 @@ func _Review_body(ctx context.Context, ec *executionContext, field graphql.Colle
 			return obj.Body, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -1041,6 +1070,7 @@ func _Review_author(ctx context.Context, ec *executionContext, field graphql.Col
 			return obj.Author, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *Author) graphql.Marshaler {
 			return marshalNAuthor2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐAuthor(ctx, ec, selections, v)
 		},
@@ -1073,6 +1103,7 @@ func _Review_moderator(ctx context.Context, ec *executionContext, field graphql.
 			return obj.Moderator, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *User) graphql.Marshaler {
 			return marshalOUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐUser(ctx, ec, selections, v)
 		},
@@ -1105,6 +1136,7 @@ func _Task_id(ctx context.Context, ec *executionContext, field graphql.Collected
 			return obj.ID, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNID2string(ctx, ec, selections, v)
 		},
@@ -1128,6 +1160,7 @@ func _Task_title(ctx context.Context, ec *executionContext, field graphql.Collec
 			return obj.Title, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -1151,6 +1184,7 @@ func _Task_assignee(ctx context.Context, ec *executionContext, field graphql.Col
 			return obj.Assignee, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *User) graphql.Marshaler {
 			return marshalNUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐUser(ctx, ec, selections, v)
 		},
@@ -1183,6 +1217,7 @@ func _Task_reporter(ctx context.Context, ec *executionContext, field graphql.Col
 			return obj.Reporter, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *User) graphql.Marshaler {
 			return marshalOUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋchildfielddedupᚐUser(ctx, ec, selections, v)
 		},
@@ -1215,6 +1250,7 @@ func _User_id(ctx context.Context, ec *executionContext, field graphql.Collected
 			return obj.ID, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNID2string(ctx, ec, selections, v)
 		},
@@ -1238,6 +1274,7 @@ func _User_name(ctx context.Context, ec *executionContext, field graphql.Collect
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -1261,6 +1298,7 @@ func _User_email(ctx context.Context, ec *executionContext, field graphql.Collec
 			return obj.Email, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -1284,6 +1322,7 @@ func _User_phone(ctx context.Context, ec *executionContext, field graphql.Collec
 			return obj.Phone, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -1307,6 +1346,7 @@ func _User_avatar(ctx context.Context, ec *executionContext, field graphql.Colle
 			return obj.Avatar, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -1330,6 +1370,7 @@ func _User_role(ctx context.Context, ec *executionContext, field graphql.Collect
 			return obj.Role, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -1353,6 +1394,7 @@ func _User_status(ctx context.Context, ec *executionContext, field graphql.Colle
 			return obj.Status, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -1376,6 +1418,7 @@ func _User_language(ctx context.Context, ec *executionContext, field graphql.Col
 			return obj.Language, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -1399,6 +1442,7 @@ func _User_timezone(ctx context.Context, ec *executionContext, field graphql.Col
 			return obj.Timezone, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -1422,6 +1466,7 @@ func _User_createdAt(ctx context.Context, ec *executionContext, field graphql.Co
 			return obj.CreatedAt, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},

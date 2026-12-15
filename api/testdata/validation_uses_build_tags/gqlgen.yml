@@ -1,0 +1,22 @@
+schema:
+  - graph/*.graphqls
+
+exec:
+  filename: graph/generated.go
+  package: graph
+
+model:
+  filename: graph/model/models_gen.go
+  package: model
+
+resolver:
+  layout: follow-schema
+  dir: graph
+  package: graph
+
+go_build_tags:
+  - gqlgen_validation_tag
+
+models:
+  Todo:
+    model: github.com/99designs/gqlgen/api/testdata/validation_uses_build_tags/graph/model.Todo

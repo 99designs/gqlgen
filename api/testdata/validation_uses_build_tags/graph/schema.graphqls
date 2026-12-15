@@ -1,0 +1,7 @@
+type Todo {
+  id: ID!
+}
+
+type Query {
+  todo: Todo
+}

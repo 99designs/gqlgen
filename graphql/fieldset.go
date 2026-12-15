@@ -222,8 +222,8 @@ func (m *FieldSet) MarshalGQL(writer io.Writer) {
 
 func (m *FieldSet) allFieldValues() iter.Seq2[*CollectedField, Marshaler] {
 	return func(yield func(*CollectedField, Marshaler) bool) {
-		for i, field := range m.fields {
-			if !yield(&field, m.Values[i]) {
+		for i := range m.fields {
+			if !yield(&m.fields[i], m.Values[i]) {
 				return
 			}
 		}

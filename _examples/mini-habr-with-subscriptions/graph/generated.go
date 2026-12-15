@@ -131,39 +131,60 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Comment":
+		return e.complexityComment(ctx, ec, field, childComplexity, rawArgs)
+	case "CommentConnection":
+		return e.complexityCommentConnection(ctx, ec, field, childComplexity, rawArgs)
+	case "CommentEdge":
+		return e.complexityCommentEdge(ctx, ec, field, childComplexity, rawArgs)
+	case "Mutation":
+		return e.complexityMutation(ctx, ec, field, childComplexity, rawArgs)
+	case "PageInfo":
+		return e.complexityPageInfo(ctx, ec, field, childComplexity, rawArgs)
+	case "Post":
+		return e.complexityPost(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Subscription":
+		return e.complexitySubscription(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Comment.authorID":
+func (e *executableSchema) complexityComment(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "authorID":
 		if e.ComplexityRoot.Comment.AuthorID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Comment.AuthorID(childComplexity), true
-	case "Comment.createDate":
+	case "createDate":
 		if e.ComplexityRoot.Comment.CreateDate == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Comment.CreateDate(childComplexity), true
-	case "Comment.id":
+	case "id":
 		if e.ComplexityRoot.Comment.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Comment.ID(childComplexity), true
-	case "Comment.parentID":
+	case "parentID":
 		if e.ComplexityRoot.Comment.ParentID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Comment.ParentID(childComplexity), true
-	case "Comment.postID":
+	case "postID":
 		if e.ComplexityRoot.Comment.PostID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Comment.PostID(childComplexity), true
-	case "Comment.replies":
+	case "replies":
 		if e.ComplexityRoot.Comment.Replies == nil {
 			break
 		}
@@ -174,40 +195,55 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Comment.Replies(childComplexity, args["first"].(*int32), args["after"].(*string)), true
-	case "Comment.text":
+	case "text":
 		if e.ComplexityRoot.Comment.Text == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Comment.Text(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "CommentConnection.edges":
+func (e *executableSchema) complexityCommentConnection(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "edges":
 		if e.ComplexityRoot.CommentConnection.Edges == nil {
 			break
 		}
 
 		return e.ComplexityRoot.CommentConnection.Edges(childComplexity), true
-	case "CommentConnection.pageInfo":
+	case "pageInfo":
 		if e.ComplexityRoot.CommentConnection.PageInfo == nil {
 			break
 		}
 
 		return e.ComplexityRoot.CommentConnection.PageInfo(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "CommentEdge.cursor":
+func (e *executableSchema) complexityCommentEdge(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "cursor":
 		if e.ComplexityRoot.CommentEdge.Cursor == nil {
 			break
 		}
 
 		return e.ComplexityRoot.CommentEdge.Cursor(childComplexity), true
-	case "CommentEdge.node":
+	case "node":
 		if e.ComplexityRoot.CommentEdge.Node == nil {
 			break
 		}
 
 		return e.ComplexityRoot.CommentEdge.Node(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Mutation.addComment":
+func (e *executableSchema) complexityMutation(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "addComment":
 		if e.ComplexityRoot.Mutation.AddComment == nil {
 			break
 		}
@@ -218,7 +254,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.AddComment(childComplexity, args["commentInput"].(model.NewComment)), true
-	case "Mutation.addPost":
+	case "addPost":
 		if e.ComplexityRoot.Mutation.AddPost == nil {
 			break
 		}
@@ -229,7 +265,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.AddPost(childComplexity, args["postInput"].(model.NewPost)), true
-	case "Mutation.updateEnableComment":
+	case "updateEnableComment":
 		if e.ComplexityRoot.Mutation.UpdateEnableComment == nil {
 			break
 		}
@@ -240,27 +276,37 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.UpdateEnableComment(childComplexity, args["postID"].(int64), args["authorID"].(uuid.UUID), args["commentsEnabled"].(bool)), true
+	}
+	return 0, false
+}
 
-	case "PageInfo.endCursor":
+func (e *executableSchema) complexityPageInfo(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "endCursor":
 		if e.ComplexityRoot.PageInfo.EndCursor == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PageInfo.EndCursor(childComplexity), true
-	case "PageInfo.hasNextPage":
+	case "hasNextPage":
 		if e.ComplexityRoot.PageInfo.HasNextPage == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PageInfo.HasNextPage(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Post.authorID":
+func (e *executableSchema) complexityPost(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "authorID":
 		if e.ComplexityRoot.Post.AuthorID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Post.AuthorID(childComplexity), true
-	case "Post.comments":
+	case "comments":
 		if e.ComplexityRoot.Post.Comments == nil {
 			break
 		}
@@ -271,38 +317,43 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Post.Comments(childComplexity, args["first"].(*int32), args["after"].(*string)), true
-	case "Post.commentsEnabled":
+	case "commentsEnabled":
 		if e.ComplexityRoot.Post.CommentsEnabled == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Post.CommentsEnabled(childComplexity), true
-	case "Post.createDate":
+	case "createDate":
 		if e.ComplexityRoot.Post.CreateDate == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Post.CreateDate(childComplexity), true
-	case "Post.id":
+	case "id":
 		if e.ComplexityRoot.Post.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Post.ID(childComplexity), true
-	case "Post.text":
+	case "text":
 		if e.ComplexityRoot.Post.Text == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Post.Text(childComplexity), true
-	case "Post.title":
+	case "title":
 		if e.ComplexityRoot.Post.Title == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Post.Title(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.post":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "post":
 		if e.ComplexityRoot.Query.Post == nil {
 			break
 		}
@@ -313,14 +364,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Post(childComplexity, args["postID"].(int64)), true
-	case "Query.posts":
+	case "posts":
 		if e.ComplexityRoot.Query.Posts == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Posts(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Subscription.commentAdded":
+func (e *executableSchema) complexitySubscription(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "commentAdded":
 		if e.ComplexityRoot.Subscription.CommentAdded == nil {
 			break
 		}
@@ -331,7 +387,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Subscription.CommentAdded(childComplexity, args["postID"].(int64)), true
-
 	}
 	return 0, false
 }

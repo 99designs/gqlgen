@@ -107,53 +107,82 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "CustomZeekIntel":
+		return e.complexityCustomZeekIntel(ctx, ec, field, childComplexity, rawArgs)
+	case "Indicator":
+		return e.complexityIndicator(ctx, ec, field, childComplexity, rawArgs)
+	case "Mutation":
+		return e.complexityMutation(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Test":
+		return e.complexityTest(ctx, ec, field, childComplexity, rawArgs)
+	case "Todo":
+		return e.complexityTodo(ctx, ec, field, childComplexity, rawArgs)
+	case "User":
+		return e.complexityUser(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "CustomZeekIntel.extraField":
+func (e *executableSchema) complexityCustomZeekIntel(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "extraField":
 		if e.ComplexityRoot.CustomZeekIntel.ExtraField == nil {
 			break
 		}
 
 		return e.ComplexityRoot.CustomZeekIntel.ExtraField(childComplexity), true
-	case "CustomZeekIntel.id":
+	case "id":
 		if e.ComplexityRoot.CustomZeekIntel.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.CustomZeekIntel.ID(childComplexity), true
-	case "CustomZeekIntel.name":
+	case "name":
 		if e.ComplexityRoot.CustomZeekIntel.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.CustomZeekIntel.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Indicator.id":
+func (e *executableSchema) complexityIndicator(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.Indicator.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Indicator.ID(childComplexity), true
-	case "Indicator.indicator":
+	case "indicator":
 		if e.ComplexityRoot.Indicator.Indicator == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Indicator.Indicator(childComplexity), true
-	case "Indicator.indicatorType":
+	case "indicatorType":
 		if e.ComplexityRoot.Indicator.IndicatorType == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Indicator.IndicatorType(childComplexity), true
-	case "Indicator.metaSource":
+	case "metaSource":
 		if e.ComplexityRoot.Indicator.MetaSource == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Indicator.MetaSource(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Mutation.addIndicator":
+func (e *executableSchema) complexityMutation(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "addIndicator":
 		if e.ComplexityRoot.Mutation.AddIndicator == nil {
 			break
 		}
@@ -164,7 +193,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.AddIndicator(childComplexity, args["input"].(model.IndicatorInput)), true
-	case "Mutation.createTodo":
+	case "createTodo":
 		if e.ComplexityRoot.Mutation.CreateTodo == nil {
 			break
 		}
@@ -175,8 +204,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.CreateTodo(childComplexity, args["input"].(model.NewTodo)), true
+	}
+	return 0, false
+}
 
-	case "Query.getYaSome":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "getYaSome":
 		if e.ComplexityRoot.Query.GetYaSome == nil {
 			break
 		}
@@ -187,65 +221,78 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.GetYaSome(childComplexity, args["input"].(*model.CustomInput)), true
-
-	case "Query.tezz":
+	case "tezz":
 		if e.ComplexityRoot.Query.Tezz == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Tezz(childComplexity), true
-	case "Query.todos":
+	case "todos":
 		if e.ComplexityRoot.Query.Todos == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Todos(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Test.id":
+func (e *executableSchema) complexityTest(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.Test.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Test.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Todo.done":
+func (e *executableSchema) complexityTodo(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "done":
 		if e.ComplexityRoot.Todo.Done == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Todo.Done(childComplexity), true
-	case "Todo.id":
+	case "id":
 		if e.ComplexityRoot.Todo.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Todo.ID(childComplexity), true
-	case "Todo.text":
+	case "text":
 		if e.ComplexityRoot.Todo.Text == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Todo.Text(childComplexity), true
-	case "Todo.user":
+	case "user":
 		if e.ComplexityRoot.Todo.User == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Todo.User(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "User.id":
+func (e *executableSchema) complexityUser(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.User.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.ID(childComplexity), true
-	case "User.name":
+	case "name":
 		if e.ComplexityRoot.User.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Name(childComplexity), true
-
 	}
 	return 0, false
 }

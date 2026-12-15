@@ -98,22 +98,42 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "EmailHost":
+		return e.complexityEmailHost(ctx, ec, field, childComplexity, rawArgs)
+	case "Entity":
+		return e.complexityEntity(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "User":
+		return e.complexityUser(ctx, ec, field, childComplexity, rawArgs)
+	case "_Service":
+		return e.complexity_Service(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "EmailHost.id":
+func (e *executableSchema) complexityEmailHost(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.EmailHost.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.EmailHost.ID(childComplexity), true
-	case "EmailHost.name":
+	case "name":
 		if e.ComplexityRoot.EmailHost.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.EmailHost.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Entity.findEmailHostByID":
+func (e *executableSchema) complexityEntity(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "findEmailHostByID":
 		if e.ComplexityRoot.Entity.FindEmailHostByID == nil {
 			break
 		}
@@ -124,7 +144,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindEmailHostByID(childComplexity, args["id"].(string)), true
-	case "Entity.findUserByID":
+	case "findUserByID":
 		if e.ComplexityRoot.Entity.FindUserByID == nil {
 			break
 		}
@@ -135,20 +155,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindUserByID(childComplexity, args["id"].(string)), true
+	}
+	return 0, false
+}
 
-	case "Query.me":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "me":
 		if e.ComplexityRoot.Query.Me == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Me(childComplexity), true
-	case "Query._service":
+	case "_service":
 		if e.ComplexityRoot.Query.__resolve__service == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.__resolve__service(childComplexity), true
-	case "Query._entities":
+	case "_entities":
 		if e.ComplexityRoot.Query.__resolve_entities == nil {
 			break
 		}
@@ -159,39 +184,48 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
+	}
+	return 0, false
+}
 
-	case "User.email":
+func (e *executableSchema) complexityUser(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "email":
 		if e.ComplexityRoot.User.Email == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Email(childComplexity), true
-	case "User.host":
+	case "host":
 		if e.ComplexityRoot.User.Host == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Host(childComplexity), true
-	case "User.id":
+	case "id":
 		if e.ComplexityRoot.User.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.ID(childComplexity), true
-	case "User.username":
+	case "username":
 		if e.ComplexityRoot.User.Username == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Username(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "_Service.sdl":
+func (e *executableSchema) complexity_Service(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "sdl":
 		if e.ComplexityRoot._Service.SDL == nil {
 			break
 		}
 
 		return e.ComplexityRoot._Service.SDL(childComplexity), true
-
 	}
 	return 0, false
 }

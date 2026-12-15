@@ -98,9 +98,26 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Entity":
+		return e.complexityEntity(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "User":
+		return e.complexityUser(ctx, ec, field, childComplexity, rawArgs)
+	case "Video":
+		return e.complexityVideo(ctx, ec, field, childComplexity, rawArgs)
+	case "VideoProgress":
+		return e.complexityVideoProgress(ctx, ec, field, childComplexity, rawArgs)
+	case "_Service":
+		return e.complexity_Service(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Entity.findUserByID":
+func (e *executableSchema) complexityEntity(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "findUserByID":
 		if e.ComplexityRoot.Entity.FindUserByID == nil {
 			break
 		}
@@ -111,14 +128,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindUserByID(childComplexity, args["id"].(string)), true
+	}
+	return 0, false
+}
 
-	case "Query._service":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "_service":
 		if e.ComplexityRoot.Query.__resolve__service == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.__resolve__service(childComplexity), true
-	case "Query._entities":
+	case "_entities":
 		if e.ComplexityRoot.Query.__resolve_entities == nil {
 			break
 		}
@@ -129,20 +151,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
+	}
+	return 0, false
+}
 
-	case "User.greeting":
+func (e *executableSchema) complexityUser(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "greeting":
 		if e.ComplexityRoot.User.Greeting == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Greeting(childComplexity), true
-	case "User.id":
+	case "id":
 		if e.ComplexityRoot.User.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.ID(childComplexity), true
-	case "User.progress":
+	case "progress":
 		if e.ComplexityRoot.User.Progress == nil {
 			break
 		}
@@ -153,52 +180,66 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.User.Progress(childComplexity, args["since"].(*string)), true
-	case "User.username":
+	case "username":
 		if e.ComplexityRoot.User.Username == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Username(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Video.id":
+func (e *executableSchema) complexityVideo(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.Video.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Video.ID(childComplexity), true
-	case "Video.title":
+	case "title":
 		if e.ComplexityRoot.Video.Title == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Video.Title(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "VideoProgress.completedOn":
+func (e *executableSchema) complexityVideoProgress(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "completedOn":
 		if e.ComplexityRoot.VideoProgress.CompletedOn == nil {
 			break
 		}
 
 		return e.ComplexityRoot.VideoProgress.CompletedOn(childComplexity), true
-	case "VideoProgress.percent":
+	case "percent":
 		if e.ComplexityRoot.VideoProgress.Percent == nil {
 			break
 		}
 
 		return e.ComplexityRoot.VideoProgress.Percent(childComplexity), true
-	case "VideoProgress.video":
+	case "video":
 		if e.ComplexityRoot.VideoProgress.Video == nil {
 			break
 		}
 
 		return e.ComplexityRoot.VideoProgress.Video(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "_Service.sdl":
+func (e *executableSchema) complexity_Service(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "sdl":
 		if e.ComplexityRoot._Service.SDL == nil {
 			break
 		}
 
 		return e.ComplexityRoot._Service.SDL(childComplexity), true
-
 	}
 	return 0, false
 }

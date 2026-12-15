@@ -199,35 +199,90 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "CustomIDEntity":
+		return e.complexityCustomIDEntity(ctx, ec, field, childComplexity, rawArgs)
+	case "CustomIDOwner":
+		return e.complexityCustomIDOwner(ctx, ec, field, childComplexity, rawArgs)
+	case "Entity":
+		return e.complexityEntity(ctx, ec, field, childComplexity, rawArgs)
+	case "Hello":
+		return e.complexityHello(ctx, ec, field, childComplexity, rawArgs)
+	case "HelloMultiSingleKeys":
+		return e.complexityHelloMultiSingleKeys(ctx, ec, field, childComplexity, rawArgs)
+	case "HelloWithErrors":
+		return e.complexityHelloWithErrors(ctx, ec, field, childComplexity, rawArgs)
+	case "MultiCustomIDEntity":
+		return e.complexityMultiCustomIDEntity(ctx, ec, field, childComplexity, rawArgs)
+	case "MultiHello":
+		return e.complexityMultiHello(ctx, ec, field, childComplexity, rawArgs)
+	case "MultiHelloMultipleRequires":
+		return e.complexityMultiHelloMultipleRequires(ctx, ec, field, childComplexity, rawArgs)
+	case "MultiHelloRequires":
+		return e.complexityMultiHelloRequires(ctx, ec, field, childComplexity, rawArgs)
+	case "MultiHelloWithError":
+		return e.complexityMultiHelloWithError(ctx, ec, field, childComplexity, rawArgs)
+	case "MultiPlanetRequiresNested":
+		return e.complexityMultiPlanetRequiresNested(ctx, ec, field, childComplexity, rawArgs)
+	case "PlanetMultipleRequires":
+		return e.complexityPlanetMultipleRequires(ctx, ec, field, childComplexity, rawArgs)
+	case "PlanetRequires":
+		return e.complexityPlanetRequires(ctx, ec, field, childComplexity, rawArgs)
+	case "PlanetRequiresNested":
+		return e.complexityPlanetRequiresNested(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "World":
+		return e.complexityWorld(ctx, ec, field, childComplexity, rawArgs)
+	case "WorldName":
+		return e.complexityWorldName(ctx, ec, field, childComplexity, rawArgs)
+	case "WorldWithMultipleKeys":
+		return e.complexityWorldWithMultipleKeys(ctx, ec, field, childComplexity, rawArgs)
+	case "_Service":
+		return e.complexity_Service(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "CustomIDEntity.id":
+func (e *executableSchema) complexityCustomIDEntity(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.CustomIDEntity.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.CustomIDEntity.ID(childComplexity), true
-	case "CustomIDEntity.optionalID":
+	case "optionalID":
 		if e.ComplexityRoot.CustomIDEntity.OptionalID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.CustomIDEntity.OptionalID(childComplexity), true
-	case "CustomIDEntity.owner":
+	case "owner":
 		if e.ComplexityRoot.CustomIDEntity.Owner == nil {
 			break
 		}
 
 		return e.ComplexityRoot.CustomIDEntity.Owner(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "CustomIDOwner.id":
+func (e *executableSchema) complexityCustomIDOwner(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.CustomIDOwner.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.CustomIDOwner.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Entity.findCustomIDEntityByIDAndOwnerIDAndOptionalID":
+func (e *executableSchema) complexityEntity(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "findCustomIDEntityByIDAndOwnerIDAndOptionalID":
 		if e.ComplexityRoot.Entity.FindCustomIDEntityByIDAndOwnerIDAndOptionalID == nil {
 			break
 		}
@@ -238,7 +293,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindCustomIDEntityByIDAndOwnerIDAndOptionalID(childComplexity, args["id"].(string), args["ownerID"].(string), args["optionalID"].(*string)), true
-	case "Entity.findHelloByName":
+	case "findHelloByName":
 		if e.ComplexityRoot.Entity.FindHelloByName == nil {
 			break
 		}
@@ -249,7 +304,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindHelloByName(childComplexity, args["name"].(string)), true
-	case "Entity.findHelloMultiSingleKeysByKey1AndKey2":
+	case "findHelloMultiSingleKeysByKey1AndKey2":
 		if e.ComplexityRoot.Entity.FindHelloMultiSingleKeysByKey1AndKey2 == nil {
 			break
 		}
@@ -260,7 +315,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindHelloMultiSingleKeysByKey1AndKey2(childComplexity, args["key1"].(string), args["key2"].(string)), true
-	case "Entity.findHelloWithErrorsByName":
+	case "findHelloWithErrorsByName":
 		if e.ComplexityRoot.Entity.FindHelloWithErrorsByName == nil {
 			break
 		}
@@ -271,7 +326,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindHelloWithErrorsByName(childComplexity, args["name"].(string)), true
-	case "Entity.findManyMultiCustomIDEntityByIDAndOwnerIDAndOptionalIDs":
+	case "findManyMultiCustomIDEntityByIDAndOwnerIDAndOptionalIDs":
 		if e.ComplexityRoot.Entity.FindManyMultiCustomIDEntityByIDAndOwnerIDAndOptionalIDs == nil {
 			break
 		}
@@ -282,7 +337,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindManyMultiCustomIDEntityByIDAndOwnerIDAndOptionalIDs(childComplexity, args["reps"].([]*model.MultiCustomIDEntityByIDAndOwnerIDAndOptionalIDsInput)), true
-	case "Entity.findManyMultiHelloByNames":
+	case "findManyMultiHelloByNames":
 		if e.ComplexityRoot.Entity.FindManyMultiHelloByNames == nil {
 			break
 		}
@@ -293,7 +348,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindManyMultiHelloByNames(childComplexity, args["reps"].([]*model.MultiHelloByNamesInput)), true
-	case "Entity.findManyMultiHelloMultipleRequiresByNames":
+	case "findManyMultiHelloMultipleRequiresByNames":
 		if e.ComplexityRoot.Entity.FindManyMultiHelloMultipleRequiresByNames == nil {
 			break
 		}
@@ -304,7 +359,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindManyMultiHelloMultipleRequiresByNames(childComplexity, args["reps"].([]*model.MultiHelloMultipleRequiresByNamesInput)), true
-	case "Entity.findManyMultiHelloRequiresByNames":
+	case "findManyMultiHelloRequiresByNames":
 		if e.ComplexityRoot.Entity.FindManyMultiHelloRequiresByNames == nil {
 			break
 		}
@@ -315,7 +370,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindManyMultiHelloRequiresByNames(childComplexity, args["reps"].([]*model.MultiHelloRequiresByNamesInput)), true
-	case "Entity.findManyMultiHelloWithErrorByNames":
+	case "findManyMultiHelloWithErrorByNames":
 		if e.ComplexityRoot.Entity.FindManyMultiHelloWithErrorByNames == nil {
 			break
 		}
@@ -326,7 +381,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindManyMultiHelloWithErrorByNames(childComplexity, args["reps"].([]*model.MultiHelloWithErrorByNamesInput)), true
-	case "Entity.findManyMultiPlanetRequiresNestedByNames":
+	case "findManyMultiPlanetRequiresNestedByNames":
 		if e.ComplexityRoot.Entity.FindManyMultiPlanetRequiresNestedByNames == nil {
 			break
 		}
@@ -337,7 +392,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindManyMultiPlanetRequiresNestedByNames(childComplexity, args["reps"].([]*model.MultiPlanetRequiresNestedByNamesInput)), true
-	case "Entity.findPlanetMultipleRequiresByName":
+	case "findPlanetMultipleRequiresByName":
 		if e.ComplexityRoot.Entity.FindPlanetMultipleRequiresByName == nil {
 			break
 		}
@@ -348,7 +403,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindPlanetMultipleRequiresByName(childComplexity, args["name"].(string)), true
-	case "Entity.findPlanetRequiresByName":
+	case "findPlanetRequiresByName":
 		if e.ComplexityRoot.Entity.FindPlanetRequiresByName == nil {
 			break
 		}
@@ -359,7 +414,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindPlanetRequiresByName(childComplexity, args["name"].(string)), true
-	case "Entity.findPlanetRequiresNestedByName":
+	case "findPlanetRequiresNestedByName":
 		if e.ComplexityRoot.Entity.FindPlanetRequiresNestedByName == nil {
 			break
 		}
@@ -370,7 +425,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindPlanetRequiresNestedByName(childComplexity, args["name"].(string)), true
-	case "Entity.findWorldByHelloNameAndFoo":
+	case "findWorldByHelloNameAndFoo":
 		if e.ComplexityRoot.Entity.FindWorldByHelloNameAndFoo == nil {
 			break
 		}
@@ -381,7 +436,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindWorldByHelloNameAndFoo(childComplexity, args["helloName"].(string), args["foo"].(string)), true
-	case "Entity.findWorldNameByName":
+	case "findWorldNameByName":
 		if e.ComplexityRoot.Entity.FindWorldNameByName == nil {
 			break
 		}
@@ -392,7 +447,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindWorldNameByName(childComplexity, args["name"].(string)), true
-	case "Entity.findWorldWithMultipleKeysByBar":
+	case "findWorldWithMultipleKeysByBar":
 		if e.ComplexityRoot.Entity.FindWorldWithMultipleKeysByBar == nil {
 			break
 		}
@@ -403,7 +458,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindWorldWithMultipleKeysByBar(childComplexity, args["bar"].(int)), true
-	case "Entity.findWorldWithMultipleKeysByHelloNameAndFoo":
+	case "findWorldWithMultipleKeysByHelloNameAndFoo":
 		if e.ComplexityRoot.Entity.FindWorldWithMultipleKeysByHelloNameAndFoo == nil {
 			break
 		}
@@ -414,206 +469,271 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindWorldWithMultipleKeysByHelloNameAndFoo(childComplexity, args["helloName"].(string), args["foo"].(string)), true
+	}
+	return 0, false
+}
 
-	case "Hello.name":
+func (e *executableSchema) complexityHello(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "name":
 		if e.ComplexityRoot.Hello.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Hello.Name(childComplexity), true
-	case "Hello.secondary":
+	case "secondary":
 		if e.ComplexityRoot.Hello.Secondary == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Hello.Secondary(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "HelloMultiSingleKeys.key1":
+func (e *executableSchema) complexityHelloMultiSingleKeys(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "key1":
 		if e.ComplexityRoot.HelloMultiSingleKeys.Key1 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.HelloMultiSingleKeys.Key1(childComplexity), true
-	case "HelloMultiSingleKeys.key2":
+	case "key2":
 		if e.ComplexityRoot.HelloMultiSingleKeys.Key2 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.HelloMultiSingleKeys.Key2(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "HelloWithErrors.name":
+func (e *executableSchema) complexityHelloWithErrors(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "name":
 		if e.ComplexityRoot.HelloWithErrors.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.HelloWithErrors.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "MultiCustomIDEntity.id":
+func (e *executableSchema) complexityMultiCustomIDEntity(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.MultiCustomIDEntity.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiCustomIDEntity.ID(childComplexity), true
-	case "MultiCustomIDEntity.optionalID":
+	case "optionalID":
 		if e.ComplexityRoot.MultiCustomIDEntity.OptionalID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiCustomIDEntity.OptionalID(childComplexity), true
-	case "MultiCustomIDEntity.owner":
+	case "owner":
 		if e.ComplexityRoot.MultiCustomIDEntity.Owner == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiCustomIDEntity.Owner(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "MultiHello.name":
+func (e *executableSchema) complexityMultiHello(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "name":
 		if e.ComplexityRoot.MultiHello.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiHello.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "MultiHelloMultipleRequires.key1":
+func (e *executableSchema) complexityMultiHelloMultipleRequires(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "key1":
 		if e.ComplexityRoot.MultiHelloMultipleRequires.Key1 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiHelloMultipleRequires.Key1(childComplexity), true
-	case "MultiHelloMultipleRequires.key2":
+	case "key2":
 		if e.ComplexityRoot.MultiHelloMultipleRequires.Key2 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiHelloMultipleRequires.Key2(childComplexity), true
-	case "MultiHelloMultipleRequires.key3":
+	case "key3":
 		if e.ComplexityRoot.MultiHelloMultipleRequires.Key3 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiHelloMultipleRequires.Key3(childComplexity), true
-	case "MultiHelloMultipleRequires.name":
+	case "name":
 		if e.ComplexityRoot.MultiHelloMultipleRequires.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiHelloMultipleRequires.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "MultiHelloRequires.key1":
+func (e *executableSchema) complexityMultiHelloRequires(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "key1":
 		if e.ComplexityRoot.MultiHelloRequires.Key1 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiHelloRequires.Key1(childComplexity), true
-	case "MultiHelloRequires.key2":
+	case "key2":
 		if e.ComplexityRoot.MultiHelloRequires.Key2 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiHelloRequires.Key2(childComplexity), true
-	case "MultiHelloRequires.name":
+	case "name":
 		if e.ComplexityRoot.MultiHelloRequires.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiHelloRequires.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "MultiHelloWithError.name":
+func (e *executableSchema) complexityMultiHelloWithError(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "name":
 		if e.ComplexityRoot.MultiHelloWithError.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiHelloWithError.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "MultiPlanetRequiresNested.name":
+func (e *executableSchema) complexityMultiPlanetRequiresNested(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "name":
 		if e.ComplexityRoot.MultiPlanetRequiresNested.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiPlanetRequiresNested.Name(childComplexity), true
-	case "MultiPlanetRequiresNested.size":
+	case "size":
 		if e.ComplexityRoot.MultiPlanetRequiresNested.Size == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiPlanetRequiresNested.Size(childComplexity), true
-	case "MultiPlanetRequiresNested.world":
+	case "world":
 		if e.ComplexityRoot.MultiPlanetRequiresNested.World == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiPlanetRequiresNested.World(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "PlanetMultipleRequires.density":
+func (e *executableSchema) complexityPlanetMultipleRequires(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "density":
 		if e.ComplexityRoot.PlanetMultipleRequires.Density == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PlanetMultipleRequires.Density(childComplexity), true
-	case "PlanetMultipleRequires.diameter":
+	case "diameter":
 		if e.ComplexityRoot.PlanetMultipleRequires.Diameter == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PlanetMultipleRequires.Diameter(childComplexity), true
-	case "PlanetMultipleRequires.name":
+	case "name":
 		if e.ComplexityRoot.PlanetMultipleRequires.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PlanetMultipleRequires.Name(childComplexity), true
-	case "PlanetMultipleRequires.weight":
+	case "weight":
 		if e.ComplexityRoot.PlanetMultipleRequires.Weight == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PlanetMultipleRequires.Weight(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "PlanetRequires.diameter":
+func (e *executableSchema) complexityPlanetRequires(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "diameter":
 		if e.ComplexityRoot.PlanetRequires.Diameter == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PlanetRequires.Diameter(childComplexity), true
-	case "PlanetRequires.name":
+	case "name":
 		if e.ComplexityRoot.PlanetRequires.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PlanetRequires.Name(childComplexity), true
-	case "PlanetRequires.size":
+	case "size":
 		if e.ComplexityRoot.PlanetRequires.Size == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PlanetRequires.Size(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "PlanetRequiresNested.name":
+func (e *executableSchema) complexityPlanetRequiresNested(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "name":
 		if e.ComplexityRoot.PlanetRequiresNested.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PlanetRequiresNested.Name(childComplexity), true
-	case "PlanetRequiresNested.size":
+	case "size":
 		if e.ComplexityRoot.PlanetRequiresNested.Size == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PlanetRequiresNested.Size(childComplexity), true
-	case "PlanetRequiresNested.world":
+	case "world":
 		if e.ComplexityRoot.PlanetRequiresNested.World == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PlanetRequiresNested.World(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query._service":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "_service":
 		if e.ComplexityRoot.Query.__resolve__service == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.__resolve__service(childComplexity), true
-	case "Query._entities":
+	case "_entities":
 		if e.ComplexityRoot.Query.__resolve_entities == nil {
 			break
 		}
@@ -624,59 +744,78 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
+	}
+	return 0, false
+}
 
-	case "World.bar":
+func (e *executableSchema) complexityWorld(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "bar":
 		if e.ComplexityRoot.World.Bar == nil {
 			break
 		}
 
 		return e.ComplexityRoot.World.Bar(childComplexity), true
-	case "World.foo":
+	case "foo":
 		if e.ComplexityRoot.World.Foo == nil {
 			break
 		}
 
 		return e.ComplexityRoot.World.Foo(childComplexity), true
-	case "World.hello":
+	case "hello":
 		if e.ComplexityRoot.World.Hello == nil {
 			break
 		}
 
 		return e.ComplexityRoot.World.Hello(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "WorldName.name":
+func (e *executableSchema) complexityWorldName(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "name":
 		if e.ComplexityRoot.WorldName.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.WorldName.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "WorldWithMultipleKeys.bar":
+func (e *executableSchema) complexityWorldWithMultipleKeys(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "bar":
 		if e.ComplexityRoot.WorldWithMultipleKeys.Bar == nil {
 			break
 		}
 
 		return e.ComplexityRoot.WorldWithMultipleKeys.Bar(childComplexity), true
-	case "WorldWithMultipleKeys.foo":
+	case "foo":
 		if e.ComplexityRoot.WorldWithMultipleKeys.Foo == nil {
 			break
 		}
 
 		return e.ComplexityRoot.WorldWithMultipleKeys.Foo(childComplexity), true
-	case "WorldWithMultipleKeys.hello":
+	case "hello":
 		if e.ComplexityRoot.WorldWithMultipleKeys.Hello == nil {
 			break
 		}
 
 		return e.ComplexityRoot.WorldWithMultipleKeys.Hello(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "_Service.sdl":
+func (e *executableSchema) complexity_Service(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "sdl":
 		if e.ComplexityRoot._Service.SDL == nil {
 			break
 		}
 
 		return e.ComplexityRoot._Service.SDL(childComplexity), true
-
 	}
 	return 0, false
 }

@@ -88,9 +88,24 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Entity":
+		return e.complexityEntity(ctx, ec, field, childComplexity, rawArgs)
+	case "MultiPlanet":
+		return e.complexityMultiPlanet(ctx, ec, field, childComplexity, rawArgs)
+	case "Planet":
+		return e.complexityPlanet(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "_Service":
+		return e.complexity_Service(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Entity.findMultiPlanet":
+func (e *executableSchema) complexityEntity(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "findMultiPlanet":
 		if e.ComplexityRoot.Entity.FindMultiPlanet == nil {
 			break
 		}
@@ -101,7 +116,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindMultiPlanet(childComplexity, args["reps"].([]*model.MultiPlanetRepresentation)), true
-	case "Entity.findPlanet":
+	case "findPlanet":
 		if e.ComplexityRoot.Entity.FindPlanet == nil {
 			break
 		}
@@ -112,52 +127,67 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindPlanet(childComplexity, args["rep"].(model.PlanetRepresentation)), true
+	}
+	return 0, false
+}
 
-	case "MultiPlanet.diameter":
+func (e *executableSchema) complexityMultiPlanet(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "diameter":
 		if e.ComplexityRoot.MultiPlanet.Diameter == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiPlanet.Diameter(childComplexity), true
-	case "MultiPlanet.name":
+	case "name":
 		if e.ComplexityRoot.MultiPlanet.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiPlanet.Name(childComplexity), true
-	case "MultiPlanet.size":
+	case "size":
 		if e.ComplexityRoot.MultiPlanet.Size == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MultiPlanet.Size(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Planet.diameter":
+func (e *executableSchema) complexityPlanet(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "diameter":
 		if e.ComplexityRoot.Planet.Diameter == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Planet.Diameter(childComplexity), true
-	case "Planet.name":
+	case "name":
 		if e.ComplexityRoot.Planet.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Planet.Name(childComplexity), true
-	case "Planet.size":
+	case "size":
 		if e.ComplexityRoot.Planet.Size == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Planet.Size(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query._service":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "_service":
 		if e.ComplexityRoot.Query.__resolve__service == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.__resolve__service(childComplexity), true
-	case "Query._entities":
+	case "_entities":
 		if e.ComplexityRoot.Query.__resolve_entities == nil {
 			break
 		}
@@ -168,14 +198,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
+	}
+	return 0, false
+}
 
-	case "_Service.sdl":
+func (e *executableSchema) complexity_Service(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "sdl":
 		if e.ComplexityRoot._Service.SDL == nil {
 			break
 		}
 
 		return e.ComplexityRoot._Service.SDL(childComplexity), true
-
 	}
 	return 0, false
 }

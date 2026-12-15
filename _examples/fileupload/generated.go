@@ -85,34 +85,50 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "File":
+		return e.complexityFile(ctx, ec, field, childComplexity, rawArgs)
+	case "Mutation":
+		return e.complexityMutation(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "File.content":
+func (e *executableSchema) complexityFile(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "content":
 		if e.ComplexityRoot.File.Content == nil {
 			break
 		}
 
 		return e.ComplexityRoot.File.Content(childComplexity), true
-	case "File.contentType":
+	case "contentType":
 		if e.ComplexityRoot.File.ContentType == nil {
 			break
 		}
 
 		return e.ComplexityRoot.File.ContentType(childComplexity), true
-	case "File.id":
+	case "id":
 		if e.ComplexityRoot.File.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.File.ID(childComplexity), true
-	case "File.name":
+	case "name":
 		if e.ComplexityRoot.File.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.File.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Mutation.multipleUpload":
+func (e *executableSchema) complexityMutation(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "multipleUpload":
 		if e.ComplexityRoot.Mutation.MultipleUpload == nil {
 			break
 		}
@@ -123,7 +139,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.MultipleUpload(childComplexity, args["files"].([]*graphql.Upload)), true
-	case "Mutation.multipleUploadWithPayload":
+	case "multipleUploadWithPayload":
 		if e.ComplexityRoot.Mutation.MultipleUploadWithPayload == nil {
 			break
 		}
@@ -134,7 +150,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.MultipleUploadWithPayload(childComplexity, args["req"].([]*model.UploadFile)), true
-	case "Mutation.singleUpload":
+	case "singleUpload":
 		if e.ComplexityRoot.Mutation.SingleUpload == nil {
 			break
 		}
@@ -145,7 +161,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.SingleUpload(childComplexity, args["file"].(graphql.Upload)), true
-	case "Mutation.singleUploadWithPayload":
+	case "singleUploadWithPayload":
 		if e.ComplexityRoot.Mutation.SingleUploadWithPayload == nil {
 			break
 		}
@@ -156,14 +172,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.SingleUploadWithPayload(childComplexity, args["req"].(model.UploadFile)), true
+	}
+	return 0, false
+}
 
-	case "Query.empty":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "empty":
 		if e.ComplexityRoot.Query.Empty == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Empty(childComplexity), true
-
 	}
 	return 0, false
 }

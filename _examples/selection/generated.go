@@ -79,65 +79,85 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Like":
+		return e.complexityLike(ctx, ec, field, childComplexity, rawArgs)
+	case "Post":
+		return e.complexityPost(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Like.collected":
+func (e *executableSchema) complexityLike(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "collected":
 		if e.ComplexityRoot.Like.Collected == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Like.Collected(childComplexity), true
-	case "Like.reaction":
+	case "reaction":
 		if e.ComplexityRoot.Like.Reaction == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Like.Reaction(childComplexity), true
-	case "Like.selection":
+	case "selection":
 		if e.ComplexityRoot.Like.Selection == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Like.Selection(childComplexity), true
-	case "Like.sent":
+	case "sent":
 		if e.ComplexityRoot.Like.Sent == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Like.Sent(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Post.collected":
+func (e *executableSchema) complexityPost(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "collected":
 		if e.ComplexityRoot.Post.Collected == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Post.Collected(childComplexity), true
-	case "Post.message":
+	case "message":
 		if e.ComplexityRoot.Post.Message == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Post.Message(childComplexity), true
-	case "Post.selection":
+	case "selection":
 		if e.ComplexityRoot.Post.Selection == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Post.Selection(childComplexity), true
-	case "Post.sent":
+	case "sent":
 		if e.ComplexityRoot.Post.Sent == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Post.Sent(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.events":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "events":
 		if e.ComplexityRoot.Query.Events == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Events(childComplexity), true
-
 	}
 	return 0, false
 }

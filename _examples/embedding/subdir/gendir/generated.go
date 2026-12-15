@@ -72,41 +72,53 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "_Service":
+		return e.complexity_Service(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Query.inSchemadir":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "inSchemadir":
 		if e.ComplexityRoot.Query.InSchemadir == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.InSchemadir(childComplexity), true
-
-	case "Query.parentdir":
+	case "parentdir":
 		if e.ComplexityRoot.Query.Parentdir == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Parentdir(childComplexity), true
-	case "Query.subdir":
+	case "subdir":
 		if e.ComplexityRoot.Query.Subdir == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Subdir(childComplexity), true
-	case "Query._service":
+	case "_service":
 		if e.ComplexityRoot.Query.__resolve__service == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.__resolve__service(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "_Service.sdl":
+func (e *executableSchema) complexity_Service(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "sdl":
 		if e.ComplexityRoot._Service.SDL == nil {
 			break
 		}
 
 		return e.ComplexityRoot._Service.SDL(childComplexity), true
-
 	}
 	return 0, false
 }

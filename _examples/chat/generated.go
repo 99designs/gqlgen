@@ -96,59 +96,84 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Chatroom":
+		return e.complexityChatroom(ctx, ec, field, childComplexity, rawArgs)
+	case "Message":
+		return e.complexityMessage(ctx, ec, field, childComplexity, rawArgs)
+	case "Mutation":
+		return e.complexityMutation(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Subscription":
+		return e.complexitySubscription(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Chatroom.messages":
+func (e *executableSchema) complexityChatroom(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "messages":
 		if e.ComplexityRoot.Chatroom.Messages == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Chatroom.Messages(childComplexity), true
-	case "Chatroom.name":
+	case "name":
 		if e.ComplexityRoot.Chatroom.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Chatroom.Name(childComplexity), true
-	case "Chatroom.subscription":
+	case "subscription":
 		if e.ComplexityRoot.Chatroom.Subscription == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Chatroom.Subscription(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Message.createdAt":
+func (e *executableSchema) complexityMessage(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "createdAt":
 		if e.ComplexityRoot.Message.CreatedAt == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Message.CreatedAt(childComplexity), true
-	case "Message.createdBy":
+	case "createdBy":
 		if e.ComplexityRoot.Message.CreatedBy == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Message.CreatedBy(childComplexity), true
-	case "Message.id":
+	case "id":
 		if e.ComplexityRoot.Message.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Message.ID(childComplexity), true
-	case "Message.subscription":
+	case "subscription":
 		if e.ComplexityRoot.Message.Subscription == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Message.Subscription(childComplexity), true
-	case "Message.text":
+	case "text":
 		if e.ComplexityRoot.Message.Text == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Message.Text(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Mutation.post":
+func (e *executableSchema) complexityMutation(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "post":
 		if e.ComplexityRoot.Mutation.Post == nil {
 			break
 		}
@@ -159,8 +184,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.Post(childComplexity, args["text"].(string), args["username"].(string), args["roomName"].(string)), true
+	}
+	return 0, false
+}
 
-	case "Query.room":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "room":
 		if e.ComplexityRoot.Query.Room == nil {
 			break
 		}
@@ -171,8 +201,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Room(childComplexity, args["name"].(string)), true
+	}
+	return 0, false
+}
 
-	case "Subscription.messageAdded":
+func (e *executableSchema) complexitySubscription(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "messageAdded":
 		if e.ComplexityRoot.Subscription.MessageAdded == nil {
 			break
 		}
@@ -183,7 +218,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Subscription.MessageAdded(childComplexity, args["roomName"].(string)), true
-
 	}
 	return 0, false
 }

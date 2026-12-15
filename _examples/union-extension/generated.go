@@ -73,35 +73,55 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Like":
+		return e.complexityLike(ctx, ec, field, childComplexity, rawArgs)
+	case "Post":
+		return e.complexityPost(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Like.from":
+func (e *executableSchema) complexityLike(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "from":
 		if e.ComplexityRoot.Like.From == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Like.From(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Post.message":
+func (e *executableSchema) complexityPost(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "message":
 		if e.ComplexityRoot.Post.Message == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Post.Message(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.cachedEvents":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "cachedEvents":
 		if e.ComplexityRoot.Query.CachedEvents == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.CachedEvents(childComplexity), true
-	case "Query.events":
+	case "events":
 		if e.ComplexityRoot.Query.Events == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Events(childComplexity), true
-
 	}
 	return 0, false
 }

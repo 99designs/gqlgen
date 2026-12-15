@@ -684,471 +684,790 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "A":
+		return e.complexityA(ctx, ec, field, childComplexity, rawArgs)
+	case "AIt":
+		return e.complexityAIt(ctx, ec, field, childComplexity, rawArgs)
+	case "AbIt":
+		return e.complexityAbIt(ctx, ec, field, childComplexity, rawArgs)
+	case "Autobind":
+		return e.complexityAutobind(ctx, ec, field, childComplexity, rawArgs)
+	case "B":
+		return e.complexityB(ctx, ec, field, childComplexity, rawArgs)
+	case "BackedByInterface":
+		return e.complexityBackedByInterface(ctx, ec, field, childComplexity, rawArgs)
+	case "Cat":
+		return e.complexityCat(ctx, ec, field, childComplexity, rawArgs)
+	case "CheckIssue896":
+		return e.complexityCheckIssue896(ctx, ec, field, childComplexity, rawArgs)
+	case "Circle":
+		return e.complexityCircle(ctx, ec, field, childComplexity, rawArgs)
+	case "ConcreteNodeA":
+		return e.complexityConcreteNodeA(ctx, ec, field, childComplexity, rawArgs)
+	case "ConcreteNodeInterface":
+		return e.complexityConcreteNodeInterface(ctx, ec, field, childComplexity, rawArgs)
+	case "Content_Post":
+		return e.complexityContent_Post(ctx, ec, field, childComplexity, rawArgs)
+	case "Content_User":
+		return e.complexityContent_User(ctx, ec, field, childComplexity, rawArgs)
+	case "Coordinates":
+		return e.complexityCoordinates(ctx, ec, field, childComplexity, rawArgs)
+	case "DefaultParametersMirror":
+		return e.complexityDefaultParametersMirror(ctx, ec, field, childComplexity, rawArgs)
+	case "DeferModel":
+		return e.complexityDeferModel(ctx, ec, field, childComplexity, rawArgs)
+	case "Dog":
+		return e.complexityDog(ctx, ec, field, childComplexity, rawArgs)
+	case "EmbeddedCase1":
+		return e.complexityEmbeddedCase1(ctx, ec, field, childComplexity, rawArgs)
+	case "EmbeddedCase2":
+		return e.complexityEmbeddedCase2(ctx, ec, field, childComplexity, rawArgs)
+	case "EmbeddedCase3":
+		return e.complexityEmbeddedCase3(ctx, ec, field, childComplexity, rawArgs)
+	case "EmbeddedDefaultScalar":
+		return e.complexityEmbeddedDefaultScalar(ctx, ec, field, childComplexity, rawArgs)
+	case "EmbeddedPointer":
+		return e.complexityEmbeddedPointer(ctx, ec, field, childComplexity, rawArgs)
+	case "Error":
+		return e.complexityError(ctx, ec, field, childComplexity, rawArgs)
+	case "Errors":
+		return e.complexityErrors(ctx, ec, field, childComplexity, rawArgs)
+	case "FieldsOrderPayload":
+		return e.complexityFieldsOrderPayload(ctx, ec, field, childComplexity, rawArgs)
+	case "ForcedResolver":
+		return e.complexityForcedResolver(ctx, ec, field, childComplexity, rawArgs)
+	case "Horse":
+		return e.complexityHorse(ctx, ec, field, childComplexity, rawArgs)
+	case "InnerObject":
+		return e.complexityInnerObject(ctx, ec, field, childComplexity, rawArgs)
+	case "InvalidIdentifier":
+		return e.complexityInvalidIdentifier(ctx, ec, field, childComplexity, rawArgs)
+	case "It":
+		return e.complexityIt(ctx, ec, field, childComplexity, rawArgs)
+	case "LoopA":
+		return e.complexityLoopA(ctx, ec, field, childComplexity, rawArgs)
+	case "LoopB":
+		return e.complexityLoopB(ctx, ec, field, childComplexity, rawArgs)
+	case "Map":
+		return e.complexityMap(ctx, ec, field, childComplexity, rawArgs)
+	case "MapNested":
+		return e.complexityMapNested(ctx, ec, field, childComplexity, rawArgs)
+	case "MapStringInterfaceType":
+		return e.complexityMapStringInterfaceType(ctx, ec, field, childComplexity, rawArgs)
+	case "ModelMethods":
+		return e.complexityModelMethods(ctx, ec, field, childComplexity, rawArgs)
+	case "Mutation":
+		return e.complexityMutation(ctx, ec, field, childComplexity, rawArgs)
+	case "ObjectDirectives":
+		return e.complexityObjectDirectives(ctx, ec, field, childComplexity, rawArgs)
+	case "ObjectDirectivesWithCustomGoModel":
+		return e.complexityObjectDirectivesWithCustomGoModel(ctx, ec, field, childComplexity, rawArgs)
+	case "OuterObject":
+		return e.complexityOuterObject(ctx, ec, field, childComplexity, rawArgs)
+	case "OverlappingFields":
+		return e.complexityOverlappingFields(ctx, ec, field, childComplexity, rawArgs)
+	case "Panics":
+		return e.complexityPanics(ctx, ec, field, childComplexity, rawArgs)
+	case "Pet":
+		return e.complexityPet(ctx, ec, field, childComplexity, rawArgs)
+	case "Primitive":
+		return e.complexityPrimitive(ctx, ec, field, childComplexity, rawArgs)
+	case "PrimitiveString":
+		return e.complexityPrimitiveString(ctx, ec, field, childComplexity, rawArgs)
+	case "PtrToAnyContainer":
+		return e.complexityPtrToAnyContainer(ctx, ec, field, childComplexity, rawArgs)
+	case "PtrToPtrInner":
+		return e.complexityPtrToPtrInner(ctx, ec, field, childComplexity, rawArgs)
+	case "PtrToPtrOuter":
+		return e.complexityPtrToPtrOuter(ctx, ec, field, childComplexity, rawArgs)
+	case "PtrToSliceContainer":
+		return e.complexityPtrToSliceContainer(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Rectangle":
+		return e.complexityRectangle(ctx, ec, field, childComplexity, rawArgs)
+	case "Size":
+		return e.complexitySize(ctx, ec, field, childComplexity, rawArgs)
+	case "SkipIncludeTestType":
+		return e.complexitySkipIncludeTestType(ctx, ec, field, childComplexity, rawArgs)
+	case "Slices":
+		return e.complexitySlices(ctx, ec, field, childComplexity, rawArgs)
+	case "Subscription":
+		return e.complexitySubscription(ctx, ec, field, childComplexity, rawArgs)
+	case "User":
+		return e.complexityUser(ctx, ec, field, childComplexity, rawArgs)
+	case "VOkCaseNil":
+		return e.complexityVOkCaseNil(ctx, ec, field, childComplexity, rawArgs)
+	case "VOkCaseValue":
+		return e.complexityVOkCaseValue(ctx, ec, field, childComplexity, rawArgs)
+	case "ValidType":
+		return e.complexityValidType(ctx, ec, field, childComplexity, rawArgs)
+	case "VariadicModel":
+		return e.complexityVariadicModel(ctx, ec, field, childComplexity, rawArgs)
+	case "WrappedMap":
+		return e.complexityWrappedMap(ctx, ec, field, childComplexity, rawArgs)
+	case "WrappedSlice":
+		return e.complexityWrappedSlice(ctx, ec, field, childComplexity, rawArgs)
+	case "WrappedStruct":
+		return e.complexityWrappedStruct(ctx, ec, field, childComplexity, rawArgs)
+	case "XXIt":
+		return e.complexityXXIt(ctx, ec, field, childComplexity, rawArgs)
+	case "XxIt":
+		return e.complexityXxIt(ctx, ec, field, childComplexity, rawArgs)
+	case "asdfIt":
+		return e.complexityAsdfIt(ctx, ec, field, childComplexity, rawArgs)
+	case "iIt":
+		return e.complexityIIt(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "A.id":
+func (e *executableSchema) complexityA(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.A.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.A.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "AIt.id":
+func (e *executableSchema) complexityAIt(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.AIt.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.AIt.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "AbIt.id":
+func (e *executableSchema) complexityAbIt(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.AbIt.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.AbIt.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Autobind.idInt":
+func (e *executableSchema) complexityAutobind(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "idInt":
 		if e.ComplexityRoot.Autobind.IdInt == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Autobind.IdInt(childComplexity), true
-	case "Autobind.idStr":
+	case "idStr":
 		if e.ComplexityRoot.Autobind.IdStr == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Autobind.IdStr(childComplexity), true
-	case "Autobind.int":
+	case "int":
 		if e.ComplexityRoot.Autobind.Int == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Autobind.Int(childComplexity), true
-	case "Autobind.int32":
+	case "int32":
 		if e.ComplexityRoot.Autobind.Int32 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Autobind.Int32(childComplexity), true
-	case "Autobind.int64":
+	case "int64":
 		if e.ComplexityRoot.Autobind.Int64 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Autobind.Int64(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "B.id":
+func (e *executableSchema) complexityB(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.B.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.B.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "BackedByInterface.id":
+func (e *executableSchema) complexityBackedByInterface(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.BackedByInterface.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.BackedByInterface.ID(childComplexity), true
-	case "BackedByInterface.thisShouldBind":
+	case "thisShouldBind":
 		if e.ComplexityRoot.BackedByInterface.ThisShouldBind == nil {
 			break
 		}
 
 		return e.ComplexityRoot.BackedByInterface.ThisShouldBind(childComplexity), true
-	case "BackedByInterface.thisShouldBindWithError":
+	case "thisShouldBindWithError":
 		if e.ComplexityRoot.BackedByInterface.ThisShouldBindWithError == nil {
 			break
 		}
 
 		return e.ComplexityRoot.BackedByInterface.ThisShouldBindWithError(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Cat.catBreed":
+func (e *executableSchema) complexityCat(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "catBreed":
 		if e.ComplexityRoot.Cat.CatBreed == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Cat.CatBreed(childComplexity), true
-	case "Cat.size":
+	case "size":
 		if e.ComplexityRoot.Cat.Size == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Cat.Size(childComplexity), true
-	case "Cat.species":
+	case "species":
 		if e.ComplexityRoot.Cat.Species == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Cat.Species(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "CheckIssue896.id":
+func (e *executableSchema) complexityCheckIssue896(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.CheckIssue896.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.CheckIssue896.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Circle.area":
+func (e *executableSchema) complexityCircle(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "area":
 		if e.ComplexityRoot.Circle.Area == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Circle.Area(childComplexity), true
-	case "Circle.coordinates":
+	case "coordinates":
 		if e.ComplexityRoot.Circle.Coordinates == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Circle.Coordinates(childComplexity), true
-	case "Circle.radius":
+	case "radius":
 		if e.ComplexityRoot.Circle.Radius == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Circle.Radius(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "ConcreteNodeA.child":
+func (e *executableSchema) complexityConcreteNodeA(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "child":
 		if e.ComplexityRoot.ConcreteNodeA.Child == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ConcreteNodeA.Child(childComplexity), true
-	case "ConcreteNodeA.id":
+	case "id":
 		if e.ComplexityRoot.ConcreteNodeA.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ConcreteNodeA.ID(childComplexity), true
-	case "ConcreteNodeA.name":
+	case "name":
 		if e.ComplexityRoot.ConcreteNodeA.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ConcreteNodeA.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "ConcreteNodeInterface.child":
+func (e *executableSchema) complexityConcreteNodeInterface(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "child":
 		if e.ComplexityRoot.ConcreteNodeInterface.Child == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ConcreteNodeInterface.Child(childComplexity), true
-	case "ConcreteNodeInterface.id":
+	case "id":
 		if e.ComplexityRoot.ConcreteNodeInterface.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ConcreteNodeInterface.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Content_Post.foo":
+func (e *executableSchema) complexityContent_Post(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "foo":
 		if e.ComplexityRoot.Content_Post.Foo == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Content_Post.Foo(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Content_User.foo":
+func (e *executableSchema) complexityContent_User(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "foo":
 		if e.ComplexityRoot.Content_User.Foo == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Content_User.Foo(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Coordinates.x":
+func (e *executableSchema) complexityCoordinates(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "x":
 		if e.ComplexityRoot.Coordinates.X == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Coordinates.X(childComplexity), true
-	case "Coordinates.y":
+	case "y":
 		if e.ComplexityRoot.Coordinates.Y == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Coordinates.Y(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "DefaultParametersMirror.falsyBoolean":
+func (e *executableSchema) complexityDefaultParametersMirror(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "falsyBoolean":
 		if e.ComplexityRoot.DefaultParametersMirror.FalsyBoolean == nil {
 			break
 		}
 
 		return e.ComplexityRoot.DefaultParametersMirror.FalsyBoolean(childComplexity), true
-	case "DefaultParametersMirror.truthyBoolean":
+	case "truthyBoolean":
 		if e.ComplexityRoot.DefaultParametersMirror.TruthyBoolean == nil {
 			break
 		}
 
 		return e.ComplexityRoot.DefaultParametersMirror.TruthyBoolean(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "DeferModel.id":
+func (e *executableSchema) complexityDeferModel(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.DeferModel.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.DeferModel.ID(childComplexity), true
-	case "DeferModel.name":
+	case "name":
 		if e.ComplexityRoot.DeferModel.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.DeferModel.Name(childComplexity), true
-	case "DeferModel.otherResolvedValue":
+	case "otherResolvedValue":
 		if e.ComplexityRoot.DeferModel.OtherResolvedValue == nil {
 			break
 		}
 
 		return e.ComplexityRoot.DeferModel.OtherResolvedValue(childComplexity), true
-	case "DeferModel.values":
+	case "values":
 		if e.ComplexityRoot.DeferModel.Values == nil {
 			break
 		}
 
 		return e.ComplexityRoot.DeferModel.Values(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Dog.dogBreed":
+func (e *executableSchema) complexityDog(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "dogBreed":
 		if e.ComplexityRoot.Dog.DogBreed == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Dog.DogBreed(childComplexity), true
-	case "Dog.size":
+	case "size":
 		if e.ComplexityRoot.Dog.Size == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Dog.Size(childComplexity), true
-	case "Dog.species":
+	case "species":
 		if e.ComplexityRoot.Dog.Species == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Dog.Species(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "EmbeddedCase1.exportedEmbeddedPointerExportedMethod":
+func (e *executableSchema) complexityEmbeddedCase1(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "exportedEmbeddedPointerExportedMethod":
 		if e.ComplexityRoot.EmbeddedCase1.ExportedEmbeddedPointerExportedMethod == nil {
 			break
 		}
 
 		return e.ComplexityRoot.EmbeddedCase1.ExportedEmbeddedPointerExportedMethod(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "EmbeddedCase2.unexportedEmbeddedPointerExportedMethod":
+func (e *executableSchema) complexityEmbeddedCase2(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "unexportedEmbeddedPointerExportedMethod":
 		if e.ComplexityRoot.EmbeddedCase2.UnexportedEmbeddedPointerExportedMethod == nil {
 			break
 		}
 
 		return e.ComplexityRoot.EmbeddedCase2.UnexportedEmbeddedPointerExportedMethod(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "EmbeddedCase3.unexportedEmbeddedInterfaceExportedMethod":
+func (e *executableSchema) complexityEmbeddedCase3(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "unexportedEmbeddedInterfaceExportedMethod":
 		if e.ComplexityRoot.EmbeddedCase3.UnexportedEmbeddedInterfaceExportedMethod == nil {
 			break
 		}
 
 		return e.ComplexityRoot.EmbeddedCase3.UnexportedEmbeddedInterfaceExportedMethod(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "EmbeddedDefaultScalar.value":
+func (e *executableSchema) complexityEmbeddedDefaultScalar(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "value":
 		if e.ComplexityRoot.EmbeddedDefaultScalar.Value == nil {
 			break
 		}
 
 		return e.ComplexityRoot.EmbeddedDefaultScalar.Value(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "EmbeddedPointer.ID":
+func (e *executableSchema) complexityEmbeddedPointer(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "ID":
 		if e.ComplexityRoot.EmbeddedPointer.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.EmbeddedPointer.ID(childComplexity), true
-	case "EmbeddedPointer.Title":
+	case "Title":
 		if e.ComplexityRoot.EmbeddedPointer.Title == nil {
 			break
 		}
 
 		return e.ComplexityRoot.EmbeddedPointer.Title(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Error.errorOnNonRequiredField":
+func (e *executableSchema) complexityError(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "errorOnNonRequiredField":
 		if e.ComplexityRoot.Error.ErrorOnNonRequiredField == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Error.ErrorOnNonRequiredField(childComplexity), true
-	case "Error.errorOnRequiredField":
+	case "errorOnRequiredField":
 		if e.ComplexityRoot.Error.ErrorOnRequiredField == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Error.ErrorOnRequiredField(childComplexity), true
-	case "Error.id":
+	case "id":
 		if e.ComplexityRoot.Error.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Error.ID(childComplexity), true
-	case "Error.nilOnRequiredField":
+	case "nilOnRequiredField":
 		if e.ComplexityRoot.Error.NilOnRequiredField == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Error.NilOnRequiredField(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Errors.a":
+func (e *executableSchema) complexityErrors(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "a":
 		if e.ComplexityRoot.Errors.A == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Errors.A(childComplexity), true
-	case "Errors.b":
+	case "b":
 		if e.ComplexityRoot.Errors.B == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Errors.B(childComplexity), true
-	case "Errors.c":
+	case "c":
 		if e.ComplexityRoot.Errors.C == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Errors.C(childComplexity), true
-	case "Errors.d":
+	case "d":
 		if e.ComplexityRoot.Errors.D == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Errors.D(childComplexity), true
-	case "Errors.e":
+	case "e":
 		if e.ComplexityRoot.Errors.E == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Errors.E(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "FieldsOrderPayload.firstFieldValue":
+func (e *executableSchema) complexityFieldsOrderPayload(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "firstFieldValue":
 		if e.ComplexityRoot.FieldsOrderPayload.FirstFieldValue == nil {
 			break
 		}
 
 		return e.ComplexityRoot.FieldsOrderPayload.FirstFieldValue(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "ForcedResolver.field":
+func (e *executableSchema) complexityForcedResolver(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "field":
 		if e.ComplexityRoot.ForcedResolver.Field == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ForcedResolver.Field(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Horse.horseBreed":
+func (e *executableSchema) complexityHorse(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "horseBreed":
 		if e.ComplexityRoot.Horse.HorseBreed == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Horse.HorseBreed(childComplexity), true
-	case "Horse.size":
+	case "size":
 		if e.ComplexityRoot.Horse.Size == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Horse.Size(childComplexity), true
-	case "Horse.species":
+	case "species":
 		if e.ComplexityRoot.Horse.Species == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Horse.Species(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "InnerObject.id":
+func (e *executableSchema) complexityInnerObject(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.InnerObject.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.InnerObject.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "InvalidIdentifier.id":
+func (e *executableSchema) complexityInvalidIdentifier(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.InvalidIdentifier.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.InvalidIdentifier.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "It.id":
+func (e *executableSchema) complexityIt(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.It.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.It.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "LoopA.b":
+func (e *executableSchema) complexityLoopA(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "b":
 		if e.ComplexityRoot.LoopA.B == nil {
 			break
 		}
 
 		return e.ComplexityRoot.LoopA.B(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "LoopB.a":
+func (e *executableSchema) complexityLoopB(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "a":
 		if e.ComplexityRoot.LoopB.A == nil {
 			break
 		}
 
 		return e.ComplexityRoot.LoopB.A(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Map.id":
+func (e *executableSchema) complexityMap(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.Map.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Map.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "MapNested.value":
+func (e *executableSchema) complexityMapNested(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "value":
 		if e.ComplexityRoot.MapNested.Value == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MapNested.Value(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "MapStringInterfaceType.a":
+func (e *executableSchema) complexityMapStringInterfaceType(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "a":
 		if e.ComplexityRoot.MapStringInterfaceType.A == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MapStringInterfaceType.A(childComplexity), true
-	case "MapStringInterfaceType.b":
+	case "b":
 		if e.ComplexityRoot.MapStringInterfaceType.B == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MapStringInterfaceType.B(childComplexity), true
-	case "MapStringInterfaceType.c":
+	case "c":
 		if e.ComplexityRoot.MapStringInterfaceType.C == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MapStringInterfaceType.C(childComplexity), true
-	case "MapStringInterfaceType.nested":
+	case "nested":
 		if e.ComplexityRoot.MapStringInterfaceType.Nested == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MapStringInterfaceType.Nested(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "ModelMethods.noContext":
+func (e *executableSchema) complexityModelMethods(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "noContext":
 		if e.ComplexityRoot.ModelMethods.NoContext == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ModelMethods.NoContext(childComplexity), true
-	case "ModelMethods.resolverField":
+	case "resolverField":
 		if e.ComplexityRoot.ModelMethods.ResolverField == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ModelMethods.ResolverField(childComplexity), true
-	case "ModelMethods.withContext":
+	case "withContext":
 		if e.ComplexityRoot.ModelMethods.WithContext == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ModelMethods.WithContext(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Mutation.defaultInput":
+func (e *executableSchema) complexityMutation(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "defaultInput":
 		if e.ComplexityRoot.Mutation.DefaultInput == nil {
 			break
 		}
@@ -1159,7 +1478,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.DefaultInput(childComplexity, args["input"].(DefaultInput)), true
-	case "Mutation.issue4053":
+	case "issue4053":
 		if e.ComplexityRoot.Mutation.Issue4053 == nil {
 			break
 		}
@@ -1170,7 +1489,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.Issue4053(childComplexity, args["input"].(*Issue4053Input1)), true
-	case "Mutation.overrideValueViaInput":
+	case "overrideValueViaInput":
 		if e.ComplexityRoot.Mutation.OverrideValueViaInput == nil {
 			break
 		}
@@ -1181,7 +1500,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.OverrideValueViaInput(childComplexity, args["input"].(FieldsOrderInput)), true
-	case "Mutation.updateProduct":
+	case "updateProduct":
 		if e.ComplexityRoot.Mutation.UpdateProduct == nil {
 			break
 		}
@@ -1192,7 +1511,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.UpdateProduct(childComplexity, args["id"].(string), args["name"].(*string), args["price"].(*float64)), true
-	case "Mutation.updatePtrToPtr":
+	case "updatePtrToPtr":
 		if e.ComplexityRoot.Mutation.UpdatePtrToPtr == nil {
 			break
 		}
@@ -1203,7 +1522,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.UpdatePtrToPtr(childComplexity, args["input"].(UpdatePtrToPtrOuter)), true
-	case "Mutation.updateSomething":
+	case "updateSomething":
 		if e.ComplexityRoot.Mutation.UpdateSomething == nil {
 			break
 		}
@@ -1214,60 +1533,85 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.UpdateSomething(childComplexity, args["input"].(SpecialInput)), true
+	}
+	return 0, false
+}
 
-	case "ObjectDirectives.nullableText":
+func (e *executableSchema) complexityObjectDirectives(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "nullableText":
 		if e.ComplexityRoot.ObjectDirectives.NullableText == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ObjectDirectives.NullableText(childComplexity), true
-	case "ObjectDirectives.order":
+	case "order":
 		if e.ComplexityRoot.ObjectDirectives.Order == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ObjectDirectives.Order(childComplexity), true
-	case "ObjectDirectives.text":
+	case "text":
 		if e.ComplexityRoot.ObjectDirectives.Text == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ObjectDirectives.Text(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "ObjectDirectivesWithCustomGoModel.nullableText":
+func (e *executableSchema) complexityObjectDirectivesWithCustomGoModel(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "nullableText":
 		if e.ComplexityRoot.ObjectDirectivesWithCustomGoModel.NullableText == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ObjectDirectivesWithCustomGoModel.NullableText(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "OuterObject.inner":
+func (e *executableSchema) complexityOuterObject(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "inner":
 		if e.ComplexityRoot.OuterObject.Inner == nil {
 			break
 		}
 
 		return e.ComplexityRoot.OuterObject.Inner(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "OverlappingFields.oneFoo", "OverlappingFields.twoFoo":
+func (e *executableSchema) complexityOverlappingFields(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "oneFoo", "twoFoo":
 		if e.ComplexityRoot.OverlappingFields.Foo == nil {
 			break
 		}
 
 		return e.ComplexityRoot.OverlappingFields.Foo(childComplexity), true
-	case "OverlappingFields.newFoo", "OverlappingFields.new_foo":
+	case "newFoo", "new_foo":
 		if e.ComplexityRoot.OverlappingFields.NewFoo == nil {
 			break
 		}
 
 		return e.ComplexityRoot.OverlappingFields.NewFoo(childComplexity), true
-	case "OverlappingFields.oldFoo":
+	case "oldFoo":
 		if e.ComplexityRoot.OverlappingFields.OldFoo == nil {
 			break
 		}
 
 		return e.ComplexityRoot.OverlappingFields.OldFoo(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Panics.argUnmarshal":
+func (e *executableSchema) complexityPanics(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "argUnmarshal":
 		if e.ComplexityRoot.Panics.ArgUnmarshal == nil {
 			break
 		}
@@ -1278,7 +1622,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Panics.ArgUnmarshal(childComplexity, args["u"].([]MarshalPanic)), true
-	case "Panics.fieldFuncMarshal":
+	case "fieldFuncMarshal":
 		if e.ComplexityRoot.Panics.FieldFuncMarshal == nil {
 			break
 		}
@@ -1289,14 +1633,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Panics.FieldFuncMarshal(childComplexity, args["u"].([]MarshalPanic)), true
-	case "Panics.fieldScalarMarshal":
+	case "fieldScalarMarshal":
 		if e.ComplexityRoot.Panics.FieldScalarMarshal == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Panics.FieldScalarMarshal(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Pet.friends":
+func (e *executableSchema) complexityPet(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "friends":
 		if e.ComplexityRoot.Pet.Friends == nil {
 			break
 		}
@@ -1307,116 +1656,151 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Pet.Friends(childComplexity, args["limit"].(*int)), true
-	case "Pet.id":
+	case "id":
 		if e.ComplexityRoot.Pet.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Pet.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Primitive.squared":
+func (e *executableSchema) complexityPrimitive(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "squared":
 		if e.ComplexityRoot.Primitive.Squared == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Primitive.Squared(childComplexity), true
-	case "Primitive.value":
+	case "value":
 		if e.ComplexityRoot.Primitive.Value == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Primitive.Value(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "PrimitiveString.doubled":
+func (e *executableSchema) complexityPrimitiveString(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "doubled":
 		if e.ComplexityRoot.PrimitiveString.Doubled == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PrimitiveString.Doubled(childComplexity), true
-	case "PrimitiveString.len":
+	case "len":
 		if e.ComplexityRoot.PrimitiveString.Len == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PrimitiveString.Len(childComplexity), true
-	case "PrimitiveString.value":
+	case "value":
 		if e.ComplexityRoot.PrimitiveString.Value == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PrimitiveString.Value(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "PtrToAnyContainer.binding":
+func (e *executableSchema) complexityPtrToAnyContainer(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "binding":
 		if e.ComplexityRoot.PtrToAnyContainer.Binding == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PtrToAnyContainer.Binding(childComplexity), true
-	case "PtrToAnyContainer.ptrToAny":
+	case "ptrToAny":
 		if e.ComplexityRoot.PtrToAnyContainer.PtrToAny == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PtrToAnyContainer.PtrToAny(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "PtrToPtrInner.key":
+func (e *executableSchema) complexityPtrToPtrInner(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "key":
 		if e.ComplexityRoot.PtrToPtrInner.Key == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PtrToPtrInner.Key(childComplexity), true
-	case "PtrToPtrInner.value":
+	case "value":
 		if e.ComplexityRoot.PtrToPtrInner.Value == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PtrToPtrInner.Value(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "PtrToPtrOuter.inner":
+func (e *executableSchema) complexityPtrToPtrOuter(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "inner":
 		if e.ComplexityRoot.PtrToPtrOuter.Inner == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PtrToPtrOuter.Inner(childComplexity), true
-	case "PtrToPtrOuter.name":
+	case "name":
 		if e.ComplexityRoot.PtrToPtrOuter.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PtrToPtrOuter.Name(childComplexity), true
-	case "PtrToPtrOuter.stupidInner":
+	case "stupidInner":
 		if e.ComplexityRoot.PtrToPtrOuter.StupidInner == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PtrToPtrOuter.StupidInner(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "PtrToSliceContainer.ptrToSlice":
+func (e *executableSchema) complexityPtrToSliceContainer(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "ptrToSlice":
 		if e.ComplexityRoot.PtrToSliceContainer.PtrToSlice == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PtrToSliceContainer.PtrToSlice(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.animal":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "animal":
 		if e.ComplexityRoot.Query.Animal == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Animal(childComplexity), true
-	case "Query.autobind":
+	case "autobind":
 		if e.ComplexityRoot.Query.Autobind == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Autobind(childComplexity), true
-	case "Query.collision":
+	case "collision":
 		if e.ComplexityRoot.Query.Collision == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Collision(childComplexity), true
-	case "Query.defaultParameters":
+	case "defaultParameters":
 		if e.ComplexityRoot.Query.DefaultParameters == nil {
 			break
 		}
@@ -1427,7 +1811,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.DefaultParameters(childComplexity, args["falsyBoolean"].(*bool), args["truthyBoolean"].(*bool)), true
-	case "Query.defaultScalar":
+	case "defaultScalar":
 		if e.ComplexityRoot.Query.DefaultScalar == nil {
 			break
 		}
@@ -1438,25 +1822,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.DefaultScalar(childComplexity, args["arg"].(string)), true
-	case "Query.deferMultiple":
+	case "deferMultiple":
 		if e.ComplexityRoot.Query.DeferMultiple == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.DeferMultiple(childComplexity), true
-	case "Query.deferSingle":
+	case "deferSingle":
 		if e.ComplexityRoot.Query.DeferSingle == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.DeferSingle(childComplexity), true
-	case "Query.deprecatedField":
+	case "deprecatedField":
 		if e.ComplexityRoot.Query.DeprecatedField == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.DeprecatedField(childComplexity), true
-	case "Query.directiveArg":
+	case "directiveArg":
 		if e.ComplexityRoot.Query.DirectiveArg == nil {
 			break
 		}
@@ -1467,19 +1851,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.DirectiveArg(childComplexity, args["arg"].(string)), true
-	case "Query.directiveDouble":
+	case "directiveDouble":
 		if e.ComplexityRoot.Query.DirectiveDouble == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.DirectiveDouble(childComplexity), true
-	case "Query.directiveField":
+	case "directiveField":
 		if e.ComplexityRoot.Query.DirectiveField == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.DirectiveField(childComplexity), true
-	case "Query.directiveFieldDef":
+	case "directiveFieldDef":
 		if e.ComplexityRoot.Query.DirectiveFieldDef == nil {
 			break
 		}
@@ -1490,7 +1874,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.DirectiveFieldDef(childComplexity, args["ret"].(string)), true
-	case "Query.directiveInput":
+	case "directiveInput":
 		if e.ComplexityRoot.Query.DirectiveInput == nil {
 			break
 		}
@@ -1501,7 +1885,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.DirectiveInput(childComplexity, args["arg"].(InputDirectives)), true
-	case "Query.directiveInputNullable":
+	case "directiveInputNullable":
 		if e.ComplexityRoot.Query.DirectiveInputNullable == nil {
 			break
 		}
@@ -1512,7 +1896,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.DirectiveInputNullable(childComplexity, args["arg"].(*InputDirectives)), true
-	case "Query.directiveInputOuter":
+	case "directiveInputOuter":
 		if e.ComplexityRoot.Query.DirectiveInputOuter == nil {
 			break
 		}
@@ -1523,7 +1907,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.DirectiveInputOuter(childComplexity, args["arg"].(OuterWrapperInput)), true
-	case "Query.directiveInputType":
+	case "directiveInputType":
 		if e.ComplexityRoot.Query.DirectiveInputType == nil {
 			break
 		}
@@ -1534,7 +1918,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.DirectiveInputType(childComplexity, args["arg"].(InnerInput)), true
-	case "Query.directiveInputWithArgs":
+	case "directiveInputWithArgs":
 		if e.ComplexityRoot.Query.DirectiveInputWithArgs == nil {
 			break
 		}
@@ -1545,7 +1929,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.DirectiveInputWithArgs(childComplexity, args["arg"].(InputDirectivesWithArgs)), true
-	case "Query.directiveNullableArg":
+	case "directiveNullableArg":
 		if e.ComplexityRoot.Query.DirectiveNullableArg == nil {
 			break
 		}
@@ -1556,19 +1940,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.DirectiveNullableArg(childComplexity, args["arg"].(*int), args["arg2"].(*int), args["arg3"].(*string)), true
-	case "Query.directiveObject":
+	case "directiveObject":
 		if e.ComplexityRoot.Query.DirectiveObject == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.DirectiveObject(childComplexity), true
-	case "Query.directiveObjectWithCustomGoModel":
+	case "directiveObjectWithCustomGoModel":
 		if e.ComplexityRoot.Query.DirectiveObjectWithCustomGoModel == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.DirectiveObjectWithCustomGoModel(childComplexity), true
-	case "Query.directiveSingleNullableArg":
+	case "directiveSingleNullableArg":
 		if e.ComplexityRoot.Query.DirectiveSingleNullableArg == nil {
 			break
 		}
@@ -1579,37 +1963,37 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.DirectiveSingleNullableArg(childComplexity, args["arg1"].(*string)), true
-	case "Query.directiveUnimplemented":
+	case "directiveUnimplemented":
 		if e.ComplexityRoot.Query.DirectiveUnimplemented == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.DirectiveUnimplemented(childComplexity), true
-	case "Query.dog":
+	case "dog":
 		if e.ComplexityRoot.Query.Dog == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Dog(childComplexity), true
-	case "Query.embeddedCase1":
+	case "embeddedCase1":
 		if e.ComplexityRoot.Query.EmbeddedCase1 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.EmbeddedCase1(childComplexity), true
-	case "Query.embeddedCase2":
+	case "embeddedCase2":
 		if e.ComplexityRoot.Query.EmbeddedCase2 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.EmbeddedCase2(childComplexity), true
-	case "Query.embeddedCase3":
+	case "embeddedCase3":
 		if e.ComplexityRoot.Query.EmbeddedCase3 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.EmbeddedCase3(childComplexity), true
-	case "Query.enumInInput":
+	case "enumInInput":
 		if e.ComplexityRoot.Query.EnumInInput == nil {
 			break
 		}
@@ -1620,31 +2004,31 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.EnumInInput(childComplexity, args["input"].(*InputWithEnumValue)), true
-	case "Query.errorBubble":
+	case "errorBubble":
 		if e.ComplexityRoot.Query.ErrorBubble == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.ErrorBubble(childComplexity), true
-	case "Query.errorBubbleList":
+	case "errorBubbleList":
 		if e.ComplexityRoot.Query.ErrorBubbleList == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.ErrorBubbleList(childComplexity), true
-	case "Query.errorList":
+	case "errorList":
 		if e.ComplexityRoot.Query.ErrorList == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.ErrorList(childComplexity), true
-	case "Query.errors":
+	case "errors":
 		if e.ComplexityRoot.Query.Errors == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Errors(childComplexity), true
-	case "Query.fallback":
+	case "fallback":
 		if e.ComplexityRoot.Query.Fallback == nil {
 			break
 		}
@@ -1655,7 +2039,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Fallback(childComplexity, args["arg"].(FallbackToStringEncoding)), true
-	case "Query.fieldWithDeprecatedArg":
+	case "fieldWithDeprecatedArg":
 		if e.ComplexityRoot.Query.FieldWithDeprecatedArg == nil {
 			break
 		}
@@ -1666,7 +2050,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.FieldWithDeprecatedArg(childComplexity, args["oldArg"].(*int), args["newArg"].(*int)), true
-	case "Query.filterProducts":
+	case "filterProducts":
 		if e.ComplexityRoot.Query.FilterProducts == nil {
 			break
 		}
@@ -1677,7 +2061,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.FilterProducts(childComplexity, args["query"].(*string), args["category"].(*string), args["minPrice"].(*int)), true
-	case "Query.findProducts":
+	case "findProducts":
 		if e.ComplexityRoot.Query.FindProducts == nil {
 			break
 		}
@@ -1688,13 +2072,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.FindProducts(childComplexity, args["query"].(*string), args["category"].(*string), args["minPrice"].(*int)), true
-	case "Query.infinity":
+	case "infinity":
 		if e.ComplexityRoot.Query.Infinity == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Infinity(childComplexity), true
-	case "Query.inputNullableSlice":
+	case "inputNullableSlice":
 		if e.ComplexityRoot.Query.InputNullableSlice == nil {
 			break
 		}
@@ -1705,7 +2089,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.InputNullableSlice(childComplexity, args["arg"].([]string)), true
-	case "Query.inputOmittable":
+	case "inputOmittable":
 		if e.ComplexityRoot.Query.InputOmittable == nil {
 			break
 		}
@@ -1716,7 +2100,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.InputOmittable(childComplexity, args["arg"].(OmittableInput)), true
-	case "Query.inputSlice":
+	case "inputSlice":
 		if e.ComplexityRoot.Query.InputSlice == nil {
 			break
 		}
@@ -1727,26 +2111,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.InputSlice(childComplexity, args["arg"].([]string)), true
-
-	case "Query.invalid":
+	case "invalid":
 		if e.ComplexityRoot.Query.Invalid == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Invalid(childComplexity), true
-	case "Query.invalidIdentifier":
+	case "invalidIdentifier":
 		if e.ComplexityRoot.Query.InvalidIdentifier == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.InvalidIdentifier(childComplexity), true
-	case "Query.issue896a":
+	case "issue896a":
 		if e.ComplexityRoot.Query.Issue896a == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Issue896a(childComplexity), true
-	case "Query.mapInput":
+	case "mapInput":
 		if e.ComplexityRoot.Query.MapInput == nil {
 			break
 		}
@@ -1757,7 +2140,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.MapInput(childComplexity, args["input"].(map[string]any)), true
-	case "Query.mapNestedMapSlice":
+	case "mapNestedMapSlice":
 		if e.ComplexityRoot.Query.MapNestedMapSlice == nil {
 			break
 		}
@@ -1768,7 +2151,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.MapNestedMapSlice(childComplexity, args["input"].(map[string]any)), true
-	case "Query.mapNestedStringInterface":
+	case "mapNestedStringInterface":
 		if e.ComplexityRoot.Query.MapNestedStringInterface == nil {
 			break
 		}
@@ -1779,7 +2162,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.MapNestedStringInterface(childComplexity, args["in"].(*NestedMapInput)), true
-	case "Query.mapStringInterface":
+	case "mapStringInterface":
 		if e.ComplexityRoot.Query.MapStringInterface == nil {
 			break
 		}
@@ -1790,13 +2173,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.MapStringInterface(childComplexity, args["in"].(map[string]any)), true
-	case "Query.modelMethods":
+	case "modelMethods":
 		if e.ComplexityRoot.Query.ModelMethods == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.ModelMethods(childComplexity), true
-	case "Query.nestedInputs":
+	case "nestedInputs":
 		if e.ComplexityRoot.Query.NestedInputs == nil {
 			break
 		}
@@ -1807,37 +2190,37 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.NestedInputs(childComplexity, args["input"].([][]*OuterInput)), true
-	case "Query.nestedOutputs":
+	case "nestedOutputs":
 		if e.ComplexityRoot.Query.NestedOutputs == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.NestedOutputs(childComplexity), true
-	case "Query.noShape":
+	case "noShape":
 		if e.ComplexityRoot.Query.NoShape == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.NoShape(childComplexity), true
-	case "Query.noShapeTypedNil":
+	case "noShapeTypedNil":
 		if e.ComplexityRoot.Query.NoShapeTypedNil == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.NoShapeTypedNil(childComplexity), true
-	case "Query.node":
+	case "node":
 		if e.ComplexityRoot.Query.Node == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Node(childComplexity), true
-	case "Query.notAnInterface":
+	case "notAnInterface":
 		if e.ComplexityRoot.Query.NotAnInterface == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.NotAnInterface(childComplexity), true
-	case "Query.nullableArg":
+	case "nullableArg":
 		if e.ComplexityRoot.Query.NullableArg == nil {
 			break
 		}
@@ -1848,49 +2231,49 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.NullableArg(childComplexity, args["arg"].(*int)), true
-	case "Query.optionalUnion":
+	case "optionalUnion":
 		if e.ComplexityRoot.Query.OptionalUnion == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.OptionalUnion(childComplexity), true
-	case "Query.overlapping":
+	case "overlapping":
 		if e.ComplexityRoot.Query.Overlapping == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Overlapping(childComplexity), true
-	case "Query.panics":
+	case "panics":
 		if e.ComplexityRoot.Query.Panics == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Panics(childComplexity), true
-	case "Query.primitiveObject":
+	case "primitiveObject":
 		if e.ComplexityRoot.Query.PrimitiveObject == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.PrimitiveObject(childComplexity), true
-	case "Query.primitiveStringObject":
+	case "primitiveStringObject":
 		if e.ComplexityRoot.Query.PrimitiveStringObject == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.PrimitiveStringObject(childComplexity), true
-	case "Query.ptrToAnyContainer":
+	case "ptrToAnyContainer":
 		if e.ComplexityRoot.Query.PtrToAnyContainer == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.PtrToAnyContainer(childComplexity), true
-	case "Query.ptrToSliceContainer":
+	case "ptrToSliceContainer":
 		if e.ComplexityRoot.Query.PtrToSliceContainer == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.PtrToSliceContainer(childComplexity), true
-	case "Query.recursive":
+	case "recursive":
 		if e.ComplexityRoot.Query.Recursive == nil {
 			break
 		}
@@ -1901,13 +2284,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Recursive(childComplexity, args["input"].(*RecursiveInputSlice)), true
-	case "Query.scalarSlice":
+	case "scalarSlice":
 		if e.ComplexityRoot.Query.ScalarSlice == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.ScalarSlice(childComplexity), true
-	case "Query.searchMixed":
+	case "searchMixed":
 		if e.ComplexityRoot.Query.SearchMixed == nil {
 			break
 		}
@@ -1918,7 +2301,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.SearchMixed(childComplexity, args["query"].(*string), args["category"].(*string), args["minPrice"].(*int), args["limit"].(*int), args["offset"].(*int), args["sortBy"].(*string)), true
-	case "Query.searchProducts":
+	case "searchProducts":
 		if e.ComplexityRoot.Query.SearchProducts == nil {
 			break
 		}
@@ -1929,7 +2312,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.SearchProducts(childComplexity, args["query"].(*string), args["category"].(*string), args["minPrice"].(*int)), true
-	case "Query.searchProductsNormal":
+	case "searchProductsNormal":
 		if e.ComplexityRoot.Query.SearchProductsNormal == nil {
 			break
 		}
@@ -1940,7 +2323,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.SearchProductsNormal(childComplexity, args["filters"].(map[string]any)), true
-	case "Query.searchRequired":
+	case "searchRequired":
 		if e.ComplexityRoot.Query.SearchRequired == nil {
 			break
 		}
@@ -1951,7 +2334,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.SearchRequired(childComplexity, args["name"].(string), args["age"].(int)), true
-	case "Query.searchWithDefaults":
+	case "searchWithDefaults":
 		if e.ComplexityRoot.Query.SearchWithDefaults == nil {
 			break
 		}
@@ -1962,7 +2345,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.SearchWithDefaults(childComplexity, args["query"].(*string), args["limit"].(*int), args["includeArchived"].(*bool)), true
-	case "Query.searchWithDirectives":
+	case "searchWithDirectives":
 		if e.ComplexityRoot.Query.SearchWithDirectives == nil {
 			break
 		}
@@ -1973,43 +2356,43 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.SearchWithDirectives(childComplexity, args["oldField"].(*string), args["newField"].(*string)), true
-	case "Query.shapeUnion":
+	case "shapeUnion":
 		if e.ComplexityRoot.Query.ShapeUnion == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.ShapeUnion(childComplexity), true
-	case "Query.shapes":
+	case "shapes":
 		if e.ComplexityRoot.Query.Shapes == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Shapes(childComplexity), true
-	case "Query.skipInclude":
+	case "skipInclude":
 		if e.ComplexityRoot.Query.SkipInclude == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.SkipInclude(childComplexity), true
-	case "Query.slices":
+	case "slices":
 		if e.ComplexityRoot.Query.Slices == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Slices(childComplexity), true
-	case "Query.stringFromContextFunction":
+	case "stringFromContextFunction":
 		if e.ComplexityRoot.Query.StringFromContextFunction == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.StringFromContextFunction(childComplexity), true
-	case "Query.stringFromContextInterface":
+	case "stringFromContextInterface":
 		if e.ComplexityRoot.Query.StringFromContextInterface == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.StringFromContextInterface(childComplexity), true
-	case "Query.user":
+	case "user":
 		if e.ComplexityRoot.Query.User == nil {
 			break
 		}
@@ -2020,138 +2403,163 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.User(childComplexity, args["id"].(int)), true
-	case "Query.vOkCaseNil":
+	case "vOkCaseNil":
 		if e.ComplexityRoot.Query.VOkCaseNil == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.VOkCaseNil(childComplexity), true
-	case "Query.vOkCaseValue":
+	case "vOkCaseValue":
 		if e.ComplexityRoot.Query.VOkCaseValue == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.VOkCaseValue(childComplexity), true
-	case "Query.valid":
+	case "valid":
 		if e.ComplexityRoot.Query.Valid == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Valid(childComplexity), true
-	case "Query.validType":
+	case "validType":
 		if e.ComplexityRoot.Query.ValidType == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.ValidType(childComplexity), true
-	case "Query.variadicModel":
+	case "variadicModel":
 		if e.ComplexityRoot.Query.VariadicModel == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.VariadicModel(childComplexity), true
-	case "Query.wrappedMap":
+	case "wrappedMap":
 		if e.ComplexityRoot.Query.WrappedMap == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.WrappedMap(childComplexity), true
-	case "Query.wrappedScalar":
+	case "wrappedScalar":
 		if e.ComplexityRoot.Query.WrappedScalar == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.WrappedScalar(childComplexity), true
-	case "Query.wrappedSlice":
+	case "wrappedSlice":
 		if e.ComplexityRoot.Query.WrappedSlice == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.WrappedSlice(childComplexity), true
-	case "Query.wrappedStruct":
+	case "wrappedStruct":
 		if e.ComplexityRoot.Query.WrappedStruct == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.WrappedStruct(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Rectangle.area":
+func (e *executableSchema) complexityRectangle(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "area":
 		if e.ComplexityRoot.Rectangle.Area == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Rectangle.Area(childComplexity), true
-	case "Rectangle.coordinates":
+	case "coordinates":
 		if e.ComplexityRoot.Rectangle.Coordinates == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Rectangle.Coordinates(childComplexity), true
-	case "Rectangle.length":
+	case "length":
 		if e.ComplexityRoot.Rectangle.Length == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Rectangle.Length(childComplexity), true
-	case "Rectangle.width":
+	case "width":
 		if e.ComplexityRoot.Rectangle.Width == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Rectangle.Width(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Size.height":
+func (e *executableSchema) complexitySize(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "height":
 		if e.ComplexityRoot.Size.Height == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Size.Height(childComplexity), true
-	case "Size.weight":
+	case "weight":
 		if e.ComplexityRoot.Size.Weight == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Size.Weight(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "SkipIncludeTestType.a":
+func (e *executableSchema) complexitySkipIncludeTestType(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "a":
 		if e.ComplexityRoot.SkipIncludeTestType.A == nil {
 			break
 		}
 
 		return e.ComplexityRoot.SkipIncludeTestType.A(childComplexity), true
-	case "SkipIncludeTestType.b":
+	case "b":
 		if e.ComplexityRoot.SkipIncludeTestType.B == nil {
 			break
 		}
 
 		return e.ComplexityRoot.SkipIncludeTestType.B(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Slices.test1":
+func (e *executableSchema) complexitySlices(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "test1":
 		if e.ComplexityRoot.Slices.Test1 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Slices.Test1(childComplexity), true
-	case "Slices.test2":
+	case "test2":
 		if e.ComplexityRoot.Slices.Test2 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Slices.Test2(childComplexity), true
-	case "Slices.test3":
+	case "test3":
 		if e.ComplexityRoot.Slices.Test3 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Slices.Test3(childComplexity), true
-	case "Slices.test4":
+	case "test4":
 		if e.ComplexityRoot.Slices.Test4 == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Slices.Test4(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Subscription.directiveArg":
+func (e *executableSchema) complexitySubscription(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "directiveArg":
 		if e.ComplexityRoot.Subscription.DirectiveArg == nil {
 			break
 		}
@@ -2162,13 +2570,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Subscription.DirectiveArg(childComplexity, args["arg"].(string)), true
-	case "Subscription.directiveDouble":
+	case "directiveDouble":
 		if e.ComplexityRoot.Subscription.DirectiveDouble == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.DirectiveDouble(childComplexity), true
-	case "Subscription.directiveNullableArg":
+	case "directiveNullableArg":
 		if e.ComplexityRoot.Subscription.DirectiveNullableArg == nil {
 			break
 		}
@@ -2179,56 +2587,61 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Subscription.DirectiveNullableArg(childComplexity, args["arg"].(*int), args["arg2"].(*int), args["arg3"].(*string)), true
-	case "Subscription.directiveUnimplemented":
+	case "directiveUnimplemented":
 		if e.ComplexityRoot.Subscription.DirectiveUnimplemented == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.DirectiveUnimplemented(childComplexity), true
-	case "Subscription.errorRequired":
+	case "errorRequired":
 		if e.ComplexityRoot.Subscription.ErrorRequired == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.ErrorRequired(childComplexity), true
-	case "Subscription.initPayload":
+	case "initPayload":
 		if e.ComplexityRoot.Subscription.InitPayload == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.InitPayload(childComplexity), true
-	case "Subscription.issue896b":
+	case "issue896b":
 		if e.ComplexityRoot.Subscription.Issue896b == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.Issue896b(childComplexity), true
-	case "Subscription.updated":
+	case "updated":
 		if e.ComplexityRoot.Subscription.Updated == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.Updated(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "User.created":
+func (e *executableSchema) complexityUser(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "created":
 		if e.ComplexityRoot.User.Created == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Created(childComplexity), true
-	case "User.friends":
+	case "friends":
 		if e.ComplexityRoot.User.Friends == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Friends(childComplexity), true
-	case "User.id":
+	case "id":
 		if e.ComplexityRoot.User.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.ID(childComplexity), true
-	case "User.pets":
+	case "pets":
 		if e.ComplexityRoot.User.Pets == nil {
 			break
 		}
@@ -2239,40 +2652,55 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.User.Pets(childComplexity, args["limit"].(*int)), true
-	case "User.updated":
+	case "updated":
 		if e.ComplexityRoot.User.Updated == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Updated(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "VOkCaseNil.value":
+func (e *executableSchema) complexityVOkCaseNil(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "value":
 		if e.ComplexityRoot.VOkCaseNil.Value == nil {
 			break
 		}
 
 		return e.ComplexityRoot.VOkCaseNil.Value(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "VOkCaseValue.value":
+func (e *executableSchema) complexityVOkCaseValue(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "value":
 		if e.ComplexityRoot.VOkCaseValue.Value == nil {
 			break
 		}
 
 		return e.ComplexityRoot.VOkCaseValue.Value(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "ValidType.differentCase":
+func (e *executableSchema) complexityValidType(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "differentCase":
 		if e.ComplexityRoot.ValidType.DifferentCase == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ValidType.DifferentCase(childComplexity), true
-	case "ValidType.different_case":
+	case "different_case":
 		if e.ComplexityRoot.ValidType.DifferentCaseOld == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ValidType.DifferentCaseOld(childComplexity), true
-	case "ValidType.validArgs":
+	case "validArgs":
 		if e.ComplexityRoot.ValidType.ValidArgs == nil {
 			break
 		}
@@ -2283,7 +2711,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ValidType.ValidArgs(childComplexity, args["break"].(string), args["default"].(string), args["func"].(string), args["interface"].(string), args["select"].(string), args["case"].(string), args["defer"].(string), args["go"].(string), args["map"].(string), args["struct"].(string), args["chan"].(string), args["else"].(string), args["goto"].(string), args["package"].(string), args["switch"].(string), args["const"].(string), args["fallthrough"].(string), args["if"].(string), args["range"].(string), args["type"].(string), args["continue"].(string), args["for"].(string), args["import"].(string), args["return"].(string), args["var"].(string), args["_"].(string)), true
-	case "ValidType.validInputKeywords":
+	case "validInputKeywords":
 		if e.ComplexityRoot.ValidType.ValidInputKeywords == nil {
 			break
 		}
@@ -2294,8 +2722,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.ValidType.ValidInputKeywords(childComplexity, args["input"].(*ValidInput)), true
+	}
+	return 0, false
+}
 
-	case "VariadicModel.value":
+func (e *executableSchema) complexityVariadicModel(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "value":
 		if e.ComplexityRoot.VariadicModel.Value == nil {
 			break
 		}
@@ -2306,8 +2739,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.VariadicModel.Value(childComplexity, args["rank"].(int)), true
+	}
+	return 0, false
+}
 
-	case "WrappedMap.get":
+func (e *executableSchema) complexityWrappedMap(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "get":
 		if e.ComplexityRoot.WrappedMap.Get == nil {
 			break
 		}
@@ -2318,8 +2756,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.WrappedMap.Get(childComplexity, args["key"].(string)), true
+	}
+	return 0, false
+}
 
-	case "WrappedSlice.get":
+func (e *executableSchema) complexityWrappedSlice(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "get":
 		if e.ComplexityRoot.WrappedSlice.Get == nil {
 			break
 		}
@@ -2330,48 +2773,72 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.WrappedSlice.Get(childComplexity, args["idx"].(int)), true
+	}
+	return 0, false
+}
 
-	case "WrappedStruct.desc":
+func (e *executableSchema) complexityWrappedStruct(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "desc":
 		if e.ComplexityRoot.WrappedStruct.Desc == nil {
 			break
 		}
 
 		return e.ComplexityRoot.WrappedStruct.Desc(childComplexity), true
-	case "WrappedStruct.name":
+	case "name":
 		if e.ComplexityRoot.WrappedStruct.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.WrappedStruct.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "XXIt.id":
+func (e *executableSchema) complexityXXIt(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.XXIt.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.XXIt.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "XxIt.id":
+func (e *executableSchema) complexityXxIt(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.XxIt.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.XxIt.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "asdfIt.id":
+func (e *executableSchema) complexityAsdfIt(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.AsdfIt.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.AsdfIt.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "iIt.id":
+func (e *executableSchema) complexityIIt(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.IIt.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.IIt.ID(childComplexity), true
-
 	}
 	return 0, false
 }

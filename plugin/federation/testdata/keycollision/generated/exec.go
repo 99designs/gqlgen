@@ -103,22 +103,46 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Collision":
+		return e.complexityCollision(ctx, ec, field, childComplexity, rawArgs)
+	case "Entity":
+		return e.complexityEntity(ctx, ec, field, childComplexity, rawArgs)
+	case "Inner":
+		return e.complexityInner(ctx, ec, field, childComplexity, rawArgs)
+	case "Port":
+		return e.complexityPort(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Ship":
+		return e.complexityShip(ctx, ec, field, childComplexity, rawArgs)
+	case "_Service":
+		return e.complexity_Service(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Collision.i":
+func (e *executableSchema) complexityCollision(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "i":
 		if e.ComplexityRoot.Collision.I == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Collision.I(childComplexity), true
-	case "Collision.id":
+	case "id":
 		if e.ComplexityRoot.Collision.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Collision.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Entity.findManyCollisionByIDAndIDs":
+func (e *executableSchema) complexityEntity(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "findManyCollisionByIDAndIDs":
 		if e.ComplexityRoot.Entity.FindManyCollisionByIDAndIDs == nil {
 			break
 		}
@@ -129,7 +153,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindManyCollisionByIDAndIDs(childComplexity, args["reps"].([]*model.CollisionByIDAndIDsInput)), true
-	case "Entity.findManyShipByIDs":
+	case "findManyShipByIDs":
 		if e.ComplexityRoot.Entity.FindManyShipByIDs == nil {
 			break
 		}
@@ -140,7 +164,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindManyShipByIDs(childComplexity, args["reps"].([]*model.ShipByIDsInput)), true
-	case "Entity.findManyShipByLegacyIDs":
+	case "findManyShipByLegacyIDs":
 		if e.ComplexityRoot.Entity.FindManyShipByLegacyIDs == nil {
 			break
 		}
@@ -151,7 +175,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindManyShipByLegacyIDs(childComplexity, args["reps"].([]*model.ShipByLegacyIDsInput)), true
-	case "Entity.findPortByID":
+	case "findPortByID":
 		if e.ComplexityRoot.Entity.FindPortByID == nil {
 			break
 		}
@@ -162,7 +186,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindPortByID(childComplexity, args["id"].(string)), true
-	case "Entity.findPortByLegacyID":
+	case "findPortByLegacyID":
 		if e.ComplexityRoot.Entity.FindPortByLegacyID == nil {
 			break
 		}
@@ -173,40 +197,55 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindPortByLegacyID(childComplexity, args["id"].(string)), true
+	}
+	return 0, false
+}
 
-	case "Inner.d":
+func (e *executableSchema) complexityInner(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "d":
 		if e.ComplexityRoot.Inner.D == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Inner.D(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Port.id":
+func (e *executableSchema) complexityPort(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.Port.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Port.ID(childComplexity), true
-	case "Port._id":
+	case "_id":
 		if e.ComplexityRoot.Port.LegacyID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Port.LegacyID(childComplexity), true
-	case "Port.resolvedBy":
+	case "resolvedBy":
 		if e.ComplexityRoot.Port.ResolvedBy == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Port.ResolvedBy(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query._service":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "_service":
 		if e.ComplexityRoot.Query.__resolve__service == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.__resolve__service(childComplexity), true
-	case "Query._entities":
+	case "_entities":
 		if e.ComplexityRoot.Query.__resolve_entities == nil {
 			break
 		}
@@ -217,33 +256,42 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
+	}
+	return 0, false
+}
 
-	case "Ship.id":
+func (e *executableSchema) complexityShip(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.Ship.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Ship.ID(childComplexity), true
-	case "Ship._id":
+	case "_id":
 		if e.ComplexityRoot.Ship.LegacyID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Ship.LegacyID(childComplexity), true
-	case "Ship.resolvedBy":
+	case "resolvedBy":
 		if e.ComplexityRoot.Ship.ResolvedBy == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Ship.ResolvedBy(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "_Service.sdl":
+func (e *executableSchema) complexity_Service(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "sdl":
 		if e.ComplexityRoot._Service.SDL == nil {
 			break
 		}
 
 		return e.ComplexityRoot._Service.SDL(childComplexity), true
-
 	}
 	return 0, false
 }

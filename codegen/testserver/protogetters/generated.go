@@ -71,9 +71,18 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "User":
+		return e.complexityUser(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Query.user":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "user":
 		if e.ComplexityRoot.Query.User == nil {
 			break
 		}
@@ -84,32 +93,36 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.User(childComplexity, args["id"].(string)), true
+	}
+	return 0, false
+}
 
-	case "User.age":
+func (e *executableSchema) complexityUser(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "age":
 		if e.ComplexityRoot.User.GetAge == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.GetAge(childComplexity), true
-	case "User.email":
+	case "email":
 		if e.ComplexityRoot.User.GetEmail == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.GetEmail(childComplexity), true
-	case "User.id":
+	case "id":
 		if e.ComplexityRoot.User.GetId == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.GetId(childComplexity), true
-	case "User.name":
+	case "name":
 		if e.ComplexityRoot.User.GetName == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.GetName(childComplexity), true
-
 	}
 	return 0, false
 }

@@ -159,21 +159,44 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Droid":
+		return e.complexityDroid(ctx, ec, field, childComplexity, rawArgs)
+	case "FriendsConnection":
+		return e.complexityFriendsConnection(ctx, ec, field, childComplexity, rawArgs)
+	case "FriendsEdge":
+		return e.complexityFriendsEdge(ctx, ec, field, childComplexity, rawArgs)
+	case "Human":
+		return e.complexityHuman(ctx, ec, field, childComplexity, rawArgs)
+	case "Mutation":
+		return e.complexityMutation(ctx, ec, field, childComplexity, rawArgs)
+	case "PageInfo":
+		return e.complexityPageInfo(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Review":
+		return e.complexityReview(ctx, ec, field, childComplexity, rawArgs)
+	case "Starship":
+		return e.complexityStarship(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Droid.appearsIn":
+func (e *executableSchema) complexityDroid(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "appearsIn":
 		if e.ComplexityRoot.Droid.AppearsIn == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Droid.AppearsIn(childComplexity), true
-	case "Droid.friends":
+	case "friends":
 		if e.ComplexityRoot.Droid.Friends == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Droid.Friends(childComplexity), true
-	case "Droid.friendsConnection":
+	case "friendsConnection":
 		if e.ComplexityRoot.Droid.FriendsConnection == nil {
 			break
 		}
@@ -184,76 +207,91 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Droid.FriendsConnection(childComplexity, args["first"].(*int), args["after"].(*string)), true
-	case "Droid.id":
+	case "id":
 		if e.ComplexityRoot.Droid.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Droid.ID(childComplexity), true
-	case "Droid.name":
+	case "name":
 		if e.ComplexityRoot.Droid.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Droid.Name(childComplexity), true
-	case "Droid.primaryFunction":
+	case "primaryFunction":
 		if e.ComplexityRoot.Droid.PrimaryFunction == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Droid.PrimaryFunction(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "FriendsConnection.edges":
+func (e *executableSchema) complexityFriendsConnection(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "edges":
 		if e.ComplexityRoot.FriendsConnection.Edges == nil {
 			break
 		}
 
 		return e.ComplexityRoot.FriendsConnection.Edges(childComplexity), true
-	case "FriendsConnection.friends":
+	case "friends":
 		if e.ComplexityRoot.FriendsConnection.Friends == nil {
 			break
 		}
 
 		return e.ComplexityRoot.FriendsConnection.Friends(childComplexity), true
-	case "FriendsConnection.pageInfo":
+	case "pageInfo":
 		if e.ComplexityRoot.FriendsConnection.PageInfo == nil {
 			break
 		}
 
 		return e.ComplexityRoot.FriendsConnection.PageInfo(childComplexity), true
-	case "FriendsConnection.totalCount":
+	case "totalCount":
 		if e.ComplexityRoot.FriendsConnection.TotalCount == nil {
 			break
 		}
 
 		return e.ComplexityRoot.FriendsConnection.TotalCount(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "FriendsEdge.cursor":
+func (e *executableSchema) complexityFriendsEdge(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "cursor":
 		if e.ComplexityRoot.FriendsEdge.Cursor == nil {
 			break
 		}
 
 		return e.ComplexityRoot.FriendsEdge.Cursor(childComplexity), true
-	case "FriendsEdge.node":
+	case "node":
 		if e.ComplexityRoot.FriendsEdge.Node == nil {
 			break
 		}
 
 		return e.ComplexityRoot.FriendsEdge.Node(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Human.appearsIn":
+func (e *executableSchema) complexityHuman(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "appearsIn":
 		if e.ComplexityRoot.Human.AppearsIn == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Human.AppearsIn(childComplexity), true
-	case "Human.friends":
+	case "friends":
 		if e.ComplexityRoot.Human.Friends == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Human.Friends(childComplexity), true
-	case "Human.friendsConnection":
+	case "friendsConnection":
 		if e.ComplexityRoot.Human.FriendsConnection == nil {
 			break
 		}
@@ -264,7 +302,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Human.FriendsConnection(childComplexity, args["first"].(*int), args["after"].(*string)), true
-	case "Human.height":
+	case "height":
 		if e.ComplexityRoot.Human.Height == nil {
 			break
 		}
@@ -275,44 +313,49 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Human.Height(childComplexity, args["unit"].(models.LengthUnit)), true
-	case "Human.id":
+	case "id":
 		if e.ComplexityRoot.Human.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Human.ID(childComplexity), true
-	case "Human.mass":
+	case "mass":
 		if e.ComplexityRoot.Human.Mass == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Human.Mass(childComplexity), true
-	case "Human.mutation":
+	case "mutation":
 		if e.ComplexityRoot.Human.Mutation == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Human.Mutation(childComplexity), true
-	case "Human.name":
+	case "name":
 		if e.ComplexityRoot.Human.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Human.Name(childComplexity), true
-	case "Human.query":
+	case "query":
 		if e.ComplexityRoot.Human.Query == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Human.Query(childComplexity), true
-	case "Human.starships":
+	case "starships":
 		if e.ComplexityRoot.Human.Starships == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Human.Starships(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Mutation.createReview":
+func (e *executableSchema) complexityMutation(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "createReview":
 		if e.ComplexityRoot.Mutation.CreateReview == nil {
 			break
 		}
@@ -323,27 +366,37 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.CreateReview(childComplexity, args["episode"].(models.Episode), args["review"].(models.Review)), true
+	}
+	return 0, false
+}
 
-	case "PageInfo.endCursor":
+func (e *executableSchema) complexityPageInfo(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "endCursor":
 		if e.ComplexityRoot.PageInfo.EndCursor == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PageInfo.EndCursor(childComplexity), true
-	case "PageInfo.hasNextPage":
+	case "hasNextPage":
 		if e.ComplexityRoot.PageInfo.HasNextPage == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PageInfo.HasNextPage(childComplexity), true
-	case "PageInfo.startCursor":
+	case "startCursor":
 		if e.ComplexityRoot.PageInfo.StartCursor == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PageInfo.StartCursor(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.character":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "character":
 		if e.ComplexityRoot.Query.Character == nil {
 			break
 		}
@@ -354,7 +407,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Character(childComplexity, args["id"].(string)), true
-	case "Query.droid":
+	case "droid":
 		if e.ComplexityRoot.Query.Droid == nil {
 			break
 		}
@@ -365,7 +418,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Droid(childComplexity, args["id"].(string)), true
-	case "Query.hero":
+	case "hero":
 		if e.ComplexityRoot.Query.Hero == nil {
 			break
 		}
@@ -376,7 +429,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Hero(childComplexity, args["episode"].(*models.Episode)), true
-	case "Query.human":
+	case "human":
 		if e.ComplexityRoot.Query.Human == nil {
 			break
 		}
@@ -387,8 +440,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Human(childComplexity, args["id"].(string)), true
-
-	case "Query.reviews":
+	case "reviews":
 		if e.ComplexityRoot.Query.Reviews == nil {
 			break
 		}
@@ -399,7 +451,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Reviews(childComplexity, args["episode"].(models.Episode), args["since"].(*time.Time)), true
-	case "Query.search":
+	case "search":
 		if e.ComplexityRoot.Query.Search == nil {
 			break
 		}
@@ -410,7 +462,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Search(childComplexity, args["text"].(string)), true
-	case "Query.starship":
+	case "starship":
 		if e.ComplexityRoot.Query.Starship == nil {
 			break
 		}
@@ -421,39 +473,49 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Starship(childComplexity, args["id"].(string)), true
+	}
+	return 0, false
+}
 
-	case "Review.commentary":
+func (e *executableSchema) complexityReview(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "commentary":
 		if e.ComplexityRoot.Review.Commentary == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Review.Commentary(childComplexity), true
-	case "Review.stars":
+	case "stars":
 		if e.ComplexityRoot.Review.Stars == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Review.Stars(childComplexity), true
-	case "Review.time":
+	case "time":
 		if e.ComplexityRoot.Review.Time == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Review.Time(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Starship.history":
+func (e *executableSchema) complexityStarship(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "history":
 		if e.ComplexityRoot.Starship.History == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Starship.History(childComplexity), true
-	case "Starship.id":
+	case "id":
 		if e.ComplexityRoot.Starship.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Starship.ID(childComplexity), true
-	case "Starship.length":
+	case "length":
 		if e.ComplexityRoot.Starship.Length == nil {
 			break
 		}
@@ -464,13 +526,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Starship.Length(childComplexity, args["unit"].(*models.LengthUnit)), true
-	case "Starship.name":
+	case "name":
 		if e.ComplexityRoot.Starship.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Starship.Name(childComplexity), true
-
 	}
 	return 0, false
 }

@@ -77,9 +77,20 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Result":
+		return e.complexityResult(ctx, ec, field, childComplexity, rawArgs)
+	case "Result64":
+		return e.complexityResult64(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Query.echoInt64InputToInt64Object":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "echoInt64InputToInt64Object":
 		if e.ComplexityRoot.Query.EchoInt64InputToInt64Object == nil {
 			break
 		}
@@ -90,7 +101,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.EchoInt64InputToInt64Object(childComplexity, args["input"].(Input64)), true
-	case "Query.echoInt64ToInt64":
+	case "echoInt64ToInt64":
 		if e.ComplexityRoot.Query.EchoInt64ToInt64 == nil {
 			break
 		}
@@ -101,7 +112,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.EchoInt64ToInt64(childComplexity, args["n"].(*int)), true
-	case "Query.echoIntInputToIntObject":
+	case "echoIntInputToIntObject":
 		if e.ComplexityRoot.Query.EchoIntInputToIntObject == nil {
 			break
 		}
@@ -112,7 +123,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.EchoIntInputToIntObject(childComplexity, args["input"].(Input)), true
-	case "Query.echoIntToInt":
+	case "echoIntToInt":
 		if e.ComplexityRoot.Query.EchoIntToInt == nil {
 			break
 		}
@@ -123,21 +134,30 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.EchoIntToInt(childComplexity, args["n"].(*int32)), true
+	}
+	return 0, false
+}
 
-	case "Result.n":
+func (e *executableSchema) complexityResult(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "n":
 		if e.ComplexityRoot.Result.N == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Result.N(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Result64.n":
+func (e *executableSchema) complexityResult64(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "n":
 		if e.ComplexityRoot.Result64.N == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Result64.N(childComplexity), true
-
 	}
 	return 0, false
 }

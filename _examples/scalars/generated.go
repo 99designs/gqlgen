@@ -94,22 +94,38 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Address":
+		return e.complexityAddress(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "User":
+		return e.complexityUser(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Address.id":
+func (e *executableSchema) complexityAddress(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.Address.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Address.ID(childComplexity), true
-	case "Address.location":
+	case "location":
 		if e.ComplexityRoot.Address.Location == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Address.Location(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.search":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "search":
 		if e.ComplexityRoot.Query.Search == nil {
 			break
 		}
@@ -120,7 +136,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Search(childComplexity, args["input"].(*model.SearchArgs)), true
-	case "Query.user":
+	case "user":
 		if e.ComplexityRoot.Query.User == nil {
 			break
 		}
@@ -131,7 +147,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.User(childComplexity, args["id"].(external.ObjectID)), true
-	case "Query.userByTier":
+	case "userByTier":
 		if e.ComplexityRoot.Query.UserByTier == nil {
 			break
 		}
@@ -142,74 +158,78 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.UserByTier(childComplexity, args["tier"].(model.Tier), args["darkMode"].(*model.Prefs)), true
+	}
+	return 0, false
+}
 
-	case "User.address":
+func (e *executableSchema) complexityUser(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "address":
 		if e.ComplexityRoot.User.Address == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Address(childComplexity), true
-	case "User.created":
+	case "created":
 		if e.ComplexityRoot.User.Created == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Created(childComplexity), true
-	case "User.customResolver":
+	case "customResolver":
 		if e.ComplexityRoot.User.CustomResolver == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.CustomResolver(childComplexity), true
-	case "User.id":
+	case "id":
 		if e.ComplexityRoot.User.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.ID(childComplexity), true
-	case "User.isBanned":
+	case "isBanned":
 		if e.ComplexityRoot.User.IsBanned == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.IsBanned(childComplexity), true
-	case "User.modified":
+	case "modified":
 		if e.ComplexityRoot.User.Modified == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Modified(childComplexity), true
-	case "User.name":
+	case "name":
 		if e.ComplexityRoot.User.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Name(childComplexity), true
-	case "User.primitiveResolver":
+	case "primitiveResolver":
 		if e.ComplexityRoot.User.PrimitiveResolver == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.PrimitiveResolver(childComplexity), true
-	case "User.ptrPrefs":
+	case "ptrPrefs":
 		if e.ComplexityRoot.User.PtrPrefs == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.PtrPrefs(childComplexity), true
-	case "User.tier":
+	case "tier":
 		if e.ComplexityRoot.User.Tier == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Tier(childComplexity), true
-	case "User.valPrefs":
+	case "valPrefs":
 		if e.ComplexityRoot.User.ValPrefs == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.ValPrefs(childComplexity), true
-
 	}
 	return 0, false
 }

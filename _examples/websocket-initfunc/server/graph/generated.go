@@ -82,28 +82,46 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Dummy":
+		return e.complexityDummy(ctx, ec, field, childComplexity, rawArgs)
+	case "Mutation":
+		return e.complexityMutation(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Subscription":
+		return e.complexitySubscription(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Dummy.done":
+func (e *executableSchema) complexityDummy(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "done":
 		if e.ComplexityRoot.Dummy.Done == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Dummy.Done(childComplexity), true
-	case "Dummy.id":
+	case "id":
 		if e.ComplexityRoot.Dummy.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Dummy.ID(childComplexity), true
-	case "Dummy.text":
+	case "text":
 		if e.ComplexityRoot.Dummy.Text == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Dummy.Text(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Mutation.postMessageTo":
+func (e *executableSchema) complexityMutation(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "postMessageTo":
 		if e.ComplexityRoot.Mutation.PostMessageTo == nil {
 			break
 		}
@@ -114,8 +132,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.PostMessageTo(childComplexity, args["subscriber"].(string), args["content"].(string)), true
+	}
+	return 0, false
+}
 
-	case "Subscription.subscribe":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	}
+	return 0, false
+}
+
+func (e *executableSchema) complexitySubscription(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "subscribe":
 		if e.ComplexityRoot.Subscription.Subscribe == nil {
 			break
 		}
@@ -126,7 +155,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Subscription.Subscribe(childComplexity, args["subscriber"].(string)), true
-
 	}
 	return 0, false
 }

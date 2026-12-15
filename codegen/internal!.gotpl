@@ -18,35 +18,52 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
 	{{- if not .Config.OmitComplexity }}
-	switch typeName + "." + field {
-	{{ range $object := .Objects }}
-		{{ if not $object.IsReserved }}
-			{{ range $_, $fields := $object.UniqueFields }}
-				{{- $len := len $fields }}
-				{{- range $i, $field := $fields }}
-					{{- $last := eq (add $i 1) $len }}
-					{{- if not $field.IsReserved }}
-						{{- if eq $i 0 }}case {{ end }}"{{$object.Name}}.{{$field.Name}}"{{ if not $last }},{{ else }}:
-						if e.ComplexityRoot.{{ucFirst $object.Name }}.{{$field.GoFieldName}} == nil {
-						break
-						}
-						{{ if $field.Args }}
-							args, err := {{$.ECDot}}{{ $field.ArgsFunc }}(ctx, {{$.ECArg}}rawArgs)
-							if err != nil {
-							return 0, false
-							}
-						{{ end }}
-						return e.ComplexityRoot.{{ucFirst $object.Name}}.{{$field.GoFieldName}}(childComplexity{{if $field.Args}}, {{$field.ComplexityArgs}} {{ end }}), true
-						{{- end }}
-					{{- end }}
-				{{- end }}
-			{{ end }}
-		{{ end }}
-	{{ end }}
+	{{- /* One method per type: a single switch over every field of a large schema made one
+	function so large that it took the compiler noticeably more time and memory. */}}
+	switch typeName {
+	{{- range $object := .Objects }}
+		{{- if not $object.IsReserved }}
+	case {{ $object.Name | quote }}:
+		return e.complexity{{ ucFirst $object.Name }}(ctx, ec, field, childComplexity, rawArgs)
+		{{- end }}
+	{{- end }}
 	}
 	{{- end }}
 	return 0, false
 }
+
+{{- if not .Config.OmitComplexity }}
+{{ range $object := .Objects }}
+	{{- if not $object.IsReserved }}
+func (e *executableSchema) complexity{{ ucFirst $object.Name }}(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	{{- range $_, $fields := $object.UniqueFields }}
+		{{- $len := len $fields }}
+		{{- range $i, $field := $fields }}
+			{{- $last := eq (add $i 1) $len }}
+			{{- if not $field.IsReserved }}
+				{{- if eq $i 0 }}
+	case {{ end }}"{{$field.Name}}"{{ if not $last }},{{ else }}:
+		if e.ComplexityRoot.{{ucFirst $object.Name }}.{{$field.GoFieldName}} == nil {
+			break
+		}
+		{{ if $field.Args }}
+			args, err := {{$.ECDot}}{{ $field.ArgsFunc }}(ctx, {{$.ECArg}}rawArgs)
+			if err != nil {
+				return 0, false
+			}
+		{{ end }}
+		return e.ComplexityRoot.{{ucFirst $object.Name}}.{{$field.GoFieldName}}(childComplexity{{if $field.Args}}, {{$field.ComplexityArgs}} {{ end }}), true
+				{{- end }}
+			{{- end }}
+		{{- end }}
+	{{- end }}
+	}
+	return 0, false
+}
+	{{ end }}
+{{- end }}
+{{- end }}
 
 func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	opCtx := graphql.GetOperationContext(ctx)

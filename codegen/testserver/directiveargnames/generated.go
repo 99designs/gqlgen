@@ -79,16 +79,32 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Box":
+		return e.complexityBox(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Shelf":
+		return e.complexityShelf(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Box.v":
+func (e *executableSchema) complexityBox(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "v":
 		if e.ComplexityRoot.Box.V == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Box.V(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.literals":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "literals":
 		if e.ComplexityRoot.Query.Literals == nil {
 			break
 		}
@@ -99,7 +115,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Literals(childComplexity, args["x"].(*string)), true
-	case "Query.probed":
+	case "probed":
 		if e.ComplexityRoot.Query.Probed == nil {
 			break
 		}
@@ -110,26 +126,30 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Probed(childComplexity, args["x"].(*string), args["input"].(*ProbeInput)), true
-	case "Query.root":
+	case "root":
 		if e.ComplexityRoot.Query.Root == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Root(childComplexity), true
-	case "Query.shelf":
+	case "shelf":
 		if e.ComplexityRoot.Query.Shelf == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Shelf(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Shelf.box":
+func (e *executableSchema) complexityShelf(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "box":
 		if e.ComplexityRoot.Shelf.Box == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Shelf.Box(childComplexity), true
-
 	}
 	return 0, false
 }

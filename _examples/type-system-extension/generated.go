@@ -88,9 +88,20 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "MyMutation":
+		return e.complexityMyMutation(ctx, ec, field, childComplexity, rawArgs)
+	case "MyQuery":
+		return e.complexityMyQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Todo":
+		return e.complexityTodo(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "MyMutation.createTodo":
+func (e *executableSchema) complexityMyMutation(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "createTodo":
 		if e.ComplexityRoot.MyMutation.CreateTodo == nil {
 			break
 		}
@@ -101,8 +112,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.MyMutation.CreateTodo(childComplexity, args["todo"].(TodoInput)), true
+	}
+	return 0, false
+}
 
-	case "MyQuery.todo":
+func (e *executableSchema) complexityMyQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "todo":
 		if e.ComplexityRoot.MyQuery.Todo == nil {
 			break
 		}
@@ -113,38 +129,42 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.MyQuery.Todo(childComplexity, args["id"].(string)), true
-	case "MyQuery.todos":
+	case "todos":
 		if e.ComplexityRoot.MyQuery.Todos == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MyQuery.Todos(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Todo.id":
+func (e *executableSchema) complexityTodo(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.Todo.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Todo.ID(childComplexity), true
-	case "Todo.state":
+	case "state":
 		if e.ComplexityRoot.Todo.State == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Todo.State(childComplexity), true
-	case "Todo.text":
+	case "text":
 		if e.ComplexityRoot.Todo.Text == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Todo.Text(childComplexity), true
-	case "Todo.verified":
+	case "verified":
 		if e.ComplexityRoot.Todo.Verified == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Todo.Verified(childComplexity), true
-
 	}
 	return 0, false
 }

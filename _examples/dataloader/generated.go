@@ -101,92 +101,126 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Address":
+		return e.complexityAddress(ctx, ec, field, childComplexity, rawArgs)
+	case "Customer":
+		return e.complexityCustomer(ctx, ec, field, childComplexity, rawArgs)
+	case "Item":
+		return e.complexityItem(ctx, ec, field, childComplexity, rawArgs)
+	case "Order":
+		return e.complexityOrder(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Address.country":
+func (e *executableSchema) complexityAddress(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "country":
 		if e.ComplexityRoot.Address.Country == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Address.Country(childComplexity), true
-	case "Address.id":
+	case "id":
 		if e.ComplexityRoot.Address.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Address.ID(childComplexity), true
-	case "Address.street":
+	case "street":
 		if e.ComplexityRoot.Address.Street == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Address.Street(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Customer.address":
+func (e *executableSchema) complexityCustomer(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "address":
 		if e.ComplexityRoot.Customer.Address == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Customer.Address(childComplexity), true
-	case "Customer.id":
+	case "id":
 		if e.ComplexityRoot.Customer.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Customer.ID(childComplexity), true
-	case "Customer.name":
+	case "name":
 		if e.ComplexityRoot.Customer.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Customer.Name(childComplexity), true
-	case "Customer.orders":
+	case "orders":
 		if e.ComplexityRoot.Customer.Orders == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Customer.Orders(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Item.name":
+func (e *executableSchema) complexityItem(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "name":
 		if e.ComplexityRoot.Item.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Item.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Order.amount":
+func (e *executableSchema) complexityOrder(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "amount":
 		if e.ComplexityRoot.Order.Amount == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Order.Amount(childComplexity), true
-	case "Order.date":
+	case "date":
 		if e.ComplexityRoot.Order.Date == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Order.Date(childComplexity), true
-	case "Order.id":
+	case "id":
 		if e.ComplexityRoot.Order.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Order.ID(childComplexity), true
-	case "Order.items":
+	case "items":
 		if e.ComplexityRoot.Order.Items == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Order.Items(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.customers":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "customers":
 		if e.ComplexityRoot.Query.Customers == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Customers(childComplexity), true
-
-	case "Query.torture1d":
+	case "torture1d":
 		if e.ComplexityRoot.Query.Torture1d == nil {
 			break
 		}
@@ -197,7 +231,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Torture1d(childComplexity, args["customerIds"].([]int)), true
-	case "Query.torture2d":
+	case "torture2d":
 		if e.ComplexityRoot.Query.Torture2d == nil {
 			break
 		}
@@ -208,7 +242,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Torture2d(childComplexity, args["customerIds"].([][]int)), true
-
 	}
 	return 0, false
 }

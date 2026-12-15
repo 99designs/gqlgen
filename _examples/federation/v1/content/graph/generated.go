@@ -97,28 +97,48 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Article":
+		return e.complexityArticle(ctx, ec, field, childComplexity, rawArgs)
+	case "Entity":
+		return e.complexityEntity(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Video":
+		return e.complexityVideo(ctx, ec, field, childComplexity, rawArgs)
+	case "_Service":
+		return e.complexity_Service(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Article.id":
+func (e *executableSchema) complexityArticle(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.Article.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Article.ID(childComplexity), true
-	case "Article.title":
+	case "title":
 		if e.ComplexityRoot.Article.Title == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Article.Title(childComplexity), true
-	case "Article.wordCount":
+	case "wordCount":
 		if e.ComplexityRoot.Article.WordCount == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Article.WordCount(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Entity.findManyArticleByIDs":
+func (e *executableSchema) complexityEntity(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "findManyArticleByIDs":
 		if e.ComplexityRoot.Entity.FindManyArticleByIDs == nil {
 			break
 		}
@@ -129,7 +149,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindManyArticleByIDs(childComplexity, args["reps"].([]*model.ArticleByIDsInput)), true
-	case "Entity.findManyVideoByIDs":
+	case "findManyVideoByIDs":
 		if e.ComplexityRoot.Entity.FindManyVideoByIDs == nil {
 			break
 		}
@@ -140,8 +160,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindManyVideoByIDs(childComplexity, args["reps"].([]*model.VideoByIDsInput)), true
+	}
+	return 0, false
+}
 
-	case "Query.content":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "content":
 		if e.ComplexityRoot.Query.Content == nil {
 			break
 		}
@@ -152,8 +177,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Content(childComplexity, args["id"].(string)), true
-
-	case "Query.search":
+	case "search":
 		if e.ComplexityRoot.Query.Search == nil {
 			break
 		}
@@ -164,13 +188,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Search(childComplexity, args["query"].(string), args["kinds"].([]model.ContentKind), args["first"].(*int), args["limit"].(*int)), true
-	case "Query._service":
+	case "_service":
 		if e.ComplexityRoot.Query.__resolve__service == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.__resolve__service(childComplexity), true
-	case "Query._entities":
+	case "_entities":
 		if e.ComplexityRoot.Query.__resolve_entities == nil {
 			break
 		}
@@ -181,39 +205,48 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
+	}
+	return 0, false
+}
 
-	case "Video.durationSeconds":
+func (e *executableSchema) complexityVideo(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "durationSeconds":
 		if e.ComplexityRoot.Video.DurationSeconds == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Video.DurationSeconds(childComplexity), true
-	case "Video.id":
+	case "id":
 		if e.ComplexityRoot.Video.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Video.ID(childComplexity), true
-	case "Video.publishedOn":
+	case "publishedOn":
 		if e.ComplexityRoot.Video.PublishedOn == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Video.PublishedOn(childComplexity), true
-	case "Video.title":
+	case "title":
 		if e.ComplexityRoot.Video.Title == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Video.Title(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "_Service.sdl":
+func (e *executableSchema) complexity_Service(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "sdl":
 		if e.ComplexityRoot._Service.SDL == nil {
 			break
 		}
 
 		return e.ComplexityRoot._Service.SDL(childComplexity), true
-
 	}
 	return 0, false
 }

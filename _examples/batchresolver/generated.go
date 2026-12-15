@@ -175,163 +175,232 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Cat":
+		return e.complexityCat(ctx, ec, field, childComplexity, rawArgs)
+	case "Dog":
+		return e.complexityDog(ctx, ec, field, childComplexity, rawArgs)
+	case "DomesticCat":
+		return e.complexityDomesticCat(ctx, ec, field, childComplexity, rawArgs)
+	case "Image":
+		return e.complexityImage(ctx, ec, field, childComplexity, rawArgs)
+	case "Pig":
+		return e.complexityPig(ctx, ec, field, childComplexity, rawArgs)
+	case "Profile":
+		return e.complexityProfile(ctx, ec, field, childComplexity, rawArgs)
+	case "ProfileEdge":
+		return e.complexityProfileEdge(ctx, ec, field, childComplexity, rawArgs)
+	case "ProfilesConnection":
+		return e.complexityProfilesConnection(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "User":
+		return e.complexityUser(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Cat.batchProp":
+func (e *executableSchema) complexityCat(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "batchProp":
 		if e.ComplexityRoot.Cat.BatchProp == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Cat.BatchProp(childComplexity), true
-	case "Cat.id":
+	case "id":
 		if e.ComplexityRoot.Cat.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Cat.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Dog.batchProp":
+func (e *executableSchema) complexityDog(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "batchProp":
 		if e.ComplexityRoot.Dog.BatchProp == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Dog.BatchProp(childComplexity), true
-	case "Dog.id":
+	case "id":
 		if e.ComplexityRoot.Dog.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Dog.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "DomesticCat.batchName":
+func (e *executableSchema) complexityDomesticCat(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "batchName":
 		if e.ComplexityRoot.DomesticCat.BatchName == nil {
 			break
 		}
 
 		return e.ComplexityRoot.DomesticCat.BatchName(childComplexity), true
-	case "DomesticCat.batchProp":
+	case "batchProp":
 		if e.ComplexityRoot.DomesticCat.BatchProp == nil {
 			break
 		}
 
 		return e.ComplexityRoot.DomesticCat.BatchProp(childComplexity), true
-	case "DomesticCat.id":
+	case "id":
 		if e.ComplexityRoot.DomesticCat.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.DomesticCat.ID(childComplexity), true
-	case "DomesticCat.name":
+	case "name":
 		if e.ComplexityRoot.DomesticCat.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.DomesticCat.Name(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Image.url":
+func (e *executableSchema) complexityImage(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "url":
 		if e.ComplexityRoot.Image.URL == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Image.URL(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Pig.batchProp":
+func (e *executableSchema) complexityPig(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "batchProp":
 		if e.ComplexityRoot.Pig.BatchProp == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Pig.BatchProp(childComplexity), true
-	case "Pig.id":
+	case "id":
 		if e.ComplexityRoot.Pig.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Pig.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Profile.coverBatch":
+func (e *executableSchema) complexityProfile(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "coverBatch":
 		if e.ComplexityRoot.Profile.CoverBatch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Profile.CoverBatch(childComplexity), true
-	case "Profile.coverNonBatch":
+	case "coverNonBatch":
 		if e.ComplexityRoot.Profile.CoverNonBatch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Profile.CoverNonBatch(childComplexity), true
-	case "Profile.id":
+	case "id":
 		if e.ComplexityRoot.Profile.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Profile.ID(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "ProfileEdge.cursor":
+func (e *executableSchema) complexityProfileEdge(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "cursor":
 		if e.ComplexityRoot.ProfileEdge.Cursor == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ProfileEdge.Cursor(childComplexity), true
-	case "ProfileEdge.node":
+	case "node":
 		if e.ComplexityRoot.ProfileEdge.Node == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ProfileEdge.Node(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "ProfilesConnection.edges":
+func (e *executableSchema) complexityProfilesConnection(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "edges":
 		if e.ComplexityRoot.ProfilesConnection.Edges == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ProfilesConnection.Edges(childComplexity), true
-	case "ProfilesConnection.totalCount":
+	case "totalCount":
 		if e.ComplexityRoot.ProfilesConnection.TotalCount == nil {
 			break
 		}
 
 		return e.ComplexityRoot.ProfilesConnection.TotalCount(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.animals":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "animals":
 		if e.ComplexityRoot.Query.Animals == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Animals(childComplexity), true
-
-	case "Query.pets":
+	case "pets":
 		if e.ComplexityRoot.Query.Pets == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Pets(childComplexity), true
-	case "Query.users":
+	case "users":
 		if e.ComplexityRoot.Query.Users == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Users(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "User.directiveNonNullableBatch":
+func (e *executableSchema) complexityUser(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "directiveNonNullableBatch":
 		if e.ComplexityRoot.User.DirectiveNonNullableBatch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.DirectiveNonNullableBatch(childComplexity), true
-	case "User.directiveNonNullableNonBatch":
+	case "directiveNonNullableNonBatch":
 		if e.ComplexityRoot.User.DirectiveNonNullableNonBatch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.DirectiveNonNullableNonBatch(childComplexity), true
-	case "User.directiveNullableBatch":
+	case "directiveNullableBatch":
 		if e.ComplexityRoot.User.DirectiveNullableBatch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.DirectiveNullableBatch(childComplexity), true
-	case "User.directiveNullableBatchWithArg":
+	case "directiveNullableBatchWithArg":
 		if e.ComplexityRoot.User.DirectiveNullableBatchWithArg == nil {
 			break
 		}
@@ -342,13 +411,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.User.DirectiveNullableBatchWithArg(childComplexity, args["offset"].(int)), true
-	case "User.directiveNullableNonBatch":
+	case "directiveNullableNonBatch":
 		if e.ComplexityRoot.User.DirectiveNullableNonBatch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.DirectiveNullableNonBatch(childComplexity), true
-	case "User.directiveNullableNonBatchWithArg":
+	case "directiveNullableNonBatchWithArg":
 		if e.ComplexityRoot.User.DirectiveNullableNonBatchWithArg == nil {
 			break
 		}
@@ -359,25 +428,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.User.DirectiveNullableNonBatchWithArg(childComplexity, args["offset"].(int)), true
-	case "User.nonNullableBatch":
+	case "nonNullableBatch":
 		if e.ComplexityRoot.User.NonNullableBatch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.NonNullableBatch(childComplexity), true
-	case "User.nonNullableNonBatch":
+	case "nonNullableNonBatch":
 		if e.ComplexityRoot.User.NonNullableNonBatch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.NonNullableNonBatch(childComplexity), true
-	case "User.nullableBatch":
+	case "nullableBatch":
 		if e.ComplexityRoot.User.NullableBatch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.NullableBatch(childComplexity), true
-	case "User.nullableBatchWithArg":
+	case "nullableBatchWithArg":
 		if e.ComplexityRoot.User.NullableBatchWithArg == nil {
 			break
 		}
@@ -388,13 +457,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.User.NullableBatchWithArg(childComplexity, args["offset"].(int)), true
-	case "User.nullableNonBatch":
+	case "nullableNonBatch":
 		if e.ComplexityRoot.User.NullableNonBatch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.NullableNonBatch(childComplexity), true
-	case "User.nullableNonBatchWithArg":
+	case "nullableNonBatchWithArg":
 		if e.ComplexityRoot.User.NullableNonBatchWithArg == nil {
 			break
 		}
@@ -405,31 +474,30 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.User.NullableNonBatchWithArg(childComplexity, args["offset"].(int)), true
-	case "User.profileBatch":
+	case "profileBatch":
 		if e.ComplexityRoot.User.ProfileBatch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.ProfileBatch(childComplexity), true
-	case "User.profileConnectionBatch":
+	case "profileConnectionBatch":
 		if e.ComplexityRoot.User.ProfileConnectionBatch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.ProfileConnectionBatch(childComplexity), true
-	case "User.profileConnectionNonBatch":
+	case "profileConnectionNonBatch":
 		if e.ComplexityRoot.User.ProfileConnectionNonBatch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.ProfileConnectionNonBatch(childComplexity), true
-	case "User.profileNonBatch":
+	case "profileNonBatch":
 		if e.ComplexityRoot.User.ProfileNonBatch == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.ProfileNonBatch(childComplexity), true
-
 	}
 	return 0, false
 }

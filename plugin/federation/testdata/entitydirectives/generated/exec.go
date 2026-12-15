@@ -105,22 +105,44 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Basic":
+		return e.complexityBasic(ctx, ec, field, childComplexity, rawArgs)
+	case "Entity":
+		return e.complexityEntity(ctx, ec, field, childComplexity, rawArgs)
+	case "Person":
+		return e.complexityPerson(ctx, ec, field, childComplexity, rawArgs)
+	case "Product":
+		return e.complexityProduct(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "_Service":
+		return e.complexity_Service(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Basic.id":
+func (e *executableSchema) complexityBasic(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.Basic.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Basic.ID(childComplexity), true
-	case "Basic.value":
+	case "value":
 		if e.ComplexityRoot.Basic.Value == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Basic.Value(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Entity.findBasicByID":
+func (e *executableSchema) complexityEntity(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "findBasicByID":
 		if e.ComplexityRoot.Entity.FindBasicByID == nil {
 			break
 		}
@@ -131,7 +153,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindBasicByID(childComplexity, args["id"].(string)), true
-	case "Entity.findPersonByID":
+	case "findPersonByID":
 		if e.ComplexityRoot.Entity.FindPersonByID == nil {
 			break
 		}
@@ -142,7 +164,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindPersonByID(childComplexity, args["id"].(string)), true
-	case "Entity.findProductBySku":
+	case "findProductBySku":
 		if e.ComplexityRoot.Entity.FindProductBySku == nil {
 			break
 		}
@@ -153,46 +175,61 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Entity.FindProductBySku(childComplexity, args["sku"].(string)), true
+	}
+	return 0, false
+}
 
-	case "Person.email":
+func (e *executableSchema) complexityPerson(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "email":
 		if e.ComplexityRoot.Person.Email == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Person.Email(childComplexity), true
-	case "Person.id":
+	case "id":
 		if e.ComplexityRoot.Person.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Person.ID(childComplexity), true
-	case "Person.phone":
+	case "phone":
 		if e.ComplexityRoot.Person.Phone == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Person.Phone(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Product.name":
+func (e *executableSchema) complexityProduct(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "name":
 		if e.ComplexityRoot.Product.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Product.Name(childComplexity), true
-	case "Product.price":
+	case "price":
 		if e.ComplexityRoot.Product.Price == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Product.Price(childComplexity), true
-	case "Product.sku":
+	case "sku":
 		if e.ComplexityRoot.Product.Sku == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Product.Sku(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.getBasic":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "getBasic":
 		if e.ComplexityRoot.Query.GetBasic == nil {
 			break
 		}
@@ -203,7 +240,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.GetBasic(childComplexity, args["id"].(string)), true
-	case "Query.getPerson":
+	case "getPerson":
 		if e.ComplexityRoot.Query.GetPerson == nil {
 			break
 		}
@@ -214,7 +251,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.GetPerson(childComplexity, args["id"].(string)), true
-	case "Query.getProduct":
+	case "getProduct":
 		if e.ComplexityRoot.Query.GetProduct == nil {
 			break
 		}
@@ -225,14 +262,13 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.GetProduct(childComplexity, args["sku"].(string)), true
-
-	case "Query._service":
+	case "_service":
 		if e.ComplexityRoot.Query.__resolve__service == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.__resolve__service(childComplexity), true
-	case "Query._entities":
+	case "_entities":
 		if e.ComplexityRoot.Query.__resolve_entities == nil {
 			break
 		}
@@ -243,14 +279,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.__resolve_entities(childComplexity, args["representations"].([]map[string]any)), true
+	}
+	return 0, false
+}
 
-	case "_Service.sdl":
+func (e *executableSchema) complexity_Service(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "sdl":
 		if e.ComplexityRoot._Service.SDL == nil {
 			break
 		}
 
 		return e.ComplexityRoot._Service.SDL(childComplexity), true
-
 	}
 	return 0, false
 }

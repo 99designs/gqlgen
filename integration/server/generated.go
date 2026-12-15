@@ -111,28 +111,48 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Element":
+		return e.complexityElement(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "RemoteModelWithOmitempty":
+		return e.complexityRemoteModelWithOmitempty(ctx, ec, field, childComplexity, rawArgs)
+	case "User":
+		return e.complexityUser(ctx, ec, field, childComplexity, rawArgs)
+	case "Viewer":
+		return e.complexityViewer(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Element.child":
+func (e *executableSchema) complexityElement(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "child":
 		if e.ComplexityRoot.Element.Child == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Element.Child(childComplexity), true
-	case "Element.error":
+	case "error":
 		if e.ComplexityRoot.Element.Error == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Element.Error(childComplexity), true
-	case "Element.mismatched":
+	case "mismatched":
 		if e.ComplexityRoot.Element.Mismatched == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Element.Mismatched(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.coercion":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "coercion":
 		if e.ComplexityRoot.Query.Coercion == nil {
 			break
 		}
@@ -143,7 +163,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Coercion(childComplexity, args["value"].([]*models.ListCoercion)), true
-	case "Query.complexity":
+	case "complexity":
 		if e.ComplexityRoot.Query.Complexity == nil {
 			break
 		}
@@ -154,7 +174,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Complexity(childComplexity, args["value"].(int)), true
-	case "Query.date":
+	case "date":
 		if e.ComplexityRoot.Query.Date == nil {
 			break
 		}
@@ -165,7 +185,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Date(childComplexity, args["filter"].(models.DateFilter)), true
-	case "Query.error":
+	case "error":
 		if e.ComplexityRoot.Query.Error == nil {
 			break
 		}
@@ -176,65 +196,78 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Error(childComplexity, args["type"].(*models.ErrorType)), true
-
-	case "Query.jsonEncoding":
+	case "jsonEncoding":
 		if e.ComplexityRoot.Query.JSONEncoding == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.JSONEncoding(childComplexity), true
-	case "Query.path":
+	case "path":
 		if e.ComplexityRoot.Query.Path == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Path(childComplexity), true
-	case "Query.viewer":
+	case "viewer":
 		if e.ComplexityRoot.Query.Viewer == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Viewer(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "RemoteModelWithOmitempty.newDesc":
+func (e *executableSchema) complexityRemoteModelWithOmitempty(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "newDesc":
 		if e.ComplexityRoot.RemoteModelWithOmitempty.Description == nil {
 			break
 		}
 
 		return e.ComplexityRoot.RemoteModelWithOmitempty.Description(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "User.likes":
+func (e *executableSchema) complexityUser(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "likes":
 		if e.ComplexityRoot.User.Likes == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Likes(childComplexity), true
-	case "User.name":
+	case "name":
 		if e.ComplexityRoot.User.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Name(childComplexity), true
-	case "User.phoneNumber":
+	case "phoneNumber":
 		if e.ComplexityRoot.User.PhoneNumber == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.PhoneNumber(childComplexity), true
-	case "User.query":
+	case "query":
 		if e.ComplexityRoot.User.Query == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Query(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Viewer.user":
+func (e *executableSchema) complexityViewer(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "user":
 		if e.ComplexityRoot.Viewer.User == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Viewer.User(childComplexity), true
-
 	}
 	return 0, false
 }

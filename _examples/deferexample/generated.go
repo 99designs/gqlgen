@@ -87,9 +87,22 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Mutation":
+		return e.complexityMutation(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Todo":
+		return e.complexityTodo(ctx, ec, field, childComplexity, rawArgs)
+	case "User":
+		return e.complexityUser(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Mutation.createTodo":
+func (e *executableSchema) complexityMutation(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "createTodo":
 		if e.ComplexityRoot.Mutation.CreateTodo == nil {
 			break
 		}
@@ -100,52 +113,66 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.CreateTodo(childComplexity, args["input"].(NewTodo)), true
+	}
+	return 0, false
+}
 
-	case "Query.todos":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "todos":
 		if e.ComplexityRoot.Query.Todos == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.Todos(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Todo.done":
+func (e *executableSchema) complexityTodo(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "done":
 		if e.ComplexityRoot.Todo.Done == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Todo.Done(childComplexity), true
-	case "Todo.id":
+	case "id":
 		if e.ComplexityRoot.Todo.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Todo.ID(childComplexity), true
-	case "Todo.text":
+	case "text":
 		if e.ComplexityRoot.Todo.Text == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Todo.Text(childComplexity), true
-	case "Todo.user":
+	case "user":
 		if e.ComplexityRoot.Todo.User == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Todo.User(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "User.id":
+func (e *executableSchema) complexityUser(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "id":
 		if e.ComplexityRoot.User.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.ID(childComplexity), true
-	case "User.name":
+	case "name":
 		if e.ComplexityRoot.User.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Name(childComplexity), true
-
 	}
 	return 0, false
 }

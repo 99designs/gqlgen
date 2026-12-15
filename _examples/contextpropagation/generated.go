@@ -78,35 +78,55 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Todo":
+		return e.complexityTodo(ctx, ec, field, childComplexity, rawArgs)
+	case "TodoContext":
+		return e.complexityTodoContext(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Query.testTodo":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "testTodo":
 		if e.ComplexityRoot.Query.TestTodo == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Query.TestTodo(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Todo.context":
+func (e *executableSchema) complexityTodo(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "context":
 		if e.ComplexityRoot.Todo.Context == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Todo.Context(childComplexity), true
-	case "Todo.text":
+	case "text":
 		if e.ComplexityRoot.Todo.Text == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Todo.Text(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "TodoContext.value":
+func (e *executableSchema) complexityTodoContext(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "value":
 		if e.ComplexityRoot.TodoContext.Value == nil {
 			break
 		}
 
 		return e.ComplexityRoot.TodoContext.Value(childComplexity), true
-
 	}
 	return 0, false
 }

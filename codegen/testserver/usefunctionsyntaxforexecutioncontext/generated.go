@@ -108,34 +108,56 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Admin":
+		return e.complexityAdmin(ctx, ec, field, childComplexity, rawArgs)
+	case "Mutation":
+		return e.complexityMutation(ctx, ec, field, childComplexity, rawArgs)
+	case "MutationResponse":
+		return e.complexityMutationResponse(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Subscription":
+		return e.complexitySubscription(ctx, ec, field, childComplexity, rawArgs)
+	case "User":
+		return e.complexityUser(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Admin.createdAt":
+func (e *executableSchema) complexityAdmin(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "createdAt":
 		if e.ComplexityRoot.Admin.CreatedAt == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Admin.CreatedAt(childComplexity), true
-	case "Admin.id":
+	case "id":
 		if e.ComplexityRoot.Admin.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Admin.ID(childComplexity), true
-	case "Admin.name":
+	case "name":
 		if e.ComplexityRoot.Admin.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Admin.Name(childComplexity), true
-	case "Admin.permissions":
+	case "permissions":
 		if e.ComplexityRoot.Admin.Permissions == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Admin.Permissions(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Mutation.createUser":
+func (e *executableSchema) complexityMutation(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "createUser":
 		if e.ComplexityRoot.Mutation.CreateUser == nil {
 			break
 		}
@@ -146,7 +168,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.CreateUser(childComplexity, args["input"].(CreateUserInput)), true
-	case "Mutation.deleteUser":
+	case "deleteUser":
 		if e.ComplexityRoot.Mutation.DeleteUser == nil {
 			break
 		}
@@ -157,21 +179,31 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.DeleteUser(childComplexity, args["id"].(string)), true
+	}
+	return 0, false
+}
 
-	case "MutationResponse.message":
+func (e *executableSchema) complexityMutationResponse(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "message":
 		if e.ComplexityRoot.MutationResponse.Message == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MutationResponse.Message(childComplexity), true
-	case "MutationResponse.success":
+	case "success":
 		if e.ComplexityRoot.MutationResponse.Success == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MutationResponse.Success(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.getEntity":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "getEntity":
 		if e.ComplexityRoot.Query.GetEntity == nil {
 			break
 		}
@@ -182,7 +214,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.GetEntity(childComplexity, args["id"].(string)), true
-	case "Query.getUser":
+	case "getUser":
 		if e.ComplexityRoot.Query.GetUser == nil {
 			break
 		}
@@ -193,8 +225,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.GetUser(childComplexity, args["id"].(string)), true
-
-	case "Query.listUsers":
+	case "listUsers":
 		if e.ComplexityRoot.Query.ListUsers == nil {
 			break
 		}
@@ -205,51 +236,60 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.ListUsers(childComplexity, args["filter"].(*UserFilter)), true
+	}
+	return 0, false
+}
 
-	case "Subscription.userCreated":
+func (e *executableSchema) complexitySubscription(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "userCreated":
 		if e.ComplexityRoot.Subscription.UserCreated == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.UserCreated(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "User.age":
+func (e *executableSchema) complexityUser(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "age":
 		if e.ComplexityRoot.User.Age == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Age(childComplexity), true
-	case "User.createdAt":
+	case "createdAt":
 		if e.ComplexityRoot.User.CreatedAt == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.CreatedAt(childComplexity), true
-	case "User.email":
+	case "email":
 		if e.ComplexityRoot.User.Email == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Email(childComplexity), true
-	case "User.id":
+	case "id":
 		if e.ComplexityRoot.User.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.ID(childComplexity), true
-	case "User.name":
+	case "name":
 		if e.ComplexityRoot.User.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Name(childComplexity), true
-	case "User.role":
+	case "role":
 		if e.ComplexityRoot.User.Role == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Role(childComplexity), true
-
 	}
 	return 0, false
 }

@@ -7,8 +7,9 @@
 # are written with those. ctx has a default, which is written where it is not given. context
 # is the name of a package that DirectiveRoot refers to in the types of its parameters.
 #
-# The generated code calls the directives of a field, an argument, an input object and an input
-# field each from a closure of its own, so @probe is applied at each of them.
+# The generated code calls the directives of a field, an argument, an input object, an input
+# field and an object type each from a closure of its own, so @probe is applied at each of
+# them. Those of an object type run around the fields that return it.
 directive @probe(
   obj: String
   rawArgs: String
@@ -30,14 +31,7 @@ directive @probe(
   on: Boolean
   list: [String]
   context: String
-) on FIELD_DEFINITION | ARGUMENT_DEFINITION | INPUT_OBJECT | INPUT_FIELD_DEFINITION
-
-# @probeObject records the same for the directives of an object type, which the generated
-# code calls around the fields that return the type, beside the object that holds the field
-# (obj) and the next resolver (directive0). It is a directive of its own because gqlgen does
-# not apply a directive that is also declared on INPUT_OBJECT where it is applied to an
-# object type: see bindField in codegen/field.go.
-directive @probeObject(obj: String, directive0: String) on OBJECT
+) on FIELD_DEFINITION | ARGUMENT_DEFINITION | INPUT_OBJECT | INPUT_FIELD_DEFINITION | OBJECT
 
 type Query {
   root: String @probe(nil: "n", any: "a", list: ["l"], context: "cx")
@@ -66,7 +60,7 @@ type Shelf {
   box: Box
 }
 
-type Box @probeObject(obj: "bo", directive0: "bd") {
+type Box @probe(obj: "bo", directive0: "bd") {
   v: String
 }
 

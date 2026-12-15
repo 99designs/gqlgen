@@ -32,8 +32,7 @@ type ResolverRoot interface {
 }
 
 type DirectiveRoot struct {
-	Probe       func(ctx context.Context, obj any, next graphql.Resolver, objArg *string, rawArgs *string, asMap *string, it *string, ctxArg *string, errArg *string, ec *string, nextArg *string, resArg *string, directive0 *string, errors *string, any *string, nil *string, true *bool, false *bool, fooBar *string, fooBarArg *string, on *bool, list []*string, context *string) (res any, err error)
-	ProbeObject func(ctx context.Context, obj any, next graphql.Resolver, objArg *string, directive0 *string) (res any, err error)
+	Probe func(ctx context.Context, obj any, next graphql.Resolver, objArg *string, rawArgs *string, asMap *string, it *string, ctxArg *string, errArg *string, ec *string, nextArg *string, resArg *string, directive0 *string, errors *string, any *string, nil *string, true *bool, false *bool, fooBar *string, fooBarArg *string, on *bool, list []*string, context *string) (res any, err error)
 }
 
 type ComplexityRoot struct {
@@ -352,28 +351,6 @@ func (ec *executionContext) childFields___Type(ctx context.Context, field graphq
 // endregion ************************** internal!.gotpl ***************************
 
 // region    ***************************** args.gotpl *****************************
-
-func (ec *executionContext) dir_probeObject_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
-	var err error
-	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "obj",
-		func(ctx context.Context, v any) (*string, error) {
-			return ec.unmarshalOString2ᚖstring(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["obj"] = arg0
-	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "directive0",
-		func(ctx context.Context, v any) (*string, error) {
-			return ec.unmarshalOString2ᚖstring(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["directive0"] = arg1
-	return args, nil
-}
 
 func (ec *executionContext) dir_probe_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
@@ -1122,16 +1099,21 @@ func (ec *executionContext) _Shelf_box(ctx context.Context, field graphql.Collec
 					var zeroVal *Box
 					return zeroVal, err
 				}
-				arg1, err := ec.unmarshalOString2ᚖstring(ctx, "bd")
+				arg4, err := ec.unmarshalOString2ᚖstring(ctx, "dc")
 				if err != nil {
 					var zeroVal *Box
 					return zeroVal, err
 				}
-				if ec.Directives.ProbeObject == nil {
+				arg9, err := ec.unmarshalOString2ᚖstring(ctx, "bd")
+				if err != nil {
 					var zeroVal *Box
-					return zeroVal, errors.New("directive probeObject is not implemented")
+					return zeroVal, err
 				}
-				return ec.Directives.ProbeObject(ctx, obj, directive0, arg0, arg1)
+				if ec.Directives.Probe == nil {
+					var zeroVal *Box
+					return zeroVal, errors.New("directive probe is not implemented")
+				}
+				return ec.Directives.Probe(ctx, obj, directive0, arg0, nil, nil, nil, arg4, nil, nil, nil, nil, arg9, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 			}
 
 			next = directive1

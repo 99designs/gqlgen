@@ -88,13 +88,6 @@ func TestDirectiveArgumentNames(t *testing.T) {
 				record(strings.Join(got, " "))
 				return next(ctx)
 			},
-			ProbeObject: func(
-				ctx context.Context, obj any, next graphql.Resolver, objArg, directive0 *string,
-			) (any, error) {
-				// The object is shown by its type, as it holds a pointer whose address varies.
-				record(fmt.Sprintf("obj=%T obj=%s directive0=%s", obj, deref(objArg), deref(directive0)))
-				return next(ctx)
-			},
 		},
 	}))
 	srv.AddTransport(transport.POST{})
@@ -129,10 +122,11 @@ func TestDirectiveArgumentNames(t *testing.T) {
 			},
 		},
 		// The directive of an object type runs around the field that returns the type, with
-		// the object that holds the field.
+		// the object that holds the field. @probe is also declared on INPUT_OBJECT, which must
+		// not keep it from running here.
 		"object": {
 			query: `{ shelf { box { v } } }`,
-			want:  []string{"obj=*directiveargnames.Shelf obj=bo directive0=bd"},
+			want:  []string{"obj=*directiveargnames.Shelf obj=bo ctx=dc directive0=bd"},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -152,10 +146,16 @@ func deref[T any](p *T) string {
 }
 
 // show formats the object that a directive receives, following a pointer to its value, so
-// that a directive that receives an argument in place of the object shows its value.
+// that a directive that receives an argument in place of the object shows its value. A
+// pointer to a struct is shown by its type, as the struct holds pointers whose addresses
+// vary.
 func show(obj any) string {
-	if v := reflect.ValueOf(obj); v.Kind() == reflect.Pointer && !v.IsNil() {
-		return "&" + fmt.Sprint(v.Elem().Interface())
+	v := reflect.ValueOf(obj)
+	if v.Kind() != reflect.Pointer || v.IsNil() {
+		return fmt.Sprint(obj)
 	}
-	return fmt.Sprint(obj)
+	if v.Elem().Kind() == reflect.Struct {
+		return fmt.Sprintf("%T", obj)
+	}
+	return "&" + fmt.Sprint(v.Elem().Interface())
 }

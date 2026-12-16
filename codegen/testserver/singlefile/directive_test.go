@@ -89,27 +89,27 @@ func TestDirectives(t *testing.T) {
 		return &ok, nil
 	}
 
-	okchan := func() (<-chan *string, error) { //nolint:unparam // interface purposes
+	okchan := func() <-chan *string {
 		res := make(chan *string, 1)
 		res <- &ok
 		close(res)
-		return res, nil
+		return res
 	}
 
 	resolvers.SubscriptionResolver.DirectiveArg = func(ctx context.Context, arg string) (strings <-chan *string, e error) {
-		return okchan()
+		return okchan(), nil
 	}
 
 	resolvers.SubscriptionResolver.DirectiveNullableArg = func(ctx context.Context, arg *int, arg2 *int, arg3 *string) (strings <-chan *string, e error) {
-		return okchan()
+		return okchan(), nil
 	}
 
 	resolvers.SubscriptionResolver.DirectiveDouble = func(ctx context.Context) (strings <-chan *string, e error) {
-		return okchan()
+		return okchan(), nil
 	}
 
 	resolvers.SubscriptionResolver.DirectiveUnimplemented = func(ctx context.Context) (<-chan *string, error) {
-		return okchan()
+		return okchan(), nil
 	}
 	srv := handler.New(NewExecutableSchema(Config{
 		Resolvers: resolvers,

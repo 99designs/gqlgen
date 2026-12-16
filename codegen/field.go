@@ -132,22 +132,17 @@ func (b *builder) bindField(obj *Object, f *Field) (errret error) {
 			}
 			f.TypeReference = tr
 		}
-		if f.TypeReference != nil {
+		// The directives applied to the type of a field run around the field, except those
+		// of an input object, which run on the input object itself when it is unmarshaled,
+		// not on the fields that use it (#2281). The kind of the type decides it, as it is
+		// where the directives are applied: a directive may be declared on both OBJECT and
+		// INPUT_OBJECT.
+		if f.TypeReference != nil && f.TypeReference.Definition.Kind != ast.InputObject {
 			dirs, err := b.getDirectives(f.TypeReference.Definition.Directives)
 			if err != nil {
 				errret = err
 			}
-			// Filter out INPUT_OBJECT directives from type references - they should
-			// only be executed on the input object itself, not on fields that use the type.
-			// See: https://github.com/99designs/gqlgen/issues/2281
-			filteredDirs := make([]*Directive, 0, len(dirs))
-			for _, dir := range dirs {
-				if !dir.IsLocation(ast.LocationInputObject) {
-					filteredDirs = append(filteredDirs, dir)
-				}
-			}
-
-			f.Directives = append(filteredDirs, f.Directives...)
+			f.Directives = append(dirs, f.Directives...)
 		}
 	}()
 
@@ -196,18 +191,19 @@ func (b *builder) bindField(obj *Object, f *Field) (errret error) {
 		f.GoFieldName = b.Config.Models[obj.Name].Fields[f.Name].FieldName
 	}
 
-	// Check for protobuf-style haser method (only if enabled and field is nullable)
-	// Use the original field name, not the bound method/field name
-	// (e.g., for field "name" bound to "GetName()", look for "HasName" not "HasGetName")
-	// Check for protobuf-style haser method (only if enabled and field is nullable)
-	// Use the original field name, not the bound method/field name
-	// (e.g., for field "name" bound to "GetName()", look for "HasName" not "HasGetName")
 	autoBindGetterHaser := b.Config.AutobindGetterHaser
 	if val := b.Config.Models[obj.Name].Fields[f.Name].AutoBindGetterHaser; val != nil {
 		autoBindGetterHaser = *val
 	}
 
-	if autoBindGetterHaser && !f.Type.NonNull {
+	// Getters and hasers only read a value, so they bind output fields. An input field
+	// binds to a writable field, or falls back to an input field resolver, which can
+	// call a protobuf Set or Clear method.
+	bindGetterHaser := autoBindGetterHaser && !obj.IsInputType()
+
+	// Look the haser up by the field name, not the bound getter's name
+	// (e.g., for field "name" bound to "GetName()", look for "HasName" not "HasGetName").
+	if bindGetterHaser && !f.Type.NonNull {
 		haser, _ := b.findBindHaserMethod(obj.Type, f.GoFieldName)
 		if haser != nil {
 			f.HasHaser = true
@@ -215,7 +211,7 @@ func (b *builder) bindField(obj *Object, f *Field) (errret error) {
 		}
 	}
 
-	target, err := b.findBindTarget(obj.Type, f.GoFieldName, autoBindGetterHaser)
+	target, err := b.findBindTarget(obj.Type, f.GoFieldName, bindGetterHaser)
 	if err != nil {
 		return err
 	}

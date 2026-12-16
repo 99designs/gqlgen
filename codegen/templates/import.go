@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"go/types"
+	"path"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/99designs/gqlgen/internal/code"
 )
@@ -25,11 +27,43 @@ type Imports struct {
 var AnyType = types.Universe.Lookup("any").Type()
 
 func (i *Import) String() string {
-	if strings.HasSuffix(i.Path, i.Alias) && i.Alias == i.Name {
+	// An alias equal to the package name never changes what compiles; it only
+	// tells readers the name when the path doesn't. Follow goimports, so the
+	// output matches what editors produce for the same import.
+	if i.Alias == i.Name && i.Alias == assumedPackageName(i.Path) {
 		return strconv.Quote(i.Path)
 	}
 
 	return i.Alias + " " + strconv.Quote(i.Path)
+}
+
+// assumedPackageName returns the package name a reader would guess from
+// importPath: the last element, skipping a "vN" major version, without a
+// "go-" prefix, and cut at the first character that can't be in an
+// identifier. So "example.com/go-foo/v2" and "gopkg.in/yaml.v3" give "foo"
+// and "yaml".
+//
+// It ports golang.org/x/tools/internal/imports.ImportPathToAssumedName,
+// which can't be imported from outside x/tools.
+func assumedPackageName(importPath string) string {
+	base := path.Base(importPath)
+	if strings.HasPrefix(base, "v") {
+		if _, err := strconv.Atoi(base[1:]); err == nil {
+			if dir := path.Dir(importPath); dir != "." {
+				base = path.Base(dir)
+			}
+		}
+	}
+	base = strings.TrimPrefix(base, "go-")
+	if i := strings.IndexFunc(base, notIdentifier); i >= 0 {
+		base = base[:i]
+	}
+	return base
+}
+
+// notIdentifier reports whether r can't appear in a Go identifier.
+func notIdentifier(r rune) bool {
+	return r != '_' && !unicode.IsLetter(r) && !unicode.IsDigit(r)
 }
 
 func (s *Imports) String() string {

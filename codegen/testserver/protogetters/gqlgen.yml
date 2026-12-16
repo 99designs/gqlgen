@@ -18,7 +18,14 @@ autobind:
 autobind_getter_haser: true
 
 models:
+  # Protobuf int32 fields: input field resolvers then receive an int32,
+  # range-checked by graphql.UnmarshalInt32.
+  Int:
+    model:
+      - github.com/99designs/gqlgen/graphql.Int32
   Query:
     fields:
       user:
         resolver: true
+  UserInput:
+    model: github.com/99designs/gqlgen/codegen/testserver/protogetters/models.User

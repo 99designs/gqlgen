@@ -10,7 +10,7 @@ import (
 
 	"github.com/99designs/gqlgen/codegen/testserver/benchmark/generated/models"
 	"github.com/99designs/gqlgen/graphql"
-	gqlparser "github.com/vektah/gqlparser/v2"
+	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
@@ -70,34 +70,54 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "PageInfo":
+		return e.complexityPageInfo(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "User":
+		return e.complexityUser(ctx, ec, field, childComplexity, rawArgs)
+	case "UserConnection":
+		return e.complexityUserConnection(ctx, ec, field, childComplexity, rawArgs)
+	case "UserEdge":
+		return e.complexityUserEdge(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "PageInfo.endCursor":
+func (e *executableSchema) complexityPageInfo(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "endCursor":
 		if e.ComplexityRoot.PageInfo.EndCursor == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PageInfo.EndCursor(childComplexity), true
-	case "PageInfo.hasNextPage":
+	case "hasNextPage":
 		if e.ComplexityRoot.PageInfo.HasNextPage == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PageInfo.HasNextPage(childComplexity), true
-	case "PageInfo.hasPreviousPage":
+	case "hasPreviousPage":
 		if e.ComplexityRoot.PageInfo.HasPreviousPage == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PageInfo.HasPreviousPage(childComplexity), true
-	case "PageInfo.startCursor":
+	case "startCursor":
 		if e.ComplexityRoot.PageInfo.StartCursor == nil {
 			break
 		}
 
 		return e.ComplexityRoot.PageInfo.StartCursor(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.users":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "users":
 		if e.ComplexityRoot.Query.Users == nil {
 			break
 		}
@@ -108,58 +128,72 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Users(childComplexity, args["query"].(*string), args["first"].(*int), args["last"].(*int), args["before"].(*string), args["after"].(*string), args["orderBy"].(models.UserOrderBy)), true
+	}
+	return 0, false
+}
 
-	case "User.email":
+func (e *executableSchema) complexityUser(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "email":
 		if e.ComplexityRoot.User.Email == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Email(childComplexity), true
-	case "User.firstName":
+	case "firstName":
 		if e.ComplexityRoot.User.FirstName == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.FirstName(childComplexity), true
-	case "User.lastName":
+	case "lastName":
 		if e.ComplexityRoot.User.LastName == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.LastName(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "UserConnection.edges":
+func (e *executableSchema) complexityUserConnection(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "edges":
 		if e.ComplexityRoot.UserConnection.Edges == nil {
 			break
 		}
 
 		return e.ComplexityRoot.UserConnection.Edges(childComplexity), true
-	case "UserConnection.pageInfo":
+	case "pageInfo":
 		if e.ComplexityRoot.UserConnection.PageInfo == nil {
 			break
 		}
 
 		return e.ComplexityRoot.UserConnection.PageInfo(childComplexity), true
-	case "UserConnection.totalCount":
+	case "totalCount":
 		if e.ComplexityRoot.UserConnection.TotalCount == nil {
 			break
 		}
 
 		return e.ComplexityRoot.UserConnection.TotalCount(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "UserEdge.cursor":
+func (e *executableSchema) complexityUserEdge(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "cursor":
 		if e.ComplexityRoot.UserEdge.Cursor == nil {
 			break
 		}
 
 		return e.ComplexityRoot.UserEdge.Cursor(childComplexity), true
-	case "UserEdge.node":
+	case "node":
 		if e.ComplexityRoot.UserEdge.Node == nil {
 			break
 		}
 
 		return e.ComplexityRoot.UserEdge.Node(childComplexity), true
-
 	}
 	return 0, false
 }

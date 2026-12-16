@@ -38,6 +38,8 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+permissions:
+  contents: read
 jobs:
   github-lint:
     runs-on: ubuntu-latest
@@ -62,7 +64,7 @@ jobs:
         ref: ${{ github.event.inputs.git-ref }}
     - name: Run actionlint
       if: ${{ always() }}
-      uses: devops-actions/actionlint@ec02b36684b2f574f1d219ad0a43b082e46bf3e4 # v0.1.13
+      uses: devops-actions/actionlint@1127887bc5b38beddaafc906b5f293430ef6d255 # v2.0.1
       with: # https://www.shellcheck.net/wiki/SC2086 https://www.shellcheck.net/wiki/SC2129
         shellcheck_opts: '-e SC2086 -e SC2129'
     - name: Lint Any Shell scripts
@@ -71,7 +73,7 @@ jobs:
       env:
         SHELLCHECK_OPTS: '-e SC2086 -e SC2129 -e SC2164 -e SC2155 -e SC2103'
     - name: Install Go
-      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
     - name: Install GHALINT
       run: go install github.com/suzuki-shunsuke/ghalint/cmd/ghalint@v1.5.3 # v1.5.3
     - name: Run GHALINT
@@ -80,7 +82,7 @@ jobs:
         GHALINT_LOG_COLOR: always
     - name: Run zizmor
       if: ${{ always() }}
-      uses: zizmorcore/zizmor-action@85b2b9fb8e3325e7a23d7d0a9d7ba5ae0f999e3e # v0.7.1
+      uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
       with:
         # Pinned rather than latest, for the same reason the actions themselves are:
         # a new zizmor release would otherwise start failing pull requests that

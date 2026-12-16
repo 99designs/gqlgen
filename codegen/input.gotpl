@@ -59,13 +59,16 @@
 							{{- end }}
 						{{- end }}
 					{{- if $field.TypeReference.IsNilable }}
-						{{- if not $field.IsResolver }}
 						} else if tmp == nil {
-							{{- if $field.TypeReference.IsOmittable }}
-								{{ $lhs }} = graphql.OmittableOf[{{ $field.TypeReference.GO | ref }}](nil)
-							{{- else }}
-								{{ $lhs }} = nil
-							{{- end }}
+						{{- if $field.IsResolver }}
+							{{- /* data is in scope here, as the nil zero value of the failed type assertion. */}}
+							if err = ec.Resolvers.{{ $field.ShortInvocation }}; err != nil {
+								return {{$it}}, err
+							}
+						{{- else if $field.TypeReference.IsOmittable }}
+							{{ $lhs }} = graphql.OmittableOf[{{ $field.TypeReference.GO | ref }}](nil)
+						{{- else }}
+							{{ $lhs }} = nil
 						{{- end }}
 					{{- end }}
 					} else {

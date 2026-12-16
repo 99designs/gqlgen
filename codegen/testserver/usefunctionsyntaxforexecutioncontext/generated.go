@@ -14,7 +14,7 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/introspection"
-	gqlparser "github.com/vektah/gqlparser/v2"
+	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
@@ -108,34 +108,56 @@ func (e *executableSchema) Schema() *ast.Schema {
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
-	switch typeName + "." + field {
+	switch typeName {
+	case "Admin":
+		return e.complexityAdmin(ctx, ec, field, childComplexity, rawArgs)
+	case "Mutation":
+		return e.complexityMutation(ctx, ec, field, childComplexity, rawArgs)
+	case "MutationResponse":
+		return e.complexityMutationResponse(ctx, ec, field, childComplexity, rawArgs)
+	case "Query":
+		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Subscription":
+		return e.complexitySubscription(ctx, ec, field, childComplexity, rawArgs)
+	case "User":
+		return e.complexityUser(ctx, ec, field, childComplexity, rawArgs)
+	}
+	return 0, false
+}
 
-	case "Admin.createdAt":
+func (e *executableSchema) complexityAdmin(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "createdAt":
 		if e.ComplexityRoot.Admin.CreatedAt == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Admin.CreatedAt(childComplexity), true
-	case "Admin.id":
+	case "id":
 		if e.ComplexityRoot.Admin.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Admin.ID(childComplexity), true
-	case "Admin.name":
+	case "name":
 		if e.ComplexityRoot.Admin.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Admin.Name(childComplexity), true
-	case "Admin.permissions":
+	case "permissions":
 		if e.ComplexityRoot.Admin.Permissions == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Admin.Permissions(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Mutation.createUser":
+func (e *executableSchema) complexityMutation(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "createUser":
 		if e.ComplexityRoot.Mutation.CreateUser == nil {
 			break
 		}
@@ -146,7 +168,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.CreateUser(childComplexity, args["input"].(CreateUserInput)), true
-	case "Mutation.deleteUser":
+	case "deleteUser":
 		if e.ComplexityRoot.Mutation.DeleteUser == nil {
 			break
 		}
@@ -157,21 +179,31 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.DeleteUser(childComplexity, args["id"].(string)), true
+	}
+	return 0, false
+}
 
-	case "MutationResponse.message":
+func (e *executableSchema) complexityMutationResponse(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "message":
 		if e.ComplexityRoot.MutationResponse.Message == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MutationResponse.Message(childComplexity), true
-	case "MutationResponse.success":
+	case "success":
 		if e.ComplexityRoot.MutationResponse.Success == nil {
 			break
 		}
 
 		return e.ComplexityRoot.MutationResponse.Success(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "Query.getEntity":
+func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "getEntity":
 		if e.ComplexityRoot.Query.GetEntity == nil {
 			break
 		}
@@ -182,7 +214,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.GetEntity(childComplexity, args["id"].(string)), true
-	case "Query.getUser":
+	case "getUser":
 		if e.ComplexityRoot.Query.GetUser == nil {
 			break
 		}
@@ -193,8 +225,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.GetUser(childComplexity, args["id"].(string)), true
-
-	case "Query.listUsers":
+	case "listUsers":
 		if e.ComplexityRoot.Query.ListUsers == nil {
 			break
 		}
@@ -205,51 +236,60 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.ListUsers(childComplexity, args["filter"].(*UserFilter)), true
+	}
+	return 0, false
+}
 
-	case "Subscription.userCreated":
+func (e *executableSchema) complexitySubscription(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "userCreated":
 		if e.ComplexityRoot.Subscription.UserCreated == nil {
 			break
 		}
 
 		return e.ComplexityRoot.Subscription.UserCreated(childComplexity), true
+	}
+	return 0, false
+}
 
-	case "User.age":
+func (e *executableSchema) complexityUser(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "age":
 		if e.ComplexityRoot.User.Age == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Age(childComplexity), true
-	case "User.createdAt":
+	case "createdAt":
 		if e.ComplexityRoot.User.CreatedAt == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.CreatedAt(childComplexity), true
-	case "User.email":
+	case "email":
 		if e.ComplexityRoot.User.Email == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Email(childComplexity), true
-	case "User.id":
+	case "id":
 		if e.ComplexityRoot.User.ID == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.ID(childComplexity), true
-	case "User.name":
+	case "name":
 		if e.ComplexityRoot.User.Name == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Name(childComplexity), true
-	case "User.role":
+	case "role":
 		if e.ComplexityRoot.User.Role == nil {
 			break
 		}
 
 		return e.ComplexityRoot.User.Role(childComplexity), true
-
 	}
 	return 0, false
 }
@@ -700,6 +740,7 @@ func _Admin_id(ctx context.Context, ec *executionContext, field graphql.Collecte
 			return obj.ID, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNID2string(ctx, ec, selections, v)
 		},
@@ -723,6 +764,7 @@ func _Admin_name(ctx context.Context, ec *executionContext, field graphql.Collec
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -746,6 +788,7 @@ func _Admin_permissions(ctx context.Context, ec *executionContext, field graphql
 			return obj.Permissions, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
 			return marshalNString2ᚕstringᚄ(ctx, ec, selections, v)
 		},
@@ -769,6 +812,7 @@ func _Admin_createdAt(ctx context.Context, ec *executionContext, field graphql.C
 			return obj.CreatedAt, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalODate2ᚖstring(ctx, ec, selections, v)
 		},
@@ -796,7 +840,7 @@ func _Mutation_createUser(ctx context.Context, ec *executionContext, field graph
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				message, err := unmarshalOString2ᚖstring(ctx, ec, "Creating a user")
+				arg0, err := unmarshalOString2ᚖstring(ctx, ec, "Creating a user")
 				if err != nil {
 					var zeroVal *User
 					return zeroVal, err
@@ -805,12 +849,13 @@ func _Mutation_createUser(ctx context.Context, ec *executionContext, field graph
 					var zeroVal *User
 					return zeroVal, errors.New("directive log is not implemented")
 				}
-				return ec.Directives.Log(ctx, nil, directive0, message)
+				return ec.Directives.Log(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return next
 		},
+
 		func(ctx context.Context, selections ast.SelectionSet, v *User) graphql.Marshaler {
 			return marshalNUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋusefunctionsyntaxforexecutioncontextᚐUser(ctx, ec, selections, v)
 		},
@@ -858,7 +903,7 @@ func _Mutation_deleteUser(ctx context.Context, ec *executionContext, field graph
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				message, err := unmarshalOString2ᚖstring(ctx, ec, "Deleting a user")
+				arg0, err := unmarshalOString2ᚖstring(ctx, ec, "Deleting a user")
 				if err != nil {
 					var zeroVal *MutationResponse
 					return zeroVal, err
@@ -867,12 +912,13 @@ func _Mutation_deleteUser(ctx context.Context, ec *executionContext, field graph
 					var zeroVal *MutationResponse
 					return zeroVal, errors.New("directive log is not implemented")
 				}
-				return ec.Directives.Log(ctx, nil, directive0, message)
+				return ec.Directives.Log(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return next
 		},
+
 		func(ctx context.Context, selections ast.SelectionSet, v *MutationResponse) graphql.Marshaler {
 			return marshalNMutationResponse2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋusefunctionsyntaxforexecutioncontextᚐMutationResponse(ctx, ec, selections, v)
 		},
@@ -916,6 +962,7 @@ func _MutationResponse_success(ctx context.Context, ec *executionContext, field 
 			return obj.Success, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
 			return marshalNBoolean2bool(ctx, ec, selections, v)
 		},
@@ -939,6 +986,7 @@ func _MutationResponse_message(ctx context.Context, ec *executionContext, field 
 			return obj.Message, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -966,7 +1014,7 @@ func _Query_getUser(ctx context.Context, ec *executionContext, field graphql.Col
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				message, err := unmarshalOString2ᚖstring(ctx, ec, "Fetching a user")
+				arg0, err := unmarshalOString2ᚖstring(ctx, ec, "Fetching a user")
 				if err != nil {
 					var zeroVal *User
 					return zeroVal, err
@@ -975,12 +1023,13 @@ func _Query_getUser(ctx context.Context, ec *executionContext, field graphql.Col
 					var zeroVal *User
 					return zeroVal, errors.New("directive log is not implemented")
 				}
-				return ec.Directives.Log(ctx, nil, directive0, message)
+				return ec.Directives.Log(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return next
 		},
+
 		func(ctx context.Context, selections ast.SelectionSet, v *User) graphql.Marshaler {
 			return marshalOUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋusefunctionsyntaxforexecutioncontextᚐUser(ctx, ec, selections, v)
 		},
@@ -1028,7 +1077,7 @@ func _Query_listUsers(ctx context.Context, ec *executionContext, field graphql.C
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				message, err := unmarshalOString2ᚖstring(ctx, ec, "Listing users")
+				arg0, err := unmarshalOString2ᚖstring(ctx, ec, "Listing users")
 				if err != nil {
 					var zeroVal []*User
 					return zeroVal, err
@@ -1037,12 +1086,13 @@ func _Query_listUsers(ctx context.Context, ec *executionContext, field graphql.C
 					var zeroVal []*User
 					return zeroVal, errors.New("directive log is not implemented")
 				}
-				return ec.Directives.Log(ctx, nil, directive0, message)
+				return ec.Directives.Log(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return next
 		},
+
 		func(ctx context.Context, selections ast.SelectionSet, v []*User) graphql.Marshaler {
 			return marshalNUser2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋusefunctionsyntaxforexecutioncontextᚐUserᚄ(ctx, ec, selections, v)
 		},
@@ -1090,7 +1140,7 @@ func _Query_getEntity(ctx context.Context, ec *executionContext, field graphql.C
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				message, err := unmarshalOString2ᚖstring(ctx, ec, "Fetching an entity")
+				arg0, err := unmarshalOString2ᚖstring(ctx, ec, "Fetching an entity")
 				if err != nil {
 					var zeroVal Entity
 					return zeroVal, err
@@ -1099,12 +1149,13 @@ func _Query_getEntity(ctx context.Context, ec *executionContext, field graphql.C
 					var zeroVal Entity
 					return zeroVal, errors.New("directive log is not implemented")
 				}
-				return ec.Directives.Log(ctx, nil, directive0, message)
+				return ec.Directives.Log(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return next
 		},
+
 		func(ctx context.Context, selections ast.SelectionSet, v Entity) graphql.Marshaler {
 			return marshalOEntity2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋusefunctionsyntaxforexecutioncontextᚐEntity(ctx, ec, selections, v)
 		},
@@ -1149,6 +1200,7 @@ func _Query___type(ctx context.Context, ec *executionContext, field graphql.Coll
 			return ec.IntrospectType(fc.Args["name"].(string))
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -1192,6 +1244,7 @@ func _Query___schema(ctx context.Context, ec *executionContext, field graphql.Co
 			return ec.IntrospectSchema()
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Schema) graphql.Marshaler {
 			return marshalN__Schema2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐSchema(ctx, ec, selections, v)
 		},
@@ -1227,7 +1280,7 @@ func _Subscription_userCreated(ctx context.Context, ec *executionContext, field 
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				message, err := unmarshalOString2ᚖstring(ctx, ec, "User created subscription")
+				arg0, err := unmarshalOString2ᚖstring(ctx, ec, "User created subscription")
 				if err != nil {
 					var zeroVal *User
 					return zeroVal, err
@@ -1236,12 +1289,13 @@ func _Subscription_userCreated(ctx context.Context, ec *executionContext, field 
 					var zeroVal *User
 					return zeroVal, errors.New("directive log is not implemented")
 				}
-				return ec.Directives.Log(ctx, nil, directive0, message)
+				return ec.Directives.Log(ctx, nil, directive0, arg0)
 			}
 
 			next = directive1
 			return next
 		},
+
 		func(ctx context.Context, selections ast.SelectionSet, v *User) graphql.Marshaler {
 			return marshalNUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋusefunctionsyntaxforexecutioncontextᚐUser(ctx, ec, selections, v)
 		},
@@ -1274,6 +1328,7 @@ func _User_id(ctx context.Context, ec *executionContext, field graphql.Collected
 			return obj.ID, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNID2string(ctx, ec, selections, v)
 		},
@@ -1297,6 +1352,7 @@ func _User_name(ctx context.Context, ec *executionContext, field graphql.Collect
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -1320,6 +1376,7 @@ func _User_email(ctx context.Context, ec *executionContext, field graphql.Collec
 			return obj.Email, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -1343,6 +1400,7 @@ func _User_age(ctx context.Context, ec *executionContext, field graphql.Collecte
 			return obj.Age, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
 			return marshalOInt2ᚖint(ctx, ec, selections, v)
 		},
@@ -1366,6 +1424,7 @@ func _User_role(ctx context.Context, ec *executionContext, field graphql.Collect
 			return obj.Role, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v RoleModel) graphql.Marshaler {
 			return marshalNRole2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋusefunctionsyntaxforexecutioncontextᚐRoleModel(ctx, ec, selections, v)
 		},
@@ -1389,6 +1448,7 @@ func _User_createdAt(ctx context.Context, ec *executionContext, field graphql.Co
 			return obj.CreatedAt, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalODate2ᚖstring(ctx, ec, selections, v)
 		},
@@ -1412,6 +1472,7 @@ func ___Directive_name(ctx context.Context, ec *executionContext, field graphql.
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -1435,6 +1496,7 @@ func ___Directive_description(ctx context.Context, ec *executionContext, field g
 			return obj.Description(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -1458,6 +1520,7 @@ func ___Directive_isRepeatable(ctx context.Context, ec *executionContext, field 
 			return obj.IsRepeatable, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
 			return marshalNBoolean2bool(ctx, ec, selections, v)
 		},
@@ -1481,6 +1544,7 @@ func ___Directive_locations(ctx context.Context, ec *executionContext, field gra
 			return obj.Locations, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
 			return marshalN__DirectiveLocation2ᚕstringᚄ(ctx, ec, selections, v)
 		},
@@ -1505,6 +1569,7 @@ func ___Directive_args(ctx context.Context, ec *executionContext, field graphql.
 			return obj.VisibleArgs(fc.Args["includeDeprecated"].(bool)), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.InputValue) graphql.Marshaler {
 			return marshalN__InputValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValueᚄ(ctx, ec, selections, v)
 		},
@@ -1548,6 +1613,7 @@ func ___EnumValue_name(ctx context.Context, ec *executionContext, field graphql.
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -1571,6 +1637,7 @@ func ___EnumValue_description(ctx context.Context, ec *executionContext, field g
 			return obj.Description(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -1594,6 +1661,7 @@ func ___EnumValue_isDeprecated(ctx context.Context, ec *executionContext, field 
 			return obj.IsDeprecated(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
 			return marshalNBoolean2bool(ctx, ec, selections, v)
 		},
@@ -1617,6 +1685,7 @@ func ___EnumValue_deprecationReason(ctx context.Context, ec *executionContext, f
 			return obj.DeprecationReason(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -1640,6 +1709,7 @@ func ___Field_name(ctx context.Context, ec *executionContext, field graphql.Coll
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -1663,6 +1733,7 @@ func ___Field_description(ctx context.Context, ec *executionContext, field graph
 			return obj.Description(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -1687,6 +1758,7 @@ func ___Field_args(ctx context.Context, ec *executionContext, field graphql.Coll
 			return obj.VisibleArgs(fc.Args["includeDeprecated"].(bool)), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.InputValue) graphql.Marshaler {
 			return marshalN__InputValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValueᚄ(ctx, ec, selections, v)
 		},
@@ -1730,6 +1802,7 @@ func ___Field_type(ctx context.Context, ec *executionContext, field graphql.Coll
 			return obj.Type, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalN__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -1762,6 +1835,7 @@ func ___Field_isDeprecated(ctx context.Context, ec *executionContext, field grap
 			return obj.IsDeprecated(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
 			return marshalNBoolean2bool(ctx, ec, selections, v)
 		},
@@ -1785,6 +1859,7 @@ func ___Field_deprecationReason(ctx context.Context, ec *executionContext, field
 			return obj.DeprecationReason(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -1808,6 +1883,7 @@ func ___InputValue_name(ctx context.Context, ec *executionContext, field graphql
 			return obj.Name, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalNString2string(ctx, ec, selections, v)
 		},
@@ -1831,6 +1907,7 @@ func ___InputValue_description(ctx context.Context, ec *executionContext, field 
 			return obj.Description(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -1854,6 +1931,7 @@ func ___InputValue_type(ctx context.Context, ec *executionContext, field graphql
 			return obj.Type, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalN__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -1886,6 +1964,7 @@ func ___InputValue_defaultValue(ctx context.Context, ec *executionContext, field
 			return obj.DefaultValue, nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -1909,6 +1988,7 @@ func ___InputValue_isDeprecated(ctx context.Context, ec *executionContext, field
 			return obj.IsDeprecated(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
 			return marshalNBoolean2bool(ctx, ec, selections, v)
 		},
@@ -1932,6 +2012,7 @@ func ___InputValue_deprecationReason(ctx context.Context, ec *executionContext, 
 			return obj.DeprecationReason(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -1955,6 +2036,7 @@ func ___Schema_description(ctx context.Context, ec *executionContext, field grap
 			return obj.Description(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -1978,6 +2060,7 @@ func ___Schema_types(ctx context.Context, ec *executionContext, field graphql.Co
 			return obj.Types(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Type) graphql.Marshaler {
 			return marshalN__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐTypeᚄ(ctx, ec, selections, v)
 		},
@@ -2010,6 +2093,7 @@ func ___Schema_queryType(ctx context.Context, ec *executionContext, field graphq
 			return obj.QueryType(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalN__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -2042,6 +2126,7 @@ func ___Schema_mutationType(ctx context.Context, ec *executionContext, field gra
 			return obj.MutationType(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -2074,6 +2159,7 @@ func ___Schema_subscriptionType(ctx context.Context, ec *executionContext, field
 			return obj.SubscriptionType(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -2106,6 +2192,7 @@ func ___Schema_directives(ctx context.Context, ec *executionContext, field graph
 			return obj.Directives(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Directive) graphql.Marshaler {
 			return marshalN__Directive2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐDirectiveᚄ(ctx, ec, selections, v)
 		},
@@ -2138,6 +2225,7 @@ func ___Type_kind(ctx context.Context, ec *executionContext, field graphql.Colle
 			return obj.Kind(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
 			return marshalN__TypeKind2string(ctx, ec, selections, v)
 		},
@@ -2161,6 +2249,7 @@ func ___Type_name(ctx context.Context, ec *executionContext, field graphql.Colle
 			return obj.Name(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -2184,6 +2273,7 @@ func ___Type_description(ctx context.Context, ec *executionContext, field graphq
 			return obj.Description(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -2207,6 +2297,7 @@ func ___Type_specifiedByURL(ctx context.Context, ec *executionContext, field gra
 			return obj.SpecifiedByURL(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
 			return marshalOString2ᚖstring(ctx, ec, selections, v)
 		},
@@ -2231,6 +2322,7 @@ func ___Type_fields(ctx context.Context, ec *executionContext, field graphql.Col
 			return obj.Fields(fc.Args["includeDeprecated"].(bool)), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Field) graphql.Marshaler {
 			return marshalO__Field2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐFieldᚄ(ctx, ec, selections, v)
 		},
@@ -2274,6 +2366,7 @@ func ___Type_interfaces(ctx context.Context, ec *executionContext, field graphql
 			return obj.Interfaces(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Type) graphql.Marshaler {
 			return marshalO__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐTypeᚄ(ctx, ec, selections, v)
 		},
@@ -2306,6 +2399,7 @@ func ___Type_possibleTypes(ctx context.Context, ec *executionContext, field grap
 			return obj.PossibleTypes(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.Type) graphql.Marshaler {
 			return marshalO__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐTypeᚄ(ctx, ec, selections, v)
 		},
@@ -2339,6 +2433,7 @@ func ___Type_enumValues(ctx context.Context, ec *executionContext, field graphql
 			return obj.EnumValues(fc.Args["includeDeprecated"].(bool)), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.EnumValue) graphql.Marshaler {
 			return marshalO__EnumValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐEnumValueᚄ(ctx, ec, selections, v)
 		},
@@ -2383,6 +2478,7 @@ func ___Type_inputFields(ctx context.Context, ec *executionContext, field graphq
 			return obj.VisibleInputFields(fc.Args["includeDeprecated"].(bool)), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v []introspection.InputValue) graphql.Marshaler {
 			return marshalO__InputValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValueᚄ(ctx, ec, selections, v)
 		},
@@ -2426,6 +2522,7 @@ func ___Type_ofType(ctx context.Context, ec *executionContext, field graphql.Col
 			return obj.OfType(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
 			return marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, ec, selections, v)
 		},
@@ -2458,6 +2555,7 @@ func ___Type_isOneOf(ctx context.Context, ec *executionContext, field graphql.Co
 			return obj.IsOneOf(), nil
 		},
 		nil,
+
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
 			return marshalOBoolean2bool(ctx, ec, selections, v)
 		},

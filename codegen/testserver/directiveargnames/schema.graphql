@@ -1,0 +1,69 @@
+# @probe records the object it receives and its arguments. Its arguments have the names of
+# what the generated code refers to beside them: the object it passes to a directive (obj,
+# rawArgs, asMap and it), the context, the error, the receiver, the next resolver and the
+# result (ctx, err, ec, next, directive0 and res), the packages and types it writes (errors
+# and any) and the values it writes for absent arguments and literals (nil, true and false).
+# foo_bar and fooBar share a Go name. on comes after true and list after any, whose values
+# are written with those. ctx has a default, which is written where it is not given. context
+# is the name of a package that DirectiveRoot refers to in the types of its parameters.
+#
+# The generated code calls the directives of a field, an argument, an input object, an input
+# field and an object type each from a closure of its own, so @probe is applied at each of
+# them. Those of an object type run around the fields that return it.
+directive @probe(
+  obj: String
+  rawArgs: String
+  asMap: String
+  it: String
+  ctx: String = "dc"
+  err: String
+  ec: String
+  next: String
+  res: String
+  directive0: String
+  errors: String
+  any: String
+  nil: String
+  true: Boolean
+  false: Boolean
+  foo_bar: String
+  fooBar: String
+  on: Boolean
+  list: [String]
+  context: String
+) on FIELD_DEFINITION | ARGUMENT_DEFINITION | INPUT_OBJECT | INPUT_FIELD_DEFINITION | OBJECT
+
+type Query {
+  root: String @probe(nil: "n", any: "a", list: ["l"], context: "cx")
+  probed(
+    x: String
+      @probe(
+        obj: "o"
+        rawArgs: "r"
+        ctx: "c"
+        err: "e"
+        ec: "ec"
+        next: "nx"
+        res: "rs"
+        directive0: "d0"
+        errors: "er"
+        foo_bar: "fb"
+        fooBar: "fB"
+      )
+    input: ProbeInput
+  ): String
+  literals(x: String @probe(true: false, false: true, on: true)): String
+  shelf: Shelf
+}
+
+type Shelf {
+  box: Box
+}
+
+type Box @probe(obj: "bo", directive0: "bd") {
+  v: String
+}
+
+input ProbeInput @probe(asMap: "m", it: "i") {
+  v: String @probe(obj: "vo", directive0: "vd")
+}

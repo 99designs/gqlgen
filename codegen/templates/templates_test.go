@@ -3,6 +3,11 @@ package templates
 import (
 	"embed"
 	"fmt"
+	"go/ast"
+	"go/importer"
+	"go/parser"
+	"go/token"
+	"go/types"
 	"os"
 	"path/filepath"
 	"testing"
@@ -475,6 +480,71 @@ func TestDict(t *testing.T) {
 				require.NoError(t, err)
 				assert.Equal(t, tt.expected, result)
 			}
+		})
+	}
+}
+
+func TestTypeIdentifier(t *testing.T) {
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "test.go", `package test
+		type Bar string
+		type Baz string
+		type ID[T any] struct{ v string }
+		type Pair[A, B any] struct{}
+		type BarID = ID[Bar]
+
+		var (
+			named     Bar
+			ptr       *Bar
+			slice     []*Bar
+			barID     ID[Bar]
+			bazID     ID[Baz]
+			alias     BarID
+			ptrArg    ID[*Bar]
+			nested    []*ID[ID[Bar]]
+			pair      Pair[Bar, *Baz]
+			mapArg    ID[map[string]int]
+			arrayArg  ID[[16]byte]
+			structArg ID[struct{ A int }]
+			funcArg   ID[func()]
+			chanArg   ID[<-chan int]
+			errorArg  ID[error]
+		)
+	`, 0)
+	require.NoError(t, err)
+	pkg, err := (&types.Config{Importer: importer.Default()}).Check(
+		"x/test",
+		fset,
+		[]*ast.File{f},
+		nil,
+	)
+	require.NoError(t, err)
+
+	cases := map[string]struct {
+		variable string
+		expected string
+	}{
+		"named":                        {"named", "xᚋtestᚐBar"},
+		"pointer":                      {"ptr", "ᚖxᚋtestᚐBar"},
+		"slice":                        {"slice", "ᚕᚖxᚋtestᚐBar"},
+		"type argument":                {"barID", "xᚋtestᚐIDᚘxᚋtestᚗBarᚙ"},
+		"other type argument":          {"bazID", "xᚋtestᚐIDᚘxᚋtestᚗBazᚙ"},
+		"alias of instantiation":       {"alias", "xᚋtestᚐIDᚘxᚋtestᚗBarᚙ"},
+		"pointer type argument":        {"ptrArg", "xᚋtestᚐIDᚘᚖxᚋtestᚗBarᚙ"},
+		"nested type arguments":        {"nested", "ᚕᚖxᚋtestᚐIDᚘxᚋtestᚗIDᚘxᚋtestᚗBarᚙᚙ"},
+		"two type arguments":           {"pair", "xᚋtestᚐPairᚘxᚋtestᚗBarᚚᚖxᚋtestᚗBazᚙ"},
+		"map type argument":            {"mapArg", "xᚋtestᚐIDᚘmapᚘstringᚙintᚙ"},
+		"array type argument":          {"arrayArg", "xᚋtestᚐIDᚘᚘ16ᚙuint8ᚙ"},
+		"struct type argument":         {"structArg", "xᚋtestᚐIDᚘstructᚌ7bᚌAᚌ20ᚌintᚌ7dᚌᚙ"},
+		"func type argument":           {"funcArg", "xᚋtestᚐIDᚘfuncᚌ28ᚌᚌ29ᚌᚌ28ᚌᚌ29ᚌᚙ"},
+		"channel type argument":        {"chanArg", "xᚋtestᚐIDᚘᚌ3cᚌᚑchanᚌ20ᚌintᚙ"},
+		"universe type as an argument": {"errorArg", "xᚋtestᚐIDᚘerrorᚙ"},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			got := TypeIdentifier(pkg.Scope().Lookup(tc.variable).Type())
+			require.Equal(t, tc.expected, got)
 		})
 	}
 }

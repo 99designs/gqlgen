@@ -151,9 +151,7 @@ func (ec *executionContext) _ObjectDirectives_text(ctx context.Context, field gr
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ObjectDirectives_text(ctx, field)
-		},
+		ec.fieldContext_ObjectDirectives_text,
 		func(ctx context.Context) (any, error) {
 			return obj.Text, nil
 		},
@@ -161,17 +159,17 @@ func (ec *executionContext) _ObjectDirectives_text(ctx context.Context, field gr
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				min, err := ec.unmarshalNInt2int(ctx, 0)
+				arg0, err := ec.unmarshalNInt2int(ctx, 0)
 				if err != nil {
 					var zeroVal string
 					return zeroVal, err
 				}
-				max, err := ec.unmarshalOInt2ᚖint(ctx, 7)
+				arg1, err := ec.unmarshalOInt2ᚖint(ctx, 7)
 				if err != nil {
 					var zeroVal string
 					return zeroVal, err
 				}
-				message, err := ec.unmarshalOString2ᚖstring(ctx, "not valid")
+				arg2, err := ec.unmarshalOString2ᚖstring(ctx, "not valid")
 				if err != nil {
 					var zeroVal string
 					return zeroVal, err
@@ -180,15 +178,14 @@ func (ec *executionContext) _ObjectDirectives_text(ctx context.Context, field gr
 					var zeroVal string
 					return zeroVal, errors.New("directive length is not implemented")
 				}
-				return ec.Directives.Length(ctx, obj, directive0, min, max, message)
+				return ec.Directives.Length(ctx, obj, directive0, arg0, arg1, arg2)
 			}
 
 			next = directive1
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
-		},
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -202,9 +199,7 @@ func (ec *executionContext) _ObjectDirectives_nullableText(ctx context.Context, 
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ObjectDirectives_nullableText(ctx, field)
-		},
+		ec.fieldContext_ObjectDirectives_nullableText,
 		func(ctx context.Context) (any, error) {
 			return obj.NullableText, nil
 		},
@@ -222,9 +217,8 @@ func (ec *executionContext) _ObjectDirectives_nullableText(ctx context.Context, 
 			next = directive1
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
-			return ec.marshalOString2ᚖstring(ctx, selections, v)
-		},
+
+		ec.marshalOString2ᚖstring,
 		true,
 		false,
 	)
@@ -238,18 +232,15 @@ func (ec *executionContext) _ObjectDirectives_order(ctx context.Context, field g
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ObjectDirectives_order(ctx, field)
-		},
+		ec.fieldContext_ObjectDirectives_order,
 		func(ctx context.Context) (any, error) {
 			return obj.Order, nil
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
-			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
-		},
+
+		ec.marshalNString2ᚕstringᚄ,
 		true,
 		true,
 	)
@@ -263,9 +254,7 @@ func (ec *executionContext) _ObjectDirectivesWithCustomGoModel_nullableText(ctx 
 		ctx,
 		ec.OperationContext,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_ObjectDirectivesWithCustomGoModel_nullableText(ctx, field)
-		},
+		ec.fieldContext_ObjectDirectivesWithCustomGoModel_nullableText,
 		func(ctx context.Context) (any, error) {
 			return obj.NullableText, nil
 		},
@@ -283,9 +272,8 @@ func (ec *executionContext) _ObjectDirectivesWithCustomGoModel_nullableText(ctx 
 			next = directive1
 			return ec._fieldMiddleware(ctx, obj, next)
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalOString2string(ctx, selections, v)
-		},
+
+		ec.marshalOString2string,
 		true,
 		false,
 	)
@@ -321,12 +309,12 @@ func (ec *executionContext) unmarshalInputInnerDirectives(ctx context.Context, o
 			directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalNString2string(ctx, v) }
 
 			directive1 := func(ctx context.Context) (any, error) {
-				min, err := ec.unmarshalNInt2int(ctx, 1)
+				arg0, err := ec.unmarshalNInt2int(ctx, 1)
 				if err != nil {
 					var zeroVal string
 					return zeroVal, err
 				}
-				message, err := ec.unmarshalOString2ᚖstring(ctx, "not valid")
+				arg2, err := ec.unmarshalOString2ᚖstring(ctx, "not valid")
 				if err != nil {
 					var zeroVal string
 					return zeroVal, err
@@ -335,7 +323,7 @@ func (ec *executionContext) unmarshalInputInnerDirectives(ctx context.Context, o
 					var zeroVal string
 					return zeroVal, errors.New("directive length is not implemented")
 				}
-				return ec.Directives.Length(ctx, obj, directive0, min, nil, message)
+				return ec.Directives.Length(ctx, obj, directive0, arg0, nil, arg2)
 			}
 
 			tmp, err := directive1(ctx)
@@ -388,17 +376,17 @@ func (ec *executionContext) unmarshalInputInputDirectives(ctx context.Context, o
 			directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalNString2string(ctx, v) }
 
 			directive1 := func(ctx context.Context) (any, error) {
-				min, err := ec.unmarshalNInt2int(ctx, 0)
+				arg0, err := ec.unmarshalNInt2int(ctx, 0)
 				if err != nil {
 					var zeroVal string
 					return zeroVal, err
 				}
-				max, err := ec.unmarshalOInt2ᚖint(ctx, 7)
+				arg1, err := ec.unmarshalOInt2ᚖint(ctx, 7)
 				if err != nil {
 					var zeroVal string
 					return zeroVal, err
 				}
-				message, err := ec.unmarshalOString2ᚖstring(ctx, "not valid")
+				arg2, err := ec.unmarshalOString2ᚖstring(ctx, "not valid")
 				if err != nil {
 					var zeroVal string
 					return zeroVal, err
@@ -407,7 +395,7 @@ func (ec *executionContext) unmarshalInputInputDirectives(ctx context.Context, o
 					var zeroVal string
 					return zeroVal, errors.New("directive length is not implemented")
 				}
-				return ec.Directives.Length(ctx, obj, directive0, min, max, message)
+				return ec.Directives.Length(ctx, obj, directive0, arg0, arg1, arg2)
 			}
 
 			tmp, err := directive1(ctx)
@@ -465,12 +453,12 @@ func (ec *executionContext) unmarshalInputInputDirectives(ctx context.Context, o
 			}
 
 			directive1 := func(ctx context.Context) (any, error) {
-				min, err := ec.unmarshalNInt2int(ctx, 0)
+				arg0, err := ec.unmarshalNInt2int(ctx, 0)
 				if err != nil {
 					var zeroVal *ThirdParty
 					return zeroVal, err
 				}
-				max, err := ec.unmarshalOInt2ᚖint(ctx, 7)
+				arg1, err := ec.unmarshalOInt2ᚖint(ctx, 7)
 				if err != nil {
 					var zeroVal *ThirdParty
 					return zeroVal, err
@@ -479,7 +467,7 @@ func (ec *executionContext) unmarshalInputInputDirectives(ctx context.Context, o
 					var zeroVal *ThirdParty
 					return zeroVal, errors.New("directive length is not implemented")
 				}
-				return ec.Directives.Length(ctx, obj, directive0, min, max, nil)
+				return ec.Directives.Length(ctx, obj, directive0, arg0, arg1, nil)
 			}
 
 			tmp, err := directive1(ctx)
@@ -561,14 +549,14 @@ func (ec *executionContext) unmarshalInputInputDirectivesWithArgs(ctx context.Co
 	directive0 := func(ctx context.Context) (any, error) { return it, nil }
 
 	directive1 := func(ctx context.Context) (any, error) {
-		inputNamespace, err := ec.unmarshalNString2string(ctx, "InputDirectivesWithArgs")
+		arg0, err := ec.unmarshalNString2string(ctx, "InputDirectivesWithArgs")
 		if err != nil {
 			return it, graphql.ErrorOnPath(ctx, err)
 		}
 		if ec.Directives.Directive3WithArg == nil {
 			return it, graphql.ErrorOnPath(ctx, errors.New("directive directive3WithArg is not implemented"))
 		}
-		return ec.Directives.Directive3WithArg(ctx, asMap, directive0, inputNamespace)
+		return ec.Directives.Directive3WithArg(ctx, asMap, directive0, arg0)
 	}
 
 	tmp, err := directive1(ctx)

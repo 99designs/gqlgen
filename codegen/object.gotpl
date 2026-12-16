@@ -51,9 +51,20 @@ func {{$.FuncReceiver}}_{{$object.Name}}(ctx context.Context, {{$.ECFuncParam}}s
 {{- end }}
 {{- else }}
 
-func {{$.FuncReceiver}}_{{$object.Name}}(ctx context.Context, {{$.ECFuncParam}}sel ast.SelectionSet{{ if not $object.Root }},obj {{$object.Reference | ref }}{{ end }}) graphql.Marshaler {
+{{ template "objectMarshaler" ($.ObjectMarshalerCtx $object) }}
+{{- if $object.UsedAsFieldType }}
+{{ template "objectMarshaler" ($.NestedRootMarshalerCtx $object) }}
+{{- end }}
+{{- end }}
+
+{{- end }}
+
+{{- define "objectMarshaler" }}
+{{- /* Renders an object's selection-set marshaler; see codegen.ObjectMarshalerContext for why a root object can have two. */ -}}
+{{- $object := $.Object }}
+func {{$.Data.FuncReceiver}}{{$.FuncName}}(ctx context.Context, {{$.Data.ECFuncParam}}sel ast.SelectionSet{{ if not $object.Root }},obj {{$object.Reference | ref }}{{ end }}) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, {{$object.Name|lcFirst}}Implementors)
-	{{- if $object.Root }}
+	{{- if $.AtOperationRoot }}
 		ctx = graphql.WithFieldContext(ctx, &graphql.FieldContext{
 			Object: {{$object.Name|quote}},
 		})
@@ -62,7 +73,7 @@ func {{$.FuncReceiver}}_{{$object.Name}}(ctx context.Context, {{$.ECFuncParam}}s
 	out := graphql.NewFieldSet(fields)
 	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
-		{{- if $object.Root }}
+		{{- if $.AtOperationRoot }}
 			innerCtx := graphql.WithRootFieldContext(ctx, &graphql.RootFieldContext{
 				Object: field.Name,
 				Field: field,
@@ -74,26 +85,26 @@ func {{$.FuncReceiver}}_{{$object.Name}}(ctx context.Context, {{$.ECFuncParam}}s
 		{{- range $field := $object.Fields }}
 		case "{{$field.Name}}":
 			{{- if $field.IsConcurrent }}
-				{{- if $object.Root }}
+				{{- if $.AtOperationRoot }}
 					out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
-						{{ not $.Config.OmitPanicHandler }}, {{ $field.TypeReference.GQL.NonNull }},
+						{{ not $.Data.Config.OmitPanicHandler }}, {{ $field.TypeReference.GQL.NonNull }},
 						func(ctx context.Context) graphql.Marshaler {
-							return {{$.ECDot}}_{{$object.Name}}_{{$field.Name}}(ctx, {{$.ECArg}}field)
+							return {{$.Data.ECDot}}_{{$object.Name}}_{{$field.Name}}(ctx, {{$.Data.ECArg}}field)
 						})
 				{{- else }}
 					out.ResolveConcurrently(ec.OperationContext, &deferred, i,
-						{{ not $.Config.OmitPanicHandler }}, {{ $field.TypeReference.GQL.NonNull }},
+						{{ not $.Data.Config.OmitPanicHandler }}, {{ $field.TypeReference.GQL.NonNull }},
 						func(ctx context.Context) graphql.Marshaler {
-							return {{$.ECDot}}_{{$object.Name}}_{{$field.Name}}(ctx, {{$.ECArg}}field, obj)
+							return {{$.Data.ECDot}}_{{$object.Name}}_{{$field.Name}}(ctx, {{$.Data.ECArg}}field{{ if not $object.Root }}, obj{{ end }})
 						})
 				{{- end }}
 			{{- else }}
-				{{- if $object.Root -}}
+				{{- if $.AtOperationRoot -}}
 					out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
-						return {{$.ECDot}}_{{$object.Name}}_{{$field.Name}}(ctx, {{$.ECArg}}field)
+						return {{$.Data.ECDot}}_{{$object.Name}}_{{$field.Name}}(ctx, {{$.Data.ECArg}}field)
 					})
 				{{- else -}}
-					out.Values[i] = {{$.ECDot}}_{{$object.Name}}_{{$field.Name}}(ctx, {{$.ECArg}}field, obj)
+					out.Values[i] = {{$.Data.ECDot}}_{{$object.Name}}_{{$field.Name}}(ctx, {{$.Data.ECArg}}field{{ if not $object.Root }}, obj{{ end }})
 				{{- end -}}
 
 				{{- if $field.TypeReference.GQL.NonNull }}
@@ -127,6 +138,4 @@ func {{$.FuncReceiver}}_{{$object.Name}}(ctx context.Context, {{$.ECFuncParam}}s
 
 	return out
 }
-{{- end }}
-
 {{- end }}

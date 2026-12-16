@@ -26,13 +26,17 @@ const (
 type Object struct {
 	*ast.Definition
 
-	Type                     types.Type
-	ResolverInterface        types.Type
-	Root                     bool
-	Fields                   []*Field
-	Implements               []*ast.Definition
-	DisableConcurrency       bool
-	Stream                   bool
+	Type               types.Type
+	ResolverInterface  types.Type
+	Root               bool
+	Fields             []*Field
+	Implements         []*ast.Definition
+	DisableConcurrency bool
+	Stream             bool
+	// UsedAsFieldType reports whether this root object is also the type of
+	// some field, such as a payload's query: Query. Its selection set then
+	// also runs below the top of the operation, through nestedRoot_<Name>.
+	UsedAsFieldType          bool
 	Directives               []*Directive
 	PointersInUnmarshalInput bool
 }
@@ -213,6 +217,26 @@ func (o *Object) HasField(name string) bool {
 	}
 
 	return false
+}
+
+// markRootsUsedAsFieldType sets UsedAsFieldType on each root object, other
+// than a subscription stream, that refs uses as a field type.
+//
+// Requires: refs holds every type reference the generated code marshals.
+// Ensures:  each root object whose marshaler calls nestedRoot_<Name> is
+// marked, so the generated call always has a definition.
+func markRootsUsedAsFieldType(objects Objects, refs map[string]*config.TypeReference) {
+	for _, obj := range objects {
+		if !obj.Root || obj.Stream {
+			continue
+		}
+		for _, ref := range refs {
+			if ref.IsRoot && ref.Definition.Name == obj.Name {
+				obj.UsedAsFieldType = true
+				break
+			}
+		}
+	}
 }
 
 func (os Objects) ByName(name string) *Object {

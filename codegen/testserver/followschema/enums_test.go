@@ -43,7 +43,7 @@ func TestEnumsResolver(t *testing.T) {
 		require.EqualError(
 			t,
 			err,
-			`http 422: {"errors":[{"message":"Value \"INVALID\" does not exist in \"EnumTest!\" enum.","locations":[{"line":2,"column":30}],"extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}],"data":null}`,
+			`http 422: {"errors":[{"message":"Value \"INVALID\" does not exist in \"EnumTest\" enum.","locations":[{"line":2,"column":30}],"extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}],"data":null}`,
 		)
 	})
 

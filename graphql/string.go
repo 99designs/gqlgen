@@ -9,6 +9,13 @@ import (
 
 const encodeHex = "0123456789ABCDEF"
 
+// MarshalString marshals s as a JSON string.
+//
+// It is kept out of the inliner: generated code calls it from every object
+// marshaler, for __typename, and each inlined copy compiles a copy of its
+// closure. See NewScalarFieldContext for what that costs.
+//
+//go:noinline
 func MarshalString(s string) Marshaler {
 	return WriterFunc(func(w io.Writer) {
 		writeQuotedString(w, s)

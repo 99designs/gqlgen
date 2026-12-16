@@ -283,7 +283,7 @@ func TestExecutionContextState_NextDeferredResult_CancelBeforeAndDuringWait(t *t
 				makeSchemaWithType("Foo"),
 				make(chan DeferredResult),
 			)
-			ec.SetDeferredDone(context.Background().Done())
+			ec.BindDeferred(context.Background())
 
 			release := make(chan struct{})
 			groupCtx := WithResponseContext(
@@ -327,7 +327,7 @@ func TestExecutionContextState_NextDeferredResult_CancelBeforeAndDuringWait(t *t
 				makeSchemaWithType("Foo"),
 				make(chan DeferredResult),
 			)
-			ec.SetDeferredDone(context.Background().Done())
+			ec.BindDeferred(context.Background())
 
 			release := make(chan struct{})
 			groupCtx := WithResponseContext(
@@ -373,7 +373,7 @@ func TestExecutionContextState_NextDeferredResult_CancelBeforeAndDuringWait(t *t
 	})
 }
 
-func TestExecutionContextState_SetDeferredDone_IgnoresCancelledGroupContext(t *testing.T) {
+func TestExecutionContextState_BindDeferred_IgnoresCancelledGroupContext(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
@@ -386,7 +386,7 @@ func TestExecutionContextState_SetDeferredDone_IgnoresCancelledGroupContext(t *t
 			makeSchemaWithType("Foo"),
 			make(chan DeferredResult),
 		)
-		ec.SetDeferredDone(opCtx.Done())
+		ec.BindDeferred(opCtx)
 
 		groupCtx, cancelGroup := context.WithCancel(
 			WithResponseContext(opCtx, DefaultErrorPresenter, DefaultRecover),
@@ -435,7 +435,7 @@ func TestExecutionContextState_NextDeferredResult_AbortsWhenOperationDoneCancels
 			makeSchemaWithType("Foo"),
 			make(chan DeferredResult),
 		)
-		ec.SetDeferredDone(opCtx.Done())
+		ec.BindDeferred(opCtx)
 
 		release := make(chan struct{})
 		groupCtx := WithResponseContext(opCtx, DefaultErrorPresenter, DefaultRecover)
@@ -485,7 +485,7 @@ func TestExecutionContextState_NextDeferredResult_UnmanagedDroppedResultDoesNotD
 				makeSchemaWithType("Foo"),
 				make(chan DeferredResult),
 			)
-			// Deliberately do not call SetDeferredDone to exercise the legacy/direct path.
+			// Deliberately do not call BindDeferred to exercise the legacy/direct path.
 			groupCtx, cancelGroup := context.WithCancel(
 				WithResponseContext(context.Background(), DefaultErrorPresenter, DefaultRecover),
 			)
@@ -566,5 +566,84 @@ func TestExecutionContextState_NextDeferredResult_UnmanagedDroppedResultDoesNotD
 				synctest.Wait()
 			})
 		}
+	})
+}
+
+func TestExecutionContextState_AbortDeferred(t *testing.T) {
+	t.Parallel()
+
+	t.Run("safe on unbound contexts", func(t *testing.T) {
+		t.Parallel()
+
+		assert.NotPanics(t, func() {
+			AbortDeferred(context.Background())
+			AbortDeferred(WithResponseContext(
+				context.Background(),
+				DefaultErrorPresenter,
+				DefaultRecover,
+			))
+		})
+	})
+
+	t.Run("unblocks in-flight sender and skips later groups", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			opRespCtx := WithResponseContext(
+				context.Background(),
+				DefaultErrorPresenter,
+				DefaultRecover,
+			)
+			ec := newTestExecutionContextState(
+				&OperationContext{},
+				nil,
+				makeSchemaWithType("Foo"),
+				make(chan DeferredResult),
+			)
+			ec.BindDeferred(opRespCtx)
+
+			release := make(chan struct{})
+			fs := NewFieldSet([]CollectedField{{Field: &ast.Field{Alias: "value"}}})
+			fs.Concurrently(0, func(ctx context.Context) Marshaler {
+				<-release
+				return MarshalString("ok")
+			})
+			view := fs.NewView()
+			view.AddIndices(0)
+
+			ec.ProcessDeferredGroup(DeferredGroup{
+				Defers:   map[string]*FieldSetView{"g1": view},
+				FieldSet: fs,
+				Context:  opRespCtx,
+			})
+
+			// Abort is idempotent and does not require NextDeferredResult to be called.
+			AbortDeferred(opRespCtx)
+			AbortDeferred(opRespCtx)
+
+			close(release)
+			synctest.Wait()
+
+			_, ok := ec.NextDeferredResult(context.Background())
+			assert.False(t, ok)
+
+			// A deferred group scheduled after abort is skipped without running resolvers.
+			var ran atomic.Bool
+			fs2 := NewFieldSet([]CollectedField{{Field: &ast.Field{Alias: "nested"}}})
+			fs2.Concurrently(0, func(ctx context.Context) Marshaler {
+				ran.Store(true)
+				return MarshalString("late")
+			})
+			view2 := fs2.NewView()
+			view2.AddIndices(0)
+
+			ec.ProcessDeferredGroup(DeferredGroup{
+				Defers:   map[string]*FieldSetView{"g2": view2},
+				FieldSet: fs2,
+				Context:  opRespCtx,
+			})
+			synctest.Wait()
+			assert.False(t, ran.Load())
+		})
 	})
 }

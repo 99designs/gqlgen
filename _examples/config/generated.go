@@ -230,7 +230,7 @@ func (e *executableSchema) complexityRole(ctx context.Context, ec *executionCont
 func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	opCtx := graphql.GetOperationContext(ctx)
 	ec := newExecutionContext(opCtx, e, make(chan graphql.DeferredResult))
-	ec.SetDeferredDone(ctx.Done())
+	ec.BindDeferred(ctx)
 	inputUnmarshalers := func() *graphql.InputUnmarshalerIndex {
 		return graphql.NewInputUnmarshalerIndex(
 			graphql.NewInputUnmarshaler("NewTodo", ec.unmarshalInputNewTodo),

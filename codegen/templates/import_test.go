@@ -96,20 +96,64 @@ turtles "github.com/99designs/gqlgen/codegen/templates/testdata/pkg_mismatch"`,
 bbar "github.com/99designs/gqlgen/codegen/templates/testdata/b/bar"`, a.String())
 	})
 
-	t.Run("major version suffix does not force an alias", func(t *testing.T) {
-		for _, tc := range []struct {
+	t.Run("alias is omitted only when the path implies the package name", func(t *testing.T) {
+		cases := map[string]struct {
 			imp  Import
 			want string
 		}{
-			{Import{Name: "foo", Alias: "foo", Path: "example.com/foo/v5"}, `"example.com/foo/v5"`},
-			{Import{Name: "foo", Alias: "foo1", Path: "example.com/foo/v5"}, `foo1 "example.com/foo/v5"`},
-			{Import{Name: "foo", Alias: "foo", Path: "example.com/foo-go/v10"}, `foo "example.com/foo-go/v10"`},
-			{Import{Name: "foobar", Alias: "foobar", Path: "example.com/bar"}, `foobar "example.com/bar"`},
-			{Import{Name: "v2", Alias: "v2", Path: "example.com/logic/v2"}, `v2 "example.com/logic/v2"`},
-			{Import{Name: "yaml", Alias: "yaml", Path: "gopkg.in/yaml.v3"}, `"gopkg.in/yaml.v3"`},
-			{Import{Name: "fmt", Alias: "fmt", Path: "fmt"}, `"fmt"`},
-		} {
-			require.Equal(t, tc.want, tc.imp.String())
+			"major version suffix": {
+				Import{
+					Name:  "gqlparser",
+					Alias: "gqlparser",
+					Path:  "github.com/vektah/gqlparser/v2",
+				},
+				`"github.com/vektah/gqlparser/v2"`,
+			},
+			"major version suffix with collision alias": {
+				Import{Name: "foo", Alias: "foo1", Path: "example.com/foo/v5"},
+				`foo1 "example.com/foo/v5"`,
+			},
+			"gopkg.in version": {
+				Import{Name: "yaml", Alias: "yaml", Path: "gopkg.in/yaml.v3"},
+				`"gopkg.in/yaml.v3"`,
+			},
+			"go- prefix": {
+				Import{Name: "foo", Alias: "foo", Path: "example.com/go-foo"},
+				`"example.com/go-foo"`,
+			},
+			"-go suffix": {
+				Import{Name: "foo", Alias: "foo", Path: "example.com/foo-go/v10"},
+				`"example.com/foo-go/v10"`,
+			},
+			"subpackage under major version": {
+				Import{Name: "bar", Alias: "bar", Path: "example.com/foo/v2/bar"},
+				`"example.com/foo/v2/bar"`,
+			},
+			"package named after its version directory": {
+				Import{Name: "v2", Alias: "v2", Path: "k8s.io/api/autoscaling/v2"},
+				`v2 "k8s.io/api/autoscaling/v2"`,
+			},
+			"package named v1": {
+				Import{Name: "v1", Alias: "v1", Path: "k8s.io/api/core/v1"},
+				`v1 "k8s.io/api/core/v1"`,
+			},
+			"name is only a suffix of the last element": {
+				Import{Name: "bar", Alias: "bar", Path: "example.com/foobar"},
+				`bar "example.com/foobar"`,
+			},
+			"name differs from the last element": {
+				Import{Name: "foobar", Alias: "foobar", Path: "example.com/bar"},
+				`foobar "example.com/bar"`,
+			},
+			"standard library": {
+				Import{Name: "fmt", Alias: "fmt", Path: "fmt"},
+				`"fmt"`,
+			},
+		}
+		for name, tc := range cases {
+			t.Run(name, func(t *testing.T) {
+				require.Equal(t, tc.want, tc.imp.String())
+			})
 		}
 	})
 }

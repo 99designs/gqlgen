@@ -14,7 +14,7 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/introspection"
-	models "github.com/99designs/gqlgen/integration/server/models-go"
+	"github.com/99designs/gqlgen/integration/server/models-go"
 	"github.com/99designs/gqlgen/integration/server/remote_api"
 	"github.com/99designs/gqlgen/integration/server/testomitempty"
 	"github.com/vektah/gqlparser/v2"

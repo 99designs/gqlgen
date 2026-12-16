@@ -34,20 +34,47 @@ type ExecutionContextState[R any, D any, C any] struct {
 	PendingDeferred int32
 	DeferredResults chan DeferredResult
 
-	// deferredOpDone is the operation context's Done channel, bound once by
-	// generated Exec before any resolver runs. ProcessDeferredGroup selects on
-	// it instead of the per-group dg.Context.Done() so a response-scoped
-	// middleware cancelling its derived context cannot drop a deferred payload
-	// and strand the next call to NextDeferredResult.
-	deferredOpDone        <-chan struct{}
-	deferredOpDoneManaged bool
+	deferred deferredController
+}
 
-	// deferredDone is created on demand and closed when the consumer stops
-	// receiving deferred results or a sender gives up on cancellation, so
-	// neither side can block forever waiting on the other.
-	deferredDone     chan struct{}
-	deferredDoneInit sync.Once
-	deferredDoneOnce sync.Once
+type deferredController struct {
+	// opDone is the operation context's Done channel, bound once by generated
+	// Exec before any resolver runs. ProcessDeferredGroup selects on it instead
+	// of the per-group dg.Context.Done() so a response-scoped middleware
+	// cancelling its derived context cannot drop a deferred payload and strand
+	// the next call to NextDeferredResult.
+	opDone        <-chan struct{}
+	opDoneManaged bool
+
+	// done is created on demand and closed when the consumer stops receiving
+	// deferred results or a sender gives up on cancellation, so neither side
+	// can block forever waiting on the other.
+	mu      sync.Mutex
+	aborted bool
+	done    chan struct{}
+}
+
+func (d *deferredController) doneChan() (<-chan struct{}, bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.aborted {
+		return nil, true
+	}
+	if d.done == nil {
+		d.done = make(chan struct{})
+	}
+	return d.done, false
+}
+
+func (d *deferredController) abort() {
+	d.mu.Lock()
+	if !d.aborted {
+		d.aborted = true
+		if d.done != nil {
+			close(d.done)
+		}
+	}
+	d.mu.Unlock()
 }
 
 func NewExecutionContextState[R any, D any, C any](
@@ -64,29 +91,19 @@ func NewExecutionContextState[R any, D any, C any](
 	}
 }
 
-// SetDeferredDone binds the operation's cancellation channel so deferred
-// senders abandon delivery only when the operation itself is cancelled (or
-// NextDeferredResult aborts on context cancellation), rather than when a
-// response-scoped middleware cancels its derived context.
+// BindDeferred links deferred delivery for this execution to the operation
+// context ctx: background senders abandon delivery when ctx is cancelled, when
+// AbortDeferred is called on ctx, or when NextDeferredResult observes
+// cancellation, rather than when a response-scoped middleware cancels its
+// derived context.
 //
 // Must be called before ProcessDeferredGroup or NextDeferredResult.
-func (ec *ExecutionContextState[R, D, C]) SetDeferredDone(done <-chan struct{}) {
-	ec.deferredOpDone = done
-	ec.deferredOpDoneManaged = true
-}
-
-func (ec *ExecutionContextState[R, D, C]) ensureDeferredDone() chan struct{} {
-	ec.deferredDoneInit.Do(func() {
-		ec.deferredDone = make(chan struct{})
-	})
-	return ec.deferredDone
-}
-
-func (ec *ExecutionContextState[R, D, C]) abortDeferred() {
-	done := ec.ensureDeferredDone()
-	ec.deferredDoneOnce.Do(func() {
-		close(done)
-	})
+func (ec *ExecutionContextState[R, D, C]) BindDeferred(ctx context.Context) {
+	ec.deferred.opDone = ctx.Done()
+	ec.deferred.opDoneManaged = true
+	if rc := maybeResponseContext(ctx); rc != nil {
+		rc.deferred = &ec.deferred
+	}
 }
 
 // NextDeferredResult waits for the next pending deferred payload and decrements
@@ -102,9 +119,13 @@ func (ec *ExecutionContextState[R, D, C]) NextDeferredResult(
 		return DeferredResult{}, false
 	}
 
-	abortDone := ec.ensureDeferredDone()
 	if ctx.Err() != nil {
-		ec.abortDeferred()
+		ec.deferred.abort()
+		return DeferredResult{}, false
+	}
+
+	abortDone, aborted := ec.deferred.doneChan()
+	if aborted {
 		return DeferredResult{}, false
 	}
 
@@ -113,8 +134,8 @@ func (ec *ExecutionContextState[R, D, C]) NextDeferredResult(
 	select {
 	case <-abortDone:
 		return DeferredResult{}, false
-	case <-ec.deferredOpDone:
-		ec.abortDeferred()
+	case <-ec.deferred.opDone:
+		ec.deferred.abort()
 		return DeferredResult{}, false
 	default:
 	}
@@ -122,16 +143,24 @@ func (ec *ExecutionContextState[R, D, C]) NextDeferredResult(
 	select {
 	case result := <-ec.DeferredResults:
 		if ctx.Err() != nil {
-			ec.abortDeferred()
+			ec.deferred.abort()
 			return DeferredResult{}, false
+		}
+		select {
+		case <-abortDone:
+			return DeferredResult{}, false
+		case <-ec.deferred.opDone:
+			ec.deferred.abort()
+			return DeferredResult{}, false
+		default:
 		}
 		atomic.AddInt32(&ec.PendingDeferred, -1)
 		return result, true
 	case <-ctx.Done():
-		ec.abortDeferred()
+		ec.deferred.abort()
 		return DeferredResult{}, false
-	case <-ec.deferredOpDone:
-		ec.abortDeferred()
+	case <-ec.deferred.opDone:
+		ec.deferred.abort()
 		return DeferredResult{}, false
 	case <-abortDone:
 		return DeferredResult{}, false
@@ -159,12 +188,16 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 		return
 	}
 
+	abortDone, aborted := ec.deferred.doneChan()
+	if aborted {
+		return
+	}
+
 	atomic.AddInt32(&ec.PendingDeferred, int32(len(dg.Defers)))
 	ctx := WithFreshResponseContext(dg.Context)
-	abortDone := ec.ensureDeferredDone()
 	sendDone := ctx.Done()
-	if ec.deferredOpDoneManaged {
-		sendDone = ec.deferredOpDone
+	if ec.deferred.opDoneManaged {
+		sendDone = ec.deferred.opDone
 	}
 
 	var (
@@ -194,13 +227,16 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 			select {
 			case <-abortDone:
 				return
+			case <-sendDone:
+				ec.deferred.abort()
+				return
 			default:
 			}
 			select {
 			case ec.DeferredResults <- ds:
 			case <-abortDone:
 			case <-sendDone:
-				ec.abortDeferred()
+				ec.deferred.abort()
 			}
 		})
 	}

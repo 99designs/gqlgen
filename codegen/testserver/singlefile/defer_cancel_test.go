@@ -497,4 +497,203 @@ func TestDeferCancelMultipleAndNested(t *testing.T) {
 			synctest.Wait()
 		})
 	})
+
+	t.Run("per-response context cancelled between calls unblocks senders", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			entered, release := make(chan struct{}), make(chan struct{})
+			exec := executor.New(newDeferCancelSchema(entered, release))
+
+			opBaseCtx := graphql.StartOperationTrace(context.Background())
+			opCtx, errs := exec.CreateOperationContext(
+				opBaseCtx,
+				&graphql.RawParams{Query: deferCancelSingleQuery},
+			)
+			require.Empty(t, errs)
+			responses, opExecCtx := exec.DispatchOperation(opBaseCtx, opCtx)
+
+			callCtx, cancelCall := context.WithCancel(opExecCtx)
+			defer cancelCall()
+
+			first := responses(callCtx)
+			require.NotNil(t, first)
+			require.NotNil(t, first.HasNext)
+			require.True(t, *first.HasNext)
+			<-entered
+
+			cancelCall()
+
+			assert.Nil(t, responses(callCtx))
+
+			close(release)
+			synctest.Wait()
+
+			assert.Nil(t, responses(opExecCtx))
+		})
+	})
+
+	t.Run("per-response context cancelled between calls with ready sender", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			exec := executor.New(newDeferCancelSchema(nil, nil))
+
+			opBaseCtx := graphql.StartOperationTrace(context.Background())
+			opCtx, errs := exec.CreateOperationContext(
+				opBaseCtx,
+				&graphql.RawParams{Query: deferCancelSingleQuery},
+			)
+			require.Empty(t, errs)
+			responses, opExecCtx := exec.DispatchOperation(opBaseCtx, opCtx)
+
+			callCtx, cancelCall := context.WithCancel(opExecCtx)
+			defer cancelCall()
+
+			first := responses(callCtx)
+			require.NotNil(t, first)
+			require.NotNil(t, first.HasNext)
+			require.True(t, *first.HasNext)
+
+			// Wait until the deferred resolver has finished and is blocked trying to send.
+			synctest.Wait()
+			cancelCall()
+
+			assert.Nil(t, responses(callCtx))
+			synctest.Wait()
+
+			assert.Nil(t, responses(opExecCtx))
+		})
+	})
+
+	t.Run("multiple groups cancelled between calls with per-response context", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			release := make(chan struct{})
+			resolvers := &Stub{}
+			resolvers.QueryResolver.DeferMultiple = func(
+				ctx context.Context,
+			) ([]*DeferModel, error) {
+				return []*DeferModel{
+					{ID: "1", Name: "one"},
+					{ID: "2", Name: "two"},
+					{ID: "3", Name: "three"},
+				}, nil
+			}
+			resolvers.DeferModelResolver.Values = func(
+				ctx context.Context,
+				obj *DeferModel,
+			) ([]string, error) {
+				if obj.ID != "1" {
+					<-release
+				}
+				return []string{"v-" + obj.ID}, nil
+			}
+
+			exec := executor.New(NewExecutableSchema(Config{Resolvers: resolvers}))
+			opBaseCtx := graphql.StartOperationTrace(context.Background())
+			opCtx, errs := exec.CreateOperationContext(
+				opBaseCtx,
+				&graphql.RawParams{Query: deferCancelMultipleQuery},
+			)
+			require.Empty(t, errs)
+			responses, opExecCtx := exec.DispatchOperation(opBaseCtx, opCtx)
+
+			callCtx, cancelCall := context.WithCancel(opExecCtx)
+			defer cancelCall()
+
+			first := responses(callCtx)
+			require.NotNil(t, first)
+			require.NotNil(t, first.HasNext)
+			require.True(t, *first.HasNext)
+
+			second := responses(callCtx)
+			require.NotNil(t, second)
+			require.NotNil(t, second.HasNext)
+			require.True(t, *second.HasNext)
+
+			cancelCall()
+
+			assert.Nil(t, responses(callCtx))
+
+			close(release)
+			synctest.Wait()
+
+			assert.Nil(t, responses(opExecCtx))
+		})
+	})
+
+	t.Run("nested defer cancelled between calls with per-response context", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			entered, release := make(chan struct{}), make(chan struct{})
+			exec := executor.New(newDeferCancelSchema(entered, release))
+
+			opBaseCtx := graphql.StartOperationTrace(context.Background())
+			opCtx, errs := exec.CreateOperationContext(
+				opBaseCtx,
+				&graphql.RawParams{Query: deferCancelNestedQuery},
+			)
+			require.Empty(t, errs)
+			responses, opExecCtx := exec.DispatchOperation(opBaseCtx, opCtx)
+
+			callCtx, cancelCall := context.WithCancel(opExecCtx)
+			defer cancelCall()
+
+			first := responses(callCtx)
+			require.NotNil(t, first)
+			require.NotNil(t, first.HasNext)
+			require.True(t, *first.HasNext)
+			<-entered
+
+			cancelCall()
+
+			assert.Nil(t, responses(callCtx))
+
+			close(release)
+			synctest.Wait()
+
+			assert.Nil(t, responses(opExecCtx))
+		})
+	})
+
+	t.Run("AroundResponses returning nil mid-stream unblocks senders", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			entered, release := make(chan struct{}), make(chan struct{})
+			exec := executor.New(newDeferCancelSchema(entered, release))
+			calls := 0
+			exec.AroundResponses(
+				func(ctx context.Context, next graphql.ResponseHandler) *graphql.Response {
+					calls++
+					if calls > 1 {
+						return nil
+					}
+					return next(ctx)
+				},
+			)
+
+			opBaseCtx := graphql.StartOperationTrace(context.Background())
+			opCtx, errs := exec.CreateOperationContext(
+				opBaseCtx,
+				&graphql.RawParams{Query: deferCancelSingleQuery},
+			)
+			require.Empty(t, errs)
+			responses, opExecCtx := exec.DispatchOperation(opBaseCtx, opCtx)
+
+			first := responses(opExecCtx)
+			require.NotNil(t, first)
+			require.NotNil(t, first.HasNext)
+			require.True(t, *first.HasNext)
+			<-entered
+
+			assert.Nil(t, responses(opExecCtx))
+
+			close(release)
+			synctest.Wait()
+		})
+	})
 }

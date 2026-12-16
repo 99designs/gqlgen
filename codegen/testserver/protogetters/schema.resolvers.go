@@ -21,13 +21,43 @@ func (r *queryResolver) User(ctx context.Context, id string) (*models.User, erro
 	return r.users[id], nil
 }
 
+// Name is the resolver for the name field.
+func (r *userInputResolver) Name(ctx context.Context, obj *models.User, data *string) error {
+	if data == nil {
+		obj.ClearName()
+		return nil
+	}
+	obj.SetName(*data)
+	return nil
+}
+
+// Email is the resolver for the email field.
+func (r *userInputResolver) Email(ctx context.Context, obj *models.User, data *string) error {
+	if data == nil {
+		obj.ClearEmail()
+		return nil
+	}
+	obj.SetEmail(*data)
+	return nil
+}
+
+// Age is the resolver for the age field.
+func (r *userInputResolver) Age(ctx context.Context, obj *models.User, data int32) error {
+	obj.SetAge(data)
+	return nil
+}
+
 // Mutation returns MutationResolver implementation.
 func (r *Resolver) Mutation() MutationResolver { return &mutationResolver{r} }
 
 // Query returns QueryResolver implementation.
 func (r *Resolver) Query() QueryResolver { return &queryResolver{r} }
 
+// UserInput returns UserInputResolver implementation.
+func (r *Resolver) UserInput() UserInputResolver { return &userInputResolver{r} }
+
 type (
-	mutationResolver struct{ *Resolver }
-	queryResolver    struct{ *Resolver }
+	mutationResolver  struct{ *Resolver }
+	queryResolver     struct{ *Resolver }
+	userInputResolver struct{ *Resolver }
 )

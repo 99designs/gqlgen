@@ -15,6 +15,12 @@ type Stub struct {
 	QueryResolver struct {
 		User func(ctx context.Context, id string) (*models.User, error)
 	}
+
+	UserInputResolver struct {
+		Name  func(ctx context.Context, obj *models.User, data *string) error
+		Email func(ctx context.Context, obj *models.User, data *string) error
+		Age   func(ctx context.Context, obj *models.User, data int32) error
+	}
 }
 
 func (r *Stub) Mutation() MutationResolver {
@@ -22,6 +28,10 @@ func (r *Stub) Mutation() MutationResolver {
 }
 func (r *Stub) Query() QueryResolver {
 	return &stubQuery{r}
+}
+
+func (r *Stub) UserInput() UserInputResolver {
+	return &stubUserInput{r}
 }
 
 type stubMutation struct{ *Stub }
@@ -34,4 +44,16 @@ type stubQuery struct{ *Stub }
 
 func (r *stubQuery) User(ctx context.Context, id string) (*models.User, error) {
 	return r.QueryResolver.User(ctx, id)
+}
+
+type stubUserInput struct{ *Stub }
+
+func (r *stubUserInput) Name(ctx context.Context, obj *models.User, data *string) error {
+	return r.UserInputResolver.Name(ctx, obj, data)
+}
+func (r *stubUserInput) Email(ctx context.Context, obj *models.User, data *string) error {
+	return r.UserInputResolver.Email(ctx, obj, data)
+}
+func (r *stubUserInput) Age(ctx context.Context, obj *models.User, data int32) error {
+	return r.UserInputResolver.Age(ctx, obj, data)
 }

@@ -40,8 +40,7 @@ type Field struct {
 	Directives       []*Directive
 	HasHaser         bool   // Whether a haser method is available (e.g., HasName())
 	HaserMethodName  string // Name of the haser method
-	InputSetter      *InputSetter
-	Batch            bool // Enable batch resolver for this field
+	Batch            bool   // Enable batch resolver for this field
 	// SubscriptionContextField mirrors the global subscription_context_field config
 	// option, resolved once at build time so UsesSubscriptionContext and the methods
 	// that depend on it stay nullary instead of threading the flag through the call chain.
@@ -197,7 +196,14 @@ func (b *builder) bindField(obj *Object, f *Field) (errret error) {
 		autoBindGetterHaser = *val
 	}
 
-	if autoBindGetterHaser && !obj.IsInputType() && !f.Type.NonNull {
+	// Getters and hasers only read a value, so they bind output fields. An input field
+	// binds to a writable field, or falls back to an input field resolver, which can
+	// call a protobuf Set or Clear method.
+	bindGetterHaser := autoBindGetterHaser && !obj.IsInputType()
+
+	// Look the haser up by the field name, not the bound getter's name
+	// (e.g., for field "name" bound to "GetName()", look for "HasName" not "HasGetName").
+	if bindGetterHaser && !f.Type.NonNull {
 		haser, _ := b.findBindHaserMethod(obj.Type, f.GoFieldName)
 		if haser != nil {
 			f.HasHaser = true
@@ -205,23 +211,9 @@ func (b *builder) bindField(obj *Object, f *Field) (errret error) {
 		}
 	}
 
-	target, err := b.findBindTarget(obj.Type, f.GoFieldName, autoBindGetterHaser)
+	target, err := b.findBindTarget(obj.Type, f.GoFieldName, bindGetterHaser)
 	if err != nil {
 		return err
-	}
-
-	if getter, ok := target.(*types.Func); ok && autoBindGetterHaser && obj.IsInputType() {
-		if bound, err := b.bindInputSetter(f, getter); bound || err != nil {
-			return err
-		}
-		// A getter alone cannot receive input. Fall back to a writable field or an input resolver.
-		target, err = b.findBindTarget(obj.Type, f.GoFieldName, false)
-		if err != nil {
-			return err
-		}
-		if _, isMethod := target.(*types.Func); isMethod {
-			target = nil
-		}
 	}
 
 	pos := b.Binder.ObjectPosition(target)

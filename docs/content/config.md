@@ -177,9 +177,9 @@ call_argument_directives_with_null: true
 autobind:
 #  - "{{.}}/graph/model"
 
-# Optional: bind protobuf-style Get and Has methods on output fields. On input
-# fields, gqlgen calls the matching Set method. For nullable inputs, null calls
-# Clear when available. A field with no supplied value or GraphQL default stays unset.
+# Optional: turn on to allow binding output fields to getters and hasers (useful for
+# editions protos). Input fields bind only to writable fields; an input field without
+# one gets an input field resolver, which can call the message's Set or Clear method.
 # autobind_getter_haser: true
 
 # This section declares type mapping between the GraphQL and go type systems

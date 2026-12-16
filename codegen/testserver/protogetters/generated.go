@@ -31,6 +31,7 @@ type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 type ResolverRoot interface {
 	Mutation() MutationResolver
 	Query() QueryResolver
+	UserInput() UserInputResolver
 }
 
 type DirectiveRoot struct {
@@ -63,6 +64,12 @@ type MutationResolver interface {
 }
 type QueryResolver interface {
 	User(ctx context.Context, id string) (*models.User, error)
+}
+
+type UserInputResolver interface {
+	Name(ctx context.Context, obj *models.User, data *string) error
+	Email(ctx context.Context, obj *models.User, data *string) error
+	Age(ctx context.Context, obj *models.User, data int32) error
 }
 
 // endregion ************************** generated!.gotpl **************************
@@ -1735,10 +1742,8 @@ func (ec *executionContext) unmarshalInputUserInput(ctx context.Context, obj any
 			if err != nil {
 				return it, err
 			}
-			if data != nil {
-				it.SetName(*data)
-			} else {
-				it.ClearName()
+			if err = ec.Resolvers.UserInput().Name(ctx, &it, data); err != nil {
+				return it, err
 			}
 		case "email":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("email"))
@@ -1756,11 +1761,9 @@ func (ec *executionContext) unmarshalInputUserInput(ctx context.Context, obj any
 			if err != nil {
 				return it, graphql.ErrorOnPath(ctx, err)
 			}
-			if data, ok := tmp.(*string); ok || tmp == nil {
-				if data != nil {
-					it.SetEmail(*data)
-				} else {
-					it.ClearEmail()
+			if data, ok := tmp.(*string); ok {
+				if err = ec.Resolvers.UserInput().Email(ctx, &it, data); err != nil {
+					return it, err
 				}
 			} else {
 				err := fmt.Errorf(`unexpected type %T from directive, should be *string`, tmp)
@@ -1772,7 +1775,9 @@ func (ec *executionContext) unmarshalInputUserInput(ctx context.Context, obj any
 			if err != nil {
 				return it, err
 			}
-			it.SetAge(data)
+			if err = ec.Resolvers.UserInput().Age(ctx, &it, data); err != nil {
+				return it, err
+			}
 		}
 	}
 	return it, nil

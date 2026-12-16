@@ -157,7 +157,7 @@
       "items": { "type": "string" }
     },
     "autobind_getter_haser": {
-      "description": "Bind protobuf-style getters and hasers on outputs and setters and clearers on inputs",
+      "description": "Enable getter/haser methods for autobind on output fields",
       "type": "boolean",
       "default": false
     },
@@ -192,7 +192,7 @@
                 },
                 "autoBindGetterHaser": {
                   "type": "boolean",
-                  "description": "Bind protobuf-style accessors for this field"
+                  "description": "Enable getter/haser auto-binding for this field; ignored on input fields"
                 },
                 "batch": {
                   "type": "boolean",

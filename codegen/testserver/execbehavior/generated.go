@@ -8378,6 +8378,10 @@ func (ec *executionContext) unmarshalInputResolvedInput(ctx context.Context, obj
 				if err = ec.Resolvers.ResolvedInput().Directed(ctx, &it, data); err != nil {
 					return it, err
 				}
+			} else if tmp == nil {
+				if err = ec.Resolvers.ResolvedInput().Directed(ctx, &it, data); err != nil {
+					return it, err
+				}
 			} else {
 				err := fmt.Errorf(`unexpected type %T from directive, should be *string`, tmp)
 				return it, graphql.ErrorOnPath(ctx, err)

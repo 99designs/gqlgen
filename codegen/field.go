@@ -191,18 +191,19 @@ func (b *builder) bindField(obj *Object, f *Field) (errret error) {
 		f.GoFieldName = b.Config.Models[obj.Name].Fields[f.Name].FieldName
 	}
 
-	// Check for protobuf-style haser method (only if enabled and field is nullable)
-	// Use the original field name, not the bound method/field name
-	// (e.g., for field "name" bound to "GetName()", look for "HasName" not "HasGetName")
-	// Check for protobuf-style haser method (only if enabled and field is nullable)
-	// Use the original field name, not the bound method/field name
-	// (e.g., for field "name" bound to "GetName()", look for "HasName" not "HasGetName")
 	autoBindGetterHaser := b.Config.AutobindGetterHaser
 	if val := b.Config.Models[obj.Name].Fields[f.Name].AutoBindGetterHaser; val != nil {
 		autoBindGetterHaser = *val
 	}
 
-	if autoBindGetterHaser && !f.Type.NonNull {
+	// Getters and hasers only read a value, so they bind output fields. An input field
+	// binds to a writable field, or falls back to an input field resolver, which can
+	// call a protobuf Set or Clear method.
+	bindGetterHaser := autoBindGetterHaser && !obj.IsInputType()
+
+	// Look the haser up by the field name, not the bound getter's name
+	// (e.g., for field "name" bound to "GetName()", look for "HasName" not "HasGetName").
+	if bindGetterHaser && !f.Type.NonNull {
 		haser, _ := b.findBindHaserMethod(obj.Type, f.GoFieldName)
 		if haser != nil {
 			f.HasHaser = true
@@ -210,7 +211,7 @@ func (b *builder) bindField(obj *Object, f *Field) (errret error) {
 		}
 	}
 
-	target, err := b.findBindTarget(obj.Type, f.GoFieldName, autoBindGetterHaser)
+	target, err := b.findBindTarget(obj.Type, f.GoFieldName, bindGetterHaser)
 	if err != nil {
 		return err
 	}

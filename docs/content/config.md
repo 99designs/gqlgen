@@ -177,7 +177,9 @@ call_argument_directives_with_null: true
 autobind:
 #  - "{{.}}/graph/model"
 
-# Optional: turn on to allow binding to getters and hasers (useful for editions protos)
+# Optional: turn on to allow binding output fields to getters and hasers (useful for
+# editions protos). Input fields bind only to writable fields; an input field without
+# one gets an input field resolver, which can call the message's Set or Clear method.
 # autobind_getter_haser: true
 
 # This section declares type mapping between the GraphQL and go type systems

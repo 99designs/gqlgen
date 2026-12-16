@@ -43,8 +43,12 @@ func inputFieldResolverServer() (http.Handler, func() []string) {
 	}
 	srv := newServer(resolvers, DirectiveRoot{
 		ReplaceInput: func(ctx context.Context, _ any, next graphql.Resolver, with *string) (any, error) {
-			if _, err := next(ctx); err != nil {
+			v, err := next(ctx)
+			if err != nil {
 				return nil, err
+			}
+			if s, ok := v.(*string); ok && s != nil && *s == "drop" {
+				return nil, nil // a bare nil, not a typed (*string)(nil)
 			}
 			return with, nil
 		},
@@ -67,6 +71,14 @@ func TestInputFieldResolver(t *testing.T) {
 		require.JSONEq(t, `{"data":{"resolvedInput":
 			"plain=null resolved=null directed=replaced"}}`, got)
 		require.Equal(t, []string{"directed=replaced"}, received())
+	})
+
+	t.Run("the resolver receives null when the directive returns nil", func(t *testing.T) {
+		srv, received := inputFieldResolverServer()
+		got := post(t, srv, `{ resolvedInput(input: { directed: "drop" }) }`)
+		require.JSONEq(t, `{"data":{"resolvedInput":
+			"plain=null resolved=null directed=null"}}`, got)
+		require.Equal(t, []string{"directed=null"}, received())
 	})
 
 	t.Run("error of the resolver", func(t *testing.T) {

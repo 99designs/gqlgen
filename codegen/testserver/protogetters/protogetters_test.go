@@ -125,4 +125,8 @@ func TestProtoInputSetters(t *testing.T) {
 		empty := ""
 		run(t, `{id: "1", name: "", email: "", age: 0}`, &empty, &empty, 0)
 	})
+	t.Run("directive returns null", func(t *testing.T) {
+		name := "Alice"
+		run(t, `{id: "1", name: "Alice", email: "discard"}`, &name, nil, 18)
+	})
 }

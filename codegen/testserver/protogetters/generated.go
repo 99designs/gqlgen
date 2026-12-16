@@ -1765,6 +1765,10 @@ func (ec *executionContext) unmarshalInputUserInput(ctx context.Context, obj any
 				if err = ec.Resolvers.UserInput().Email(ctx, &it, data); err != nil {
 					return it, err
 				}
+			} else if tmp == nil {
+				if err = ec.Resolvers.UserInput().Email(ctx, &it, data); err != nil {
+					return it, err
+				}
 			} else {
 				err := fmt.Errorf(`unexpected type %T from directive, should be *string`, tmp)
 				return it, graphql.ErrorOnPath(ctx, err)

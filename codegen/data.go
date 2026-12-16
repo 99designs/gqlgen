@@ -302,6 +302,49 @@ func (d *Data) QueryDirectivesCtx(dl DirectiveList) QueryDirectivesContext {
 	return QueryDirectivesContext{DirectiveList: dl, Data: d}
 }
 
+// ObjectMarshalerContext is the typed context passed to the objectMarshaler
+// template. AtOperationRoot adds the work that belongs only to the top of an
+// operation: a placeholder FieldContext, a RootFieldContext per field, and
+// RootResolverMiddleware.
+//
+// A root object that is also a field's type (a payload's query: Query) gets a
+// second marshaler without that work, because its selection set then runs
+// below the top of the operation: its fields must keep the parent's field and
+// root field contexts and run like any other object's. Keying that work on
+// Object.Root alone made nested fields rerun root middleware, report the
+// wrong root field, and hide their parent field from tracers.
+type ObjectMarshalerContext struct {
+	Data            *Data
+	Object          *Object
+	FuncName        string
+	AtOperationRoot bool
+}
+
+// ObjectMarshalerCtx returns the context for o's _<Name> marshaler. For a
+// root object it is the operation's entry point, so it does the root work.
+func (d *Data) ObjectMarshalerCtx(o *Object) ObjectMarshalerContext {
+	return ObjectMarshalerContext{
+		Data:            d,
+		Object:          o,
+		FuncName:        "_" + o.Name,
+		AtOperationRoot: o.Root,
+	}
+}
+
+// NestedRootMarshalerCtx returns the context for the marshaler of root object
+// o when it is a field's type, which runs below the top of the operation.
+func (d *Data) NestedRootMarshalerCtx(o *Object) ObjectMarshalerContext {
+	return ObjectMarshalerContext{Data: d, Object: o, FuncName: d.NestedRootMarshalerName(o.Name)}
+}
+
+// NestedRootMarshalerName names the marshaler NestedRootMarshalerCtx renders.
+// The prefix keeps it apart from the _<Object>_<field> field functions, which
+// a field named "nested" would otherwise collide with. It is a method so that
+// both object.gotpl and type.gotpl can call it as $.NestedRootMarshalerName.
+func (d *Data) NestedRootMarshalerName(objectName string) string {
+	return "nestedRoot_" + objectName
+}
+
 // inputObjectImplDirectivesField adapts an *Object for use as an ImplDirectivesField
 // in INPUT_OBJECT-level directive processing, where the directive receiver is the
 // map representation of the input rather than a typed struct field.
@@ -421,6 +464,7 @@ func BuildData(cfg *config.Config, plugins ...any) (*Data, error) {
 	if err != nil {
 		return nil, fmt.Errorf("unable to build type references: %w", err)
 	}
+	markRootsUsedAsFieldType(s.Objects, s.ReferencedTypes)
 
 	sort.Slice(s.Objects, func(i, j int) bool {
 		return s.Objects[i].Name < s.Objects[j].Name

@@ -1,0 +1,11 @@
+# A field typed as the root Query. Its selection set runs below the top of
+# the operation, so it must run like any other object's: without root field
+# middleware, and keeping the parent's field context that federated tracing
+# reads.
+extend type Mutation {
+    nestedQueryPayload: NestedQueryPayload
+}
+
+type NestedQueryPayload {
+    query: Query
+}

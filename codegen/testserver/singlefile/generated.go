@@ -17,7 +17,7 @@ import (
 	"github.com/99designs/gqlgen/codegen/testserver/singlefile/otherpkg"
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/introspection"
-	gqlparser "github.com/vektah/gqlparser/v2"
+	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 

@@ -37,11 +37,19 @@ type ExecutionContextState[R any, D any, C any] struct {
 	// reports hasNext. After BindDeferred the queue keeps the count instead and
 	// this field stays zero: use HasNextDeferred.
 	PendingDeferred int32
+	// DeferredResults carries deferred results to code generated before
+	// BindDeferred. Code that calls BindDeferred passes nil.
 	DeferredResults chan DeferredResult
 
-	// deferred is set by BindDeferred. While it is nil, deferred results go
-	// through DeferredResults, as code generated before BindDeferred expects.
-	deferred *deferQueue
+	// deferOperation is the context passed to BindDeferred, or nil before it.
+	// It is kept here, an exception to passing contexts explicitly, because
+	// ProcessDeferredGroup runs deep in generated resolver code with no path
+	// to it, and the execution state lives exactly as long as the operation.
+	// A closure capturing it would cost an allocation in every operation.
+	deferOperation context.Context
+	// deferred is created by the first deferred group, so an operation that
+	// uses no @defer allocates nothing for deferred delivery.
+	deferred atomic.Pointer[deferQueue]
 }
 
 func NewExecutionContextState[R any, D any, C any](
@@ -66,7 +74,7 @@ func NewExecutionContextState[R any, D any, C any](
 //
 // Must be called once, before ProcessDeferredGroup or NextDeferredResult.
 func (ec *ExecutionContextState[R, D, C]) BindDeferred(ctx context.Context) {
-	ec.deferred = newDeferQueue(ctx)
+	ec.deferOperation = ctx
 }
 
 // NextDeferredResult returns the next deferred result. It returns false when
@@ -77,10 +85,16 @@ func (ec *ExecutionContextState[R, D, C]) BindDeferred(ctx context.Context) {
 func (ec *ExecutionContextState[R, D, C]) NextDeferredResult(
 	ctx context.Context,
 ) (DeferredResult, bool) {
-	if ec.deferred == nil {
+	if ec.deferOperation == nil {
 		panic("graphql: NextDeferredResult called before BindDeferred")
 	}
-	return ec.deferred.next(ctx)
+	q := ec.deferred.Load()
+	if q == nil {
+		// No group registered while the first response resolved, and only a
+		// deferred group can register another, so none ever will.
+		return DeferredResult{}, false
+	}
+	return q.next(ctx, ec.deferOperation)
 }
 
 // HasNextDeferred reports whether a deferred result is still pending, which is
@@ -88,10 +102,22 @@ func (ec *ExecutionContextState[R, D, C]) NextDeferredResult(
 // is counted while its parent resolves, so it is pending before the parent's
 // result can be taken.
 func (ec *ExecutionContextState[R, D, C]) HasNextDeferred() bool {
-	if ec.deferred == nil {
+	if ec.deferOperation == nil {
 		return atomic.LoadInt32(&ec.PendingDeferred) > 0
 	}
-	return ec.deferred.hasNext()
+	q := ec.deferred.Load()
+	return q != nil && q.hasNext()
+}
+
+// queue returns the execution's deferred queue, creating it on first use. Groups
+// can register from concurrent resolvers, so the first one to install a queue
+// wins and the others use it.
+func (ec *ExecutionContextState[R, D, C]) queue() *deferQueue {
+	if q := ec.deferred.Load(); q != nil {
+		return q
+	}
+	ec.deferred.CompareAndSwap(nil, newDeferQueue())
+	return ec.deferred.Load()
 }
 
 func (ec *ExecutionContextState[R, D, C]) Schema() *ast.Schema {
@@ -116,9 +142,11 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 	}
 
 	groupCtx, stop := dg.Context, func() {}
-	if ec.deferred != nil {
-		groupCtx, stop = ec.deferred.scope(dg.Context)
-		ec.deferred.expect(len(dg.Defers))
+	var q *deferQueue
+	if ec.deferOperation != nil {
+		q = ec.queue()
+		groupCtx, stop = detachTo(dg.Context, ec.deferOperation)
+		q.expect(len(dg.Defers))
 	} else {
 		atomic.AddInt32(&ec.PendingDeferred, int32(len(dg.Defers)))
 	}
@@ -148,8 +176,8 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 			if view.payloadInvalid() {
 				ds.Result = Null
 			}
-			if ec.deferred != nil {
-				ec.deferred.push(ds)
+			if q != nil {
+				q.push(ds)
 				return
 			}
 			select {

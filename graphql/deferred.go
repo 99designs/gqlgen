@@ -45,14 +45,6 @@ type DeferredResult struct {
 // producer cannot strand the consumer by giving up on a send, and cannot leak
 // by waiting for a consumer that has gone away.
 type deferQueue struct {
-	// scope returns the context a deferred group resolves under: the group's
-	// values with the operation's cancellation, cause and deadline. stop
-	// releases the operation's hold on that context. It does not cancel it,
-	// because a ContextMarshaler marshals with it after the group resolves.
-	scope func(group context.Context) (ctx context.Context, stop func())
-	// operationDone is closed when the operation ends.
-	operationDone <-chan struct{}
-
 	// A mutex and slice rather than a buffered channel: the number of results
 	// is unknown until the groups resolve, so no channel can be sized to keep
 	// push from blocking.
@@ -66,17 +58,8 @@ type deferQueue struct {
 	notify chan struct{}
 }
 
-// newDeferQueue returns a queue whose deferred groups live as long as
-// operation. The queue belongs to one execution, which ends with operation, so
-// capturing operation in scope does not outlive it.
-func newDeferQueue(operation context.Context) *deferQueue {
-	return &deferQueue{
-		scope: func(group context.Context) (context.Context, func()) {
-			return detachTo(group, operation)
-		},
-		operationDone: operation.Done(),
-		notify:        make(chan struct{}, 1),
-	}
+func newDeferQueue() *deferQueue {
+	return &deferQueue{notify: make(chan struct{}, 1)}
 }
 
 // expect records that n more results will be pushed. A group must call it
@@ -106,9 +89,9 @@ func (q *deferQueue) push(r DeferredResult) {
 }
 
 // next takes the oldest pushed result, waiting for one if none is ready. It
-// returns false if no results are expected, or if ctx is done or the operation
-// ends first.
-func (q *deferQueue) next(ctx context.Context) (DeferredResult, bool) {
+// returns false if no results are expected, or if ctx or operation is done
+// first.
+func (q *deferQueue) next(ctx, operation context.Context) (DeferredResult, bool) {
 	for {
 		q.mu.Lock()
 		if len(q.ready) > 0 {
@@ -128,7 +111,7 @@ func (q *deferQueue) next(ctx context.Context) (DeferredResult, bool) {
 		case <-q.notify:
 		case <-ctx.Done():
 			return DeferredResult{}, false
-		case <-q.operationDone:
+		case <-operation.Done():
 			return DeferredResult{}, false
 		}
 	}

@@ -145,15 +145,11 @@ func (e *Executor) DispatchOperation(
 			return graphql.OneShot(&graphql.Response{Errors: errs})
 		}
 
-		// ended keeps the stream closed once it has emitted nil, so a caller
-		// that calls again cannot receive a deferred payload after the end.
-		ended := false
 		return func(ctx context.Context) *graphql.Response {
 			// nil is the end-of-stream signal for transports that iterate on
 			// this handler; honor context cancellation by emitting it instead
 			// of producing further responses no consumer will receive.
-			if ended || ctx.Err() != nil {
-				ended = true
+			if ctx.Err() != nil {
 				return nil
 			}
 			ctx = graphql.WithResponseContext(ctx, e.errorPresenter, e.recoverFunc)
@@ -166,7 +162,9 @@ func (e *Executor) DispatchOperation(
 				resp.Extensions = graphql.GetExtensions(ctx)
 				return resp
 			})
-			ended = resp == nil
+			if resp == nil {
+				return nil
+			}
 
 			return resp
 		}

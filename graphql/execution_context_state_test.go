@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"strconv"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -730,5 +732,58 @@ func TestExecutionContextState_HasNextDeferred(t *testing.T) {
 			assert.ElementsMatch(t, []string{"parent", "child"}, labels)
 			assert.False(t, ec.HasNextDeferred())
 		})
+	})
+}
+
+func TestExecutionContextState_ProcessDeferredGroup_ConcurrentFirstGroups(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		ec := newTestExecutionContextState(
+			&OperationContext{},
+			nil,
+			makeSchemaWithType("Foo"),
+			nil,
+		)
+		ec.BindDeferred(context.Background())
+		assert.False(t, ec.HasNextDeferred(), "nothing is pending before a group registers")
+
+		// Concurrent resolvers can register the first groups at once; they
+		// must all land in the same queue.
+		const groups = 64
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		for i := range groups {
+			wg.Go(func() {
+				fs := NewFieldSet([]CollectedField{{Field: &ast.Field{Alias: "value"}}})
+				fs.Concurrently(0, func(ctx context.Context) Marshaler {
+					return MarshalString("ok")
+				})
+				view := fs.NewView()
+				view.AddIndices(0)
+				<-start
+				ec.ProcessDeferredGroup(DeferredGroup{
+					Defers:   map[string]*FieldSetView{strconv.Itoa(i): view},
+					FieldSet: fs,
+					Context: WithResponseContext(
+						context.Background(),
+						DefaultErrorPresenter,
+						DefaultRecover,
+					),
+				})
+			})
+		}
+		synctest.Wait() // every goroutine is parked on start
+		close(start)
+		wg.Wait()
+
+		labels := make([]string, 0, groups)
+		for range groups {
+			res, ok := ec.NextDeferredResult(context.Background())
+			require.True(t, ok)
+			labels = append(labels, res.Label)
+		}
+		assert.Len(t, labels, groups)
+		assert.False(t, ec.HasNextDeferred())
 	})
 }

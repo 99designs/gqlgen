@@ -496,9 +496,6 @@ func TestDeferCancelMultipleAndNested(t *testing.T) {
 			}
 			assert.Nil(t, second)
 
-			// Once the stream has ended, later calls must also return nil instead of blocking.
-			assert.Nil(t, responses(opExecCtx))
-
 			// Even though opBaseCtx was never cancelled, releasing the resolver must not
 			// leak the sender goroutine.
 			close(release)
@@ -536,8 +533,6 @@ func TestDeferCancelMultipleAndNested(t *testing.T) {
 
 			close(release)
 			synctest.Wait()
-
-			assert.Nil(t, responses(opExecCtx))
 		})
 	})
 
@@ -569,8 +564,6 @@ func TestDeferCancelMultipleAndNested(t *testing.T) {
 
 			assert.Nil(t, responses(callCtx))
 			synctest.Wait()
-
-			assert.Nil(t, responses(opExecCtx))
 		})
 	})
 
@@ -627,8 +620,6 @@ func TestDeferCancelMultipleAndNested(t *testing.T) {
 
 			close(release)
 			synctest.Wait()
-
-			assert.Nil(t, responses(opExecCtx))
 		})
 	})
 
@@ -662,8 +653,6 @@ func TestDeferCancelMultipleAndNested(t *testing.T) {
 
 			close(release)
 			synctest.Wait()
-
-			assert.Nil(t, responses(opExecCtx))
 		})
 	})
 

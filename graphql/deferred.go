@@ -56,8 +56,12 @@ type deferQueue struct {
 	// A mutex and slice rather than a buffered channel: the number of results
 	// is unknown until the groups resolve, so no channel can be sized to keep
 	// push from blocking.
-	mu    sync.Mutex
-	ready []DeferredResult
+	mu sync.Mutex
+	// pending counts the results expected but not yet taken, so it is never
+	// less than len(ready). It is the execution's one record of whether more
+	// results are coming, and changes only together with ready, under mu.
+	pending int
+	ready   []DeferredResult
 	// notify holds at most one wake-up, sent after each push.
 	notify chan struct{}
 }
@@ -75,6 +79,22 @@ func newDeferQueue(operation context.Context) *deferQueue {
 	}
 }
 
+// expect records that n more results will be pushed. A group must call it
+// before it starts resolving, so the count covers every result before that
+// result can arrive.
+func (q *deferQueue) expect(n int) {
+	q.mu.Lock()
+	q.pending += n
+	q.mu.Unlock()
+}
+
+// hasNext reports whether any expected result has not been taken yet.
+func (q *deferQueue) hasNext() bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return q.pending > 0
+}
+
 func (q *deferQueue) push(r DeferredResult) {
 	q.mu.Lock()
 	q.ready = append(q.ready, r)
@@ -85,13 +105,25 @@ func (q *deferQueue) push(r DeferredResult) {
 	}
 }
 
-// next returns the oldest pushed result, waiting for one if none is ready. It
-// returns false if ctx is done or the operation ends first.
+// next takes the oldest pushed result, waiting for one if none is ready. It
+// returns false if no results are expected, or if ctx is done or the operation
+// ends first.
 func (q *deferQueue) next(ctx context.Context) (DeferredResult, bool) {
 	for {
-		if r, ok := q.pop(); ok {
+		q.mu.Lock()
+		if len(q.ready) > 0 {
+			r := q.ready[0]
+			q.ready = q.ready[1:]
+			q.pending--
+			q.mu.Unlock()
 			return r, true
 		}
+		expected := q.pending > 0
+		q.mu.Unlock()
+		if !expected {
+			return DeferredResult{}, false
+		}
+
 		select {
 		case <-q.notify:
 		case <-ctx.Done():
@@ -100,17 +132,6 @@ func (q *deferQueue) next(ctx context.Context) (DeferredResult, bool) {
 			return DeferredResult{}, false
 		}
 	}
-}
-
-func (q *deferQueue) pop() (DeferredResult, bool) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	if len(q.ready) == 0 {
-		return DeferredResult{}, false
-	}
-	r := q.ready[0]
-	q.ready = q.ready[1:]
-	return r, true
 }
 
 // detachTo returns a context with the values of values and the cancellation,

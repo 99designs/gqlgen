@@ -431,7 +431,7 @@ func TestExecutionContextState_BindDeferred_IgnoresCancelledGroupContext(t *test
 		res, ok := ec.NextDeferredResult(opCtx)
 		require.True(t, ok)
 		assert.Equal(t, "lbl", res.Label)
-		assert.Zero(t, atomic.LoadInt32(&ec.PendingDeferred))
+		assert.False(t, ec.HasNextDeferred())
 
 		_, ok = ec.NextDeferredResult(opCtx)
 		assert.False(t, ok)
@@ -610,6 +610,125 @@ func TestExecutionContextState_BindDeferred_DeferredFieldContext(t *testing.T) {
 			_, ok := ec.NextDeferredResult(opCtx)
 			require.True(t, ok)
 			assert.True(t, deadline.Equal(fieldDeadline))
+		})
+	})
+}
+
+func TestExecutionContextState_HasNextDeferred(t *testing.T) {
+	t.Parallel()
+
+	t.Run("reads PendingDeferred without BindDeferred", func(t *testing.T) {
+		t.Parallel()
+
+		ec := newTestExecutionContextState(
+			&OperationContext{},
+			nil,
+			makeSchemaWithType("Foo"),
+			make(chan DeferredResult),
+		)
+		assert.False(t, ec.HasNextDeferred())
+
+		atomic.StoreInt32(&ec.PendingDeferred, 1)
+		assert.True(t, ec.HasNextDeferred())
+	})
+
+	t.Run("counts a group until its result is taken", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			ec := newTestExecutionContextState(
+				&OperationContext{},
+				nil,
+				makeSchemaWithType("Foo"),
+				make(chan DeferredResult),
+			)
+			ec.BindDeferred(context.Background())
+
+			release := make(chan struct{})
+			fs := NewFieldSet([]CollectedField{{Field: &ast.Field{Alias: "value"}}})
+			fs.Concurrently(0, func(ctx context.Context) Marshaler {
+				<-release
+				return MarshalString("ok")
+			})
+			view := fs.NewView()
+			view.AddIndices(0)
+
+			ec.ProcessDeferredGroup(DeferredGroup{
+				Defers:   map[string]*FieldSetView{"lbl": view},
+				FieldSet: fs,
+				Context: WithResponseContext(
+					context.Background(),
+					DefaultErrorPresenter,
+					DefaultRecover,
+				),
+			})
+			assert.True(t, ec.HasNextDeferred(), "pending before the result arrives")
+
+			close(release)
+			synctest.Wait()
+			assert.True(t, ec.HasNextDeferred(), "pending until the result is taken")
+
+			_, ok := ec.NextDeferredResult(context.Background())
+			require.True(t, ok)
+			assert.False(t, ec.HasNextDeferred())
+		})
+	})
+
+	t.Run("counts a nested group before its parent is taken", func(t *testing.T) {
+		t.Parallel()
+
+		synctest.Test(t, func(t *testing.T) {
+			ec := newTestExecutionContextState(
+				&OperationContext{},
+				nil,
+				makeSchemaWithType("Foo"),
+				make(chan DeferredResult),
+			)
+			ec.BindDeferred(context.Background())
+
+			child := NewFieldSet([]CollectedField{{Field: &ast.Field{Alias: "child"}}})
+			child.Concurrently(0, func(ctx context.Context) Marshaler {
+				return MarshalString("child")
+			})
+			childView := child.NewView()
+			childView.AddIndices(0)
+
+			// The parent's field registers the nested group while it resolves,
+			// as generated code does for a @defer inside a deferred fragment.
+			parent := NewFieldSet([]CollectedField{{Field: &ast.Field{Alias: "parent"}}})
+			parent.Concurrently(0, func(ctx context.Context) Marshaler {
+				ec.ProcessDeferredGroup(DeferredGroup{
+					Defers:   map[string]*FieldSetView{"child": childView},
+					FieldSet: child,
+					Context:  ctx,
+				})
+				return MarshalString("parent")
+			})
+			parentView := parent.NewView()
+			parentView.AddIndices(0)
+
+			ec.ProcessDeferredGroup(DeferredGroup{
+				Defers:   map[string]*FieldSetView{"parent": parentView},
+				FieldSet: parent,
+				Context: WithResponseContext(
+					context.Background(),
+					DefaultErrorPresenter,
+					DefaultRecover,
+				),
+			})
+			synctest.Wait()
+
+			labels := make([]string, 0, 2)
+			for range 2 {
+				res, ok := ec.NextDeferredResult(context.Background())
+				require.True(t, ok)
+				labels = append(labels, res.Label)
+				if res.Label == "parent" {
+					assert.True(t, ec.HasNextDeferred(), "the nested group is still pending")
+				}
+			}
+			assert.ElementsMatch(t, []string{"parent", "child"}, labels)
+			assert.False(t, ec.HasNextDeferred())
 		})
 	})
 }

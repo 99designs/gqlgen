@@ -31,26 +31,11 @@ type ExecutionContextState[R any, D any, C any] struct {
 	// ProcessDeferredGroup, which already ignores an empty group.
 	Deferred int32
 
-	// PendingDeferred counts deferred results that ProcessDeferredGroup has
-	// registered but the response handler has not yet taken. It is never less
-	// than the number of results waiting to be taken, and it stays consistent
-	// with them without a shared lock because of ordering:
-	//   - ProcessDeferredGroup adds a group's results before it starts the
-	//     goroutine that resolves them, so it counts every result before that
-	//     result can arrive.
-	//   - A nested group is registered while its parent group resolves, so
-	//     before the parent's result arrives, and the count stays above zero
-	//     until the nested result has been taken too.
-	//   - Only the single consumer subtracts, and only after taking a result.
-	// Generated code reads it to decide whether to wait for another result and
-	// whether a payload reports hasNext.
-	//
-	// TODO: The next time the templates need regenerating anyway, make the
-	// queue the single source of truth: keep this count under deferQueue's
-	// lock and have generated code get hasNext from the runtime instead of
-	// reading this field. Keep the field updated for code generated before
-	// BindDeferred, and keep it updated after BindDeferred too if a released
-	// template reads it there, or that code silently reports hasNext false.
+	// PendingDeferred counts the deferred results that code generated before
+	// BindDeferred has yet to receive from DeferredResults; that code reads it
+	// to decide whether to wait for another result and whether a payload
+	// reports hasNext. After BindDeferred the queue keeps the count instead and
+	// this field stays zero: use HasNextDeferred.
 	PendingDeferred int32
 	DeferredResults chan DeferredResult
 
@@ -84,9 +69,9 @@ func (ec *ExecutionContextState[R, D, C]) BindDeferred(ctx context.Context) {
 	ec.deferred = newDeferQueue(ctx)
 }
 
-// NextDeferredResult returns the next deferred result and decrements
-// PendingDeferred. It returns false when no deferred results are pending, or
-// when ctx or the context passed to BindDeferred is done before one arrives.
+// NextDeferredResult returns the next deferred result. It returns false when
+// no deferred results are pending, or when ctx or the context passed to
+// BindDeferred is done before one arrives.
 //
 // It panics if BindDeferred has not been called.
 func (ec *ExecutionContextState[R, D, C]) NextDeferredResult(
@@ -95,14 +80,18 @@ func (ec *ExecutionContextState[R, D, C]) NextDeferredResult(
 	if ec.deferred == nil {
 		panic("graphql: NextDeferredResult called before BindDeferred")
 	}
-	if atomic.LoadInt32(&ec.PendingDeferred) <= 0 {
-		return DeferredResult{}, false
+	return ec.deferred.next(ctx)
+}
+
+// HasNextDeferred reports whether a deferred result is still pending, which is
+// what a response's hasNext field reports. A deferred group nested in another
+// is counted while its parent resolves, so it is pending before the parent's
+// result can be taken.
+func (ec *ExecutionContextState[R, D, C]) HasNextDeferred() bool {
+	if ec.deferred == nil {
+		return atomic.LoadInt32(&ec.PendingDeferred) > 0
 	}
-	result, ok := ec.deferred.next(ctx)
-	if ok {
-		atomic.AddInt32(&ec.PendingDeferred, -1)
-	}
-	return result, ok
+	return ec.deferred.hasNext()
 }
 
 func (ec *ExecutionContextState[R, D, C]) Schema() *ast.Schema {
@@ -129,9 +118,10 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 	groupCtx, stop := dg.Context, func() {}
 	if ec.deferred != nil {
 		groupCtx, stop = ec.deferred.scope(dg.Context)
+		ec.deferred.expect(len(dg.Defers))
+	} else {
+		atomic.AddInt32(&ec.PendingDeferred, int32(len(dg.Defers)))
 	}
-
-	atomic.AddInt32(&ec.PendingDeferred, int32(len(dg.Defers)))
 	ctx := WithFreshResponseContext(groupCtx)
 
 	var (

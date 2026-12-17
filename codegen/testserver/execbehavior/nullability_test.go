@@ -62,16 +62,12 @@ func TestNonNullViolations(t *testing.T) {
 				` + nilField("required", "String!") + `]}`,
 		},
 		{
-			// KNOWN BUG: lists of scalars marshal their elements without a path of their
-			// own, so the error of a null element names the list, as if the field itself
-			// were nil.
-			// Expected: the path ends with the index of the element, because the spec
-			// asks the path of an error to point to the list item that caused it.
-			// Issue: https://github.com/99designs/gqlgen/issues/4459
 			name:  "nil element of a list of non-null elements nulls the list",
 			query: `{ nullability(valid: false) { optional requiredElems } }`,
 			want: `{"data":{"nullability":{"optional":null,"requiredElems":null}},"errors":[
-				` + nilField("requiredElems", "String!") + `]}`,
+				{"message":"cannot return null for non-null element of field ` +
+				`Nullability.requiredElems (String!): the list element was nil",` +
+				`"path":["nullability","requiredElems",1]}]}`,
 		},
 		{
 			// A nil slice in a non-null list position is marshaled as an empty list, while
@@ -82,15 +78,12 @@ func TestNonNullViolations(t *testing.T) {
 			want:  `{"data":{"nullability":{"requiredList":[]}}}`,
 		},
 		{
-			// KNOWN BUG: as for the list of scalars above, the error of the null element
-			// names the outer list.
-			// Expected: the path ends with the indices of the element, because the spec
-			// asks the path of an error to point to the list item that caused it.
-			// Issue: https://github.com/99designs/gqlgen/issues/4459
 			name:  "nil in an inner list nulls the outer list",
 			query: `{ nullability(valid: false) { optional nested } }`,
 			want: `{"data":{"nullability":{"optional":null,"nested":null}},"errors":[
-				` + nilField("nested", "String!") + `]}`,
+				{"message":"cannot return null for non-null element of field ` +
+				`Nullability.nested (String!): the list element was nil",` +
+				`"path":["nullability","nested",1,0]}]}`,
 		},
 		{
 			name:  "nil element of a list of non-null objects names the element",

@@ -233,7 +233,7 @@ func newExecutionContext(
 {{- end }}
 
 {{ define "resolveField" }}
-func {{ .name | lcFirst }}[T any](
+func _{{ .name | lcFirst }}[T any](
 	ctx context.Context,
 	ec *executionContext,
 	field graphql.CollectedField,

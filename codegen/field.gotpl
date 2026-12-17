@@ -30,7 +30,7 @@ func {{$.FuncReceiver}}_{{$object.Name}}_{{$field.Name}}(ctx context.Context, {{
 		return {{$.ECDot}}{{ $field.TypeReference.MarshalFunc }}(ctx, {{$.ECArg}}field.Selections, res)
 	{{- else}}
 		{{- if $.Config.UseFunctionSyntaxForExecutionContext }}
-		return {{ $field.ResolveFieldFunc | lcFirst }}(
+		return _{{ $field.ResolveFieldFunc | lcFirst }}(
 			ctx,
 			ec,
 		{{- else }}

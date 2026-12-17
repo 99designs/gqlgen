@@ -110,7 +110,7 @@ func newExecutionContext(
 	}
 }
 
-func resolveField[T any](
+func _resolveField[T any](
 	ctx context.Context,
 	ec *executionContext,
 	field graphql.CollectedField,

@@ -6050,10 +6050,9 @@ func unmarshalN_Any2ᚕmapᚄ(ctx context.Context, ec *executionContext, v any) 
 }
 
 func marshalN_Any2ᚕmapᚄ(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []map[string]any) graphql.Marshaler {
-	ret := make(graphql.Array, len(v))
-	for i := range v {
-		ret[i] = marshalN_Any2map(ctx, ec, sel, v[i])
-	}
+	ret := graphql.MarshalSliceInOrder(ctx, len(v), false, func(ctx context.Context, i int) graphql.Marshaler {
+		return marshalN_Any2map(ctx, ec, sel, v[i])
+	})
 
 	for _, e := range ret {
 		if e == graphql.Null {

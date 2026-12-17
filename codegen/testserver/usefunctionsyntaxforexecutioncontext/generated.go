@@ -3490,10 +3490,9 @@ func unmarshalNString2ᚕstringᚄ(ctx context.Context, ec *executionContext, v 
 }
 
 func marshalNString2ᚕstringᚄ(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v []string) graphql.Marshaler {
-	ret := make(graphql.Array, len(v))
-	for i := range v {
-		ret[i] = marshalNString2string(ctx, ec, sel, v[i])
-	}
+	ret := graphql.MarshalSliceInOrder(ctx, len(v), false, func(ctx context.Context, i int) graphql.Marshaler {
+		return marshalNString2string(ctx, ec, sel, v[i])
+	})
 
 	for _, e := range ret {
 		if e == graphql.Null {
@@ -3832,10 +3831,9 @@ func marshalOString2ᚕstringᚄ(ctx context.Context, ec *executionContext, sel 
 	if v == nil {
 		return graphql.Null
 	}
-	ret := make(graphql.Array, len(v))
-	for i := range v {
-		ret[i] = marshalNString2string(ctx, ec, sel, v[i])
-	}
+	ret := graphql.MarshalSliceInOrder(ctx, len(v), false, func(ctx context.Context, i int) graphql.Marshaler {
+		return marshalNString2string(ctx, ec, sel, v[i])
+	})
 
 	for _, e := range ret {
 		if e == graphql.Null {

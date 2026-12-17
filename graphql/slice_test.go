@@ -3,13 +3,16 @@ package graphql
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
 
@@ -242,4 +245,78 @@ func TestMarshalSliceConcurrentlyNullsElementsItCouldNotMarshal(t *testing.T) {
 			assert.Equal(t, tc.wantErrors, gotErrors)
 		})
 	}
+}
+
+func TestMarshalSliceInOrder(t *testing.T) {
+	listCtx := func() context.Context {
+		ctx := WithResponseContext(context.Background(), DefaultErrorPresenter, DefaultRecover)
+		return WithFieldContext(ctx, &FieldContext{
+			Field: CollectedField{Field: &ast.Field{Alias: "list"}},
+		})
+	}
+	errorPaths := func(ctx context.Context) []string {
+		var paths []string
+		for _, err := range GetErrors(ctx) {
+			paths = append(paths, err.Path.String())
+		}
+		return paths
+	}
+
+	t.Run("empty slice", func(t *testing.T) {
+		for _, retainsContext := range []bool{false, true} {
+			ret := MarshalSliceInOrder(listCtx(), 0, retainsContext,
+				func(ctx context.Context, i int) Marshaler {
+					t.Fatal("should not be called")
+					return Null
+				})
+			assert.Empty(t, ret)
+		}
+	})
+
+	t.Run("an error of an element has the index of the element", func(t *testing.T) {
+		ctx := listCtx()
+		ret := MarshalSliceInOrder(ctx, 4, false, func(ctx context.Context, i int) Marshaler {
+			assert.Equal(t, i, *GetFieldContext(ctx).Index)
+			if i%2 == 1 {
+				AddErrorf(ctx, "element %d", i)
+				return Null
+			}
+			return MarshalInt(i)
+		})
+		var b bytes.Buffer
+		ret.MarshalGQL(&b)
+		assert.Equal(t, `[0,null,2,null]`, b.String())
+		assert.Equal(t, []string{"list[1]", "list[3]"}, errorPaths(ctx))
+	})
+
+	t.Run("nested lists have the index of each list", func(t *testing.T) {
+		ctx := listCtx()
+		MarshalSliceInOrder(ctx, 2, false, func(ctx context.Context, i int) Marshaler {
+			return MarshalSliceInOrder(ctx, 2, false, func(ctx context.Context, j int) Marshaler {
+				if i == 1 && j == 0 {
+					AddErrorf(ctx, "element")
+				}
+				return Null
+			})
+		})
+		assert.Equal(t, []string{"list[1][0]"}, errorPaths(ctx))
+	})
+
+	t.Run("a marshaler that keeps the context has its own index", func(t *testing.T) {
+		ctx := listCtx()
+		ret := MarshalSliceInOrder(ctx, 3, true, func(ctx context.Context, i int) Marshaler {
+			return WrapContextMarshaler(ctx, ContextWriterFunc(
+				func(ctx context.Context, w io.Writer) error {
+					if i == 1 {
+						return errors.New("element")
+					}
+					MarshalInt(i).MarshalGQL(w)
+					return nil
+				}))
+		})
+		var b bytes.Buffer
+		ret.MarshalGQL(&b)
+		assert.Equal(t, `[0,null,2]`, b.String())
+		assert.Equal(t, []string{"list[1]"}, errorPaths(ctx))
+	})
 }

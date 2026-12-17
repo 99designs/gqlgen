@@ -165,6 +165,7 @@
 				{{ if $type.Elem.GQL.NonNull }}
 					for _, e := range ret {
 						if e == graphql.Null {
+							ec.FilterDeferredUnder(graphql.GetPath(ctx))
 							return {{- if $eventCtx }} ctx,{{- end}} graphql.Null
 						}
 					}

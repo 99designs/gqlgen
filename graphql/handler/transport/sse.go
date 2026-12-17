@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"mime"
 	"net/http"
 	"strings"
 	"sync"
@@ -38,7 +37,7 @@ func (t SSE) Supports(r *http.Request) bool {
 	if !strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
 		return false
 	}
-	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	mediaType, err := parseMediaType(r.Header.Get("Content-Type"))
 	if err != nil {
 		return false
 	}

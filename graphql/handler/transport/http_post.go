@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"io"
-	"mime"
 	"net/http"
 	"sync"
 
@@ -33,7 +32,7 @@ func (h POST) Supports(r *http.Request) bool {
 		return false
 	}
 
-	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	mediaType, err := parseMediaType(r.Header.Get("Content-Type"))
 	if err != nil {
 		return false
 	}

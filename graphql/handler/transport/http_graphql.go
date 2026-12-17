@@ -1,7 +1,6 @@
 package transport
 
 import (
-	"mime"
 	"net/http"
 	"net/url"
 	"strings"
@@ -28,7 +27,7 @@ func (h GRAPHQL) Supports(r *http.Request) bool {
 		return false
 	}
 
-	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	mediaType, err := parseMediaType(r.Header.Get("Content-Type"))
 	if err != nil {
 		return false
 	}

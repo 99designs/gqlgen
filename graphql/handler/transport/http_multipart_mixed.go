@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"mime"
 	"net/http"
 	"strings"
 	"sync"
@@ -30,7 +29,7 @@ func (t MultipartMixed) Supports(r *http.Request) bool {
 	if !strings.Contains(r.Header.Get("Accept"), "multipart/mixed") {
 		return false
 	}
-	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	mediaType, err := parseMediaType(r.Header.Get("Content-Type"))
 	if err != nil {
 		return false
 	}

@@ -263,16 +263,19 @@ receives only the parents of one list, or a single parent.
 ### Do not retain or mutate the parents
 
 `objs` always arrives as `[]*T`, but where those pointers come from depends on
-how the parent list is modelled in Go:
+how the parents reached the batch resolver:
 
 - For a `[]*T` field, they are the pointers your own resolver returned.
 - For a `[]T` field — which is what
   [`omit_slice_element_pointers`](/config) produces, and what an explicit
   `type: "[]pkg.T"` mapping produces — gqlgen takes the address of each slice
   element. Those pointers alias the caller's backing array.
+- Below a batch resolver that returns a single object, they are the pointers
+  that batch resolver returned. If it returned the same pointer for several of
+  its parents, that pointer appears once for each of them.
 
-In the second case the slice is being marshaled concurrently while your
-resolver runs, so:
+In the second and third cases the parents are being marshaled concurrently
+while your resolver runs, so:
 
 - **Do not mutate `objs[i]`.** Writing through the pointer races with the
   marshaler reading the same element, and the write is visible to whatever
@@ -283,5 +286,7 @@ resolver runs, so:
   pointer handed to a batch resolver is not the same pointer the equivalent
   non-batch resolver would receive — the non-batch path takes the address of a
   copy. Correlate by index, or by a key on the parent.
+- **Do not assume the parents are distinct.** Return one result for each
+  position in `objs`, even when two positions hold the same pointer.
 
 Treat `objs` as read-only input and return a freshly allocated result slice.

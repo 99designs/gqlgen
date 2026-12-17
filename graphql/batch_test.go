@@ -292,13 +292,23 @@ func TestBatchParentsFor_BatchResults(t *testing.T) {
 		err error,
 		v any,
 	) context.Context {
-		ctx := WithFieldContext(parents, &FieldContext{Field: field("edges")})
+		ctx := WithResponseContext(parents, DefaultErrorPresenter, nil)
+		ctx = WithFieldContext(ctx, &FieldContext{Field: field("edges")})
 		ctx = WithFieldContext(ctx, &FieldContext{Index: &i})
 		fc := &FieldContext{Object: "Edge", Field: field("node")}
 		ctx = WithFieldContext(ctx, fc)
 		batch, ok := BatchParentsFor[*edge](ctx, "Edge")
 		require.True(t, ok)
-		batch.FieldResult(field("node"), func() (any, error) { return results, err })
+		result := batch.FieldResult(field("node"), func() (any, error) { return results, err })
+		_, resolveErr := ResolveBatchGroupResult[*node](
+			ctx,
+			batch.Index,
+			len(batch.Parents),
+			result,
+			"Edge.node",
+			batch.IndexMap,
+		)
+		require.NoError(t, resolveErr)
 		fc.Result = v
 		return ctx
 	}
@@ -313,7 +323,7 @@ func TestBatchParentsFor_BatchResults(t *testing.T) {
 
 		batch, ok := BatchParentsFor[*node](ctx, "Node")
 		require.True(t, ok)
-		// The nil result is left out, and the list index maps past it.
+		// The nil result is left out, and the position of the result maps past it.
 		require.Equal(t, []*node{nodes[0], nodes[2]}, batch.Parents)
 		require.Equal(t, ast.PathIndex(2), batch.Index)
 		require.Equal(t, map[int]int{0: 0, 2: 1}, batch.IndexMap)
@@ -330,7 +340,7 @@ func TestBatchParentsFor_BatchResults(t *testing.T) {
 		require.Equal(t, map[int]int{2: 0}, batch.IndexMap)
 	})
 
-	t.Run("index map of the parents is kept", func(t *testing.T) {
+	t.Run("results are indexed by position, not by list index", func(t *testing.T) {
 		// Parents grouped from an interface list: list indices 1, 3 and 4 hold edges.
 		indexMap := map[int]int{1: 0, 3: 1, 4: 2}
 		parents := WithBatchParents(context.Background(), "Edge", edges, indexMap)
@@ -338,8 +348,8 @@ func TestBatchParentsFor_BatchResults(t *testing.T) {
 
 		batch, ok := BatchParentsFor[*node](ctx, "Node")
 		require.True(t, ok)
-		require.Equal(t, ast.PathIndex(4), batch.Index)
-		require.Equal(t, map[int]int{1: 0, 4: 1}, batch.IndexMap)
+		require.Equal(t, ast.PathIndex(2), batch.Index)
+		require.Equal(t, map[int]int{0: 0, 2: 1}, batch.IndexMap)
 	})
 
 	t.Run("siblings share one group", func(t *testing.T) {
@@ -405,5 +415,66 @@ func TestBatchParentsFor_BatchResults(t *testing.T) {
 				require.Empty(t, batch.Parents)
 			})
 		}
+	})
+}
+
+func TestNewBatchResultGroup(t *testing.T) {
+	type node struct{ ID string }
+	n0, n1, n2 := &node{ID: "n0"}, &node{ID: "n1"}, &node{ID: "n2"}
+
+	cases := map[string]struct {
+		results []*node
+		err     error
+		// parents is nil when no result can be a parent, and no group is expected.
+		parents  []*node
+		indexMap map[int]int
+	}{
+		"all results kept": {
+			results: []*node{n0, n1, n2},
+			parents: []*node{n0, n1, n2},
+		},
+		"nil results left out": {
+			results:  []*node{nil, n1, nil},
+			parents:  []*node{n1},
+			indexMap: map[int]int{1: 0},
+		},
+		"results with an error left out": {
+			results:  []*node{n0, n1, n2},
+			err:      BatchErrorList{nil, errors.New("e1"), nil},
+			parents:  []*node{n0, n2},
+			indexMap: map[int]int{0: 0, 2: 1},
+		},
+		"a repeated result kept at each position": {
+			results: []*node{n0, n0},
+			parents: []*node{n0, n0},
+		},
+		"no results": {},
+		"only nil results": {
+			results: []*node{nil, nil},
+		},
+		"resolver failed as a whole": {
+			results: []*node{n0},
+			err:     errors.New("failed"),
+		},
+		"wrong number of errors": {
+			results: []*node{n0, n1},
+			err:     BatchErrorList{nil},
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			group := newBatchResultGroup(tc.results, tc.err)
+			if tc.parents == nil {
+				require.Nil(t, group)
+				return
+			}
+			require.NotNil(t, group)
+			require.Equal(t, tc.parents, group.Parents)
+			require.Equal(t, tc.indexMap, group.IndexMap)
+		})
+	}
+
+	t.Run("value results are not parents", func(t *testing.T) {
+		require.Nil(t, newBatchResultGroup([]node{{ID: "n0"}}, nil))
 	})
 }

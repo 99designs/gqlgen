@@ -56,6 +56,12 @@ type FieldContext struct {
 	//	})
 	//
 	Child func(context.Context, CollectedField) (*FieldContext, error)
+
+	// batch records which batch resolver call produced Result, so that the batch fields
+	// on Result can take the results of that call as their parents. It is set by
+	// ResolveBatchGroupResult and is nil for any other field. It is a pointer so that
+	// fields not resolved by a batch resolver, nearly all of them, pay 8 bytes for it.
+	batch *batchSource
 }
 
 type FieldStats struct {

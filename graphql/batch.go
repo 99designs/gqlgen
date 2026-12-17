@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"reflect"
 	"sync"
 
@@ -151,13 +152,6 @@ type BatchParents[P any] struct {
 	group *BatchParentGroup
 }
 
-// batchSource identifies the batch resolver call that produced a field's value: the
-// shared result of the call, and the position of this value among its results.
-type batchSource struct {
-	result *BatchFieldResult
-	pos    int
-}
-
 // BatchParentsFor returns the batch context for a field resolved on an object of typeName.
 //
 // When the object is an element of a list, the parents are the list registered for
@@ -181,7 +175,7 @@ func BatchParentsFor[P any](ctx context.Context, typeName string) (BatchParents[
 		}
 	}
 	fc := GetFieldContext(ctx)
-	if fc == nil || fc.Parent == nil || fc.Parent.batch == nil {
+	if fc == nil || fc.Parent == nil || fc.Parent.batchResult == nil {
 		return BatchParents[P]{}, false
 	}
 	return batchResultParents[P](fc.Parent)
@@ -207,13 +201,14 @@ func (b BatchParents[P]) FieldResult(
 // every child field on the objects of one type asks with the same P, so the first P
 // decides for all of them.
 func batchResultParents[P any](parent *FieldContext) (BatchParents[P], bool) {
-	src := parent.batch
-	src.result.resultGroupOnce.Do(func() {
-		if results, ok := src.result.Results.([]P); ok {
-			src.result.resultGroup = newBatchResultGroup(results, src.result.Err)
+	result := parent.batchResult
+	resultPos := int(parent.batchPos)
+	result.resultGroupOnce.Do(func() {
+		if results, ok := result.Results.([]P); ok {
+			result.resultGroup = newBatchResultGroup(results, result.Err)
 		}
 	})
-	group := src.result.resultGroup
+	group := result.resultGroup
 	if group == nil {
 		return BatchParents[P]{}, false
 	}
@@ -221,9 +216,9 @@ func batchResultParents[P any](parent *FieldContext) (BatchParents[P], bool) {
 	if !ok {
 		return BatchParents[P]{}, false
 	}
-	pos := src.pos
+	pos := resultPos
 	if group.IndexMap != nil {
-		if pos, ok = group.IndexMap[src.pos]; !ok {
+		if pos, ok = group.IndexMap[resultPos]; !ok {
 			return BatchParents[P]{}, false
 		}
 	}
@@ -234,7 +229,7 @@ func batchResultParents[P any](parent *FieldContext) (BatchParents[P], bool) {
 	}
 	return BatchParents[P]{
 		Parents:  parents,
-		Index:    ast.PathIndex(src.pos),
+		Index:    ast.PathIndex(resultPos),
 		IndexMap: group.IndexMap,
 		group:    group,
 	}, true
@@ -457,9 +452,13 @@ func ResolveBatchGroupResult[T any](
 // children under that same context, and @defer under the object's context derived from
 // it, so their FieldContext.Parent is the FieldContext written here. It is written
 // before the children are started, and never again.
+//
+// A pos that does not fit in FieldContext.batchPos is not recorded, so the batch fields on
+// that value resolve on their own.
 func setBatchSource(ctx context.Context, result *BatchFieldResult, pos int) {
-	if fc := GetFieldContext(ctx); fc != nil {
-		fc.batch = &batchSource{result: result, pos: pos}
+	if fc := GetFieldContext(ctx); fc != nil && pos <= math.MaxInt32 {
+		fc.batchResult = result
+		fc.batchPos = int32(pos)
 	}
 }
 

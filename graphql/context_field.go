@@ -37,6 +37,10 @@ type FieldContext struct {
 	// When true and the field resolves to nil, null propagation occurs
 	// as if the field were declared non-null (!) in the schema.
 	NonNull bool
+	// batchPos is the index of Result in batchResult.Results. It sits in the padding after
+	// the bool fields: placed last, next to batchResult, it would take FieldContext from
+	// the 144-byte size class to 160, and every field allocates one.
+	batchPos int32
 	// Child allows getting a child FieldContext by its field collection description.
 	// Note that, the returned child FieldContext represents the context as it was
 	// before the execution of the field resolver. For example:
@@ -57,11 +61,10 @@ type FieldContext struct {
 	//
 	Child func(context.Context, CollectedField) (*FieldContext, error)
 
-	// batch records which batch resolver call produced Result, so that the batch fields
+	// batchResult is the batch resolver call that produced Result, so that the batch fields
 	// on Result can take the results of that call as their parents. It is set by
-	// ResolveBatchGroupResult and is nil for any other field. It is a pointer so that
-	// fields not resolved by a batch resolver, nearly all of them, pay 8 bytes for it.
-	batch *batchSource
+	// ResolveBatchGroupResult and is nil for any other field.
+	batchResult *BatchFieldResult
 }
 
 type FieldStats struct {

@@ -221,6 +221,41 @@ func newExecutionContext(
 	}
 }
 
+{{- if .Config.UseFunctionSyntaxForExecutionContext }}
+{{- /* Bind ec here so the compiler only sees two closures per type instead of two per field. */}}
+{{ template "resolveField" (dict "name" "ResolveField" "result" "graphql.Marshaler") }}
+{{- if .SubscriptionRoot }}
+{{ template "resolveField" (dict "name" "ResolveFieldStream" "result" "func(context.Context) graphql.Marshaler") }}
+{{- if .SubscriptionRoot.HasSubscriptionContextField }}
+{{ template "resolveField" (dict "name" "ResolveFieldStreamWithEventContext" "result" "func(context.Context) (context.Context, graphql.Marshaler)") }}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{ define "resolveField" }}
+func {{ .name | lcFirst }}[T any](
+	ctx context.Context,
+	ec *executionContext,
+	field graphql.CollectedField,
+	initialize func(context.Context, *executionContext, graphql.CollectedField) (*graphql.FieldContext, error),
+	resolver graphql.Resolver,
+	middleware func(context.Context, graphql.Resolver) graphql.Resolver,
+	marshal func(context.Context, *executionContext, ast.SelectionSet, T) graphql.Marshaler,
+	recoverFromPanic, nonNull bool,
+) {{ .result }} {
+	return graphql.{{ .name }}(
+		ctx, ec.OperationContext, field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return initialize(ctx, ec, field)
+		},
+		resolver, middleware,
+		func(ctx context.Context, sel ast.SelectionSet, v T) graphql.Marshaler {
+			return marshal(ctx, ec, sel, v)
+		},
+		recoverFromPanic, nonNull,
+	)
+}
+{{ end }}
 
 {{if .HasEmbeddableSources }}
 //go:embed{{- range $source := .AugmentedSources }}{{if $source.Embeddable}} {{$source.RelativePath|quote}}{{end}}{{- end }}

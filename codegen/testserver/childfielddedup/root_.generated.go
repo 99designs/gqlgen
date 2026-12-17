@@ -110,6 +110,29 @@ func newExecutionContext(
 	}
 }
 
+func resolveField[T any](
+	ctx context.Context,
+	ec *executionContext,
+	field graphql.CollectedField,
+	initialize func(context.Context, *executionContext, graphql.CollectedField) (*graphql.FieldContext, error),
+	resolver graphql.Resolver,
+	middleware func(context.Context, graphql.Resolver) graphql.Resolver,
+	marshal func(context.Context, *executionContext, ast.SelectionSet, T) graphql.Marshaler,
+	recoverFromPanic, nonNull bool,
+) graphql.Marshaler {
+	return graphql.ResolveField(
+		ctx, ec.OperationContext, field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return initialize(ctx, ec, field)
+		},
+		resolver, middleware,
+		func(ctx context.Context, sel ast.SelectionSet, v T) graphql.Marshaler {
+			return marshal(ctx, ec, sel, v)
+		},
+		recoverFromPanic, nonNull,
+	)
+}
+
 //go:embed "schema.graphql"
 var sourcesFS embed.FS
 

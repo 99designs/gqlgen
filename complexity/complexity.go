@@ -33,9 +33,16 @@ type complexityWalker struct {
 	schema *ast.Schema
 	vars   map[string]any
 	opts   complexityOptions
+	// fragments caches the complexity of each named fragment, so a fragment spread many times
+	// is walked once. Re-walking it at every spread grows exponentially when fragments nest.
+	// Caching by name is only correct while a fragment's cost does not depend on where it is
+	// spread: its fields are typed by its type condition and the variables belong to the
+	// operation. Scoring a fragment by its spread site, such as evaluating @skip, @include or
+	// narrowing type conditions to the parent type, needs a different cache key.
+	fragments map[string]int
 }
 
-func (cw complexityWalker) selectionSetComplexity(
+func (cw *complexityWalker) selectionSetComplexity(
 	ctx context.Context,
 	selectionSet ast.SelectionSet,
 ) int {
@@ -83,10 +90,15 @@ func (cw complexityWalker) selectionSetComplexity(
 			complexity = safeAdd(complexity, fieldComplexity)
 
 		case *ast.FragmentSpread:
-			complexity = safeAdd(
-				complexity,
-				cw.selectionSetComplexity(ctx, s.Definition.SelectionSet),
-			)
+			fragmentComplexity, ok := cw.fragments[s.Name]
+			if !ok {
+				fragmentComplexity = cw.selectionSetComplexity(ctx, s.Definition.SelectionSet)
+				if cw.fragments == nil {
+					cw.fragments = map[string]int{}
+				}
+				cw.fragments[s.Name] = fragmentComplexity
+			}
+			complexity = safeAdd(complexity, fragmentComplexity)
 
 		case *ast.InlineFragment:
 			complexity = safeAdd(complexity, cw.selectionSetComplexity(ctx, s.SelectionSet))
@@ -95,7 +107,7 @@ func (cw complexityWalker) selectionSetComplexity(
 	return complexity
 }
 
-func (cw complexityWalker) interfaceFieldComplexity(
+func (cw *complexityWalker) interfaceFieldComplexity(
 	ctx context.Context,
 	def *ast.Definition,
 	fieldKind ast.DefinitionKind,
@@ -116,7 +128,7 @@ func (cw complexityWalker) interfaceFieldComplexity(
 	return maxComplexity
 }
 
-func (cw complexityWalker) fieldComplexity(
+func (cw *complexityWalker) fieldComplexity(
 	ctx context.Context,
 	def *ast.Definition,
 	fieldKind ast.DefinitionKind,

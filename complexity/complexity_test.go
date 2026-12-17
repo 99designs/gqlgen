@@ -2,7 +2,9 @@ package complexity
 
 import (
 	"context"
+	"fmt"
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -141,6 +143,59 @@ func TestCalculate(t *testing.T) {
 		requireComplexity(t, query, 1)
 	})
 
+	t.Run("adds fragments spread more than once", func(t *testing.T) {
+		const query = `
+		{
+			object {
+				...ItemFields
+			}
+			list(size: 3) {
+				...ItemFields
+			}
+		}
+
+		fragment ItemFields on Item {
+			scalar
+			...Names
+		}
+
+		fragment Names on Item {
+			name
+			list(size: 2) {
+				name
+			}
+		}
+		`
+		const inlined = `
+		{
+			object {
+				scalar
+				name
+				list(size: 2) {
+					name
+				}
+			}
+			list(size: 3) {
+				scalar
+				name
+				list(size: 2) {
+					name
+				}
+			}
+		}
+		`
+		// Names = name 1 + list 2*1 = 3
+		// ItemFields = scalar 1 + Names 3 = 4
+		// object = 1 + 4, list = 3*4
+		requireComplexity(t, query, 17)
+		requireComplexity(t, inlined, 17)
+		requireComplexity(t, query, 33, WithFixedScalarValue(2))
+		requireComplexity(t, inlined, 33, WithFixedScalarValue(2))
+		ignore := map[string]struct{}{"Item.name": {}}
+		requireComplexity(t, query, 9, WithIgnoreFields(ignore))
+		requireComplexity(t, inlined, 9, WithIgnoreFields(ignore))
+	})
+
 	t.Run("uses custom complexity", func(t *testing.T) {
 		const query = `
 		{
@@ -172,6 +227,49 @@ func TestCalculate(t *testing.T) {
 		}
 		`
 		requireComplexity(t, query, 6)
+	})
+
+	t.Run("fragment costs the same at every spread site", func(t *testing.T) {
+		const query = `
+		{
+			object {
+				...Names
+			}
+			interface {
+				...Names
+			}
+			union {
+				...Names
+			}
+		}
+
+		fragment Names on NameInterface {
+			name
+		}
+		`
+		const inlined = `
+		{
+			object {
+				... on NameInterface {
+					name
+				}
+			}
+			interface {
+				... on NameInterface {
+					name
+				}
+			}
+			union {
+				... on NameInterface {
+					name
+				}
+			}
+		}
+		`
+		// NameInterface.name takes the max of Item.name 1 and ExpensiveItem.name 5.
+		// object, interface and union each cost 1 + 5.
+		requireComplexity(t, query, 18)
+		requireComplexity(t, inlined, 18)
 	})
 
 	t.Run("guards against integer overflow", func(t *testing.T) {
@@ -247,4 +345,81 @@ func TestCalculate(t *testing.T) {
 		}
 		requireComplexity(t, query, 12, WithIgnoreFields(ignore))
 	})
+}
+
+func TestCalculateWalksEachFragmentOnce(t *testing.T) {
+	// Each fragment F<n> reaches F<n-1> twice, so F0 is reached 2^depth times. The expected
+	// complexities fit in a 32-bit int at this depth.
+	const depth = 29
+	cases := map[string]struct {
+		// spreads returns the body of fragment F<n>, given the name of F<n-1>.
+		spreads        func(prev string) string
+		size           int64
+		wantComplexity int
+		wantCalls      int
+	}{
+		"same selection set": {
+			spreads: func(prev string) string {
+				return "..." + prev + " ..." + prev
+			},
+			size: 3,
+			// object = 1 + 2^depth * (list 3 * scalar 1)
+			wantComplexity: 1 + 3<<depth,
+			// One call each for object, list and scalar.
+			wantCalls: 3,
+		},
+		"aliased fields": {
+			spreads: func(prev string) string {
+				return "a: list(size: 1) { ..." + prev + " } b: list(size: 1) { ..." + prev + " }"
+			},
+			size: 1,
+			// object = 1 + 2^depth * (list 1 * scalar 1)
+			wantComplexity: 1 + 1<<depth,
+			// One call each for object, F0's list and scalar, plus a and b in every other fragment.
+			wantCalls: 3 + 2*depth,
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			var b strings.Builder
+			fmt.Fprintf(&b, "query ($size: Int) { object { ...F%d } }\n", depth)
+			b.WriteString("fragment F0 on Item { list(size: $size) { scalar } }\n")
+			for i := 1; i <= depth; i++ {
+				fmt.Fprintf(
+					&b,
+					"fragment F%d on Item { %s }\n",
+					i,
+					tc.spreads(fmt.Sprintf("F%d", i-1)),
+				)
+			}
+			query := gqlparser.MustLoadQueryWithRules(schema, b.String(), rules.NewDefaultRules())
+
+			calls := 0
+			es := &graphql.ExecutableSchemaMock{
+				ComplexityFunc: func(ctx context.Context, typeName, field string, childComplexity int, args map[string]any) (int, bool) {
+					calls++
+					if calls > 100 {
+						// Stop early instead of walking all 2^depth spreads.
+						t.Fatalf(
+							"Complexity called %d times, fragments are walked more than once",
+							calls,
+						)
+					}
+					if typeName+"."+field == "Item.list" {
+						return int(args["size"].(int64)) * childComplexity, true
+					}
+					return 0, false
+				},
+				SchemaFunc: func() *ast.Schema {
+					return schema
+				},
+			}
+
+			vars := map[string]any{"size": tc.size}
+			actualComplexity := Calculate(context.TODO(), es, query.Operations[0], vars)
+
+			require.Equal(t, tc.wantComplexity, actualComplexity)
+			require.Equal(t, tc.wantCalls, calls)
+		})
+	}
 }

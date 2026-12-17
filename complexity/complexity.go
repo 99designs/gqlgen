@@ -35,6 +35,10 @@ type complexityWalker struct {
 	opts   complexityOptions
 	// fragments caches the complexity of each named fragment, so a fragment spread many times
 	// is walked once. Re-walking it at every spread grows exponentially when fragments nest.
+	// Caching by name is only correct while a fragment's cost does not depend on where it is
+	// spread: its fields are typed by its type condition and the variables belong to the
+	// operation. Scoring a fragment by its spread site, such as evaluating @skip, @include or
+	// narrowing type conditions to the parent type, needs a different cache key.
 	fragments map[string]int
 }
 

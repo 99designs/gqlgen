@@ -65,6 +65,9 @@ func newDeferCancelSchema(
 		if release != nil {
 			<-release
 		}
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		return []string{"v-" + obj.ID}, nil
 	}
 	var otherOnce sync.Once
@@ -77,6 +80,9 @@ func newDeferCancelSchema(
 		}
 		if release != nil {
 			<-release
+		}
+		if err := ctx.Err(); err != nil {
+			return "", err
 		}
 		return "other-" + obj.ID, nil
 	}
@@ -317,6 +323,8 @@ func TestDeferAroundResponsesCancelsDerivedContext(t *testing.T) {
 
 					require.Len(t, got, tc.expectedDeferred)
 					for i, resp := range got {
+						// The middleware's cancel must not reach the deferred resolvers.
+						assert.Empty(t, resp.Errors)
 						require.NotNil(t, resp.HasNext)
 						assert.Equal(t, i < len(got)-1, *resp.HasNext)
 					}
@@ -488,7 +496,7 @@ func TestDeferCancelMultipleAndNested(t *testing.T) {
 			}
 			assert.Nil(t, second)
 
-			// Subsequent calls after abort must also return nil instead of blocking.
+			// Once the stream has ended, later calls must also return nil instead of blocking.
 			assert.Nil(t, responses(opExecCtx))
 
 			// Even though opBaseCtx was never cancelled, releasing the resolver must not

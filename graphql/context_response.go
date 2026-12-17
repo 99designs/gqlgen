@@ -17,8 +17,6 @@ type responseContext struct {
 
 	extensions   map[string]any
 	extensionsMu sync.Mutex
-
-	deferred *deferredController
 }
 
 const resultCtx key = "result_context"
@@ -29,24 +27,6 @@ func getResponseContext(ctx context.Context) *responseContext {
 		panic("missing response context")
 	}
 	return val
-}
-
-func maybeResponseContext(ctx context.Context) *responseContext {
-	if ctx == nil {
-		return nil
-	}
-	val, _ := ctx.Value(resultCtx).(*responseContext)
-	return val
-}
-
-// AbortDeferred signals that no further deferred responses will be consumed for
-// the execution bound to ctx, unblocking any in-flight ProcessDeferredGroup
-// senders so they exit without leaking goroutines. It is safe to call multiple
-// times or when no deferred execution is bound to ctx.
-func AbortDeferred(ctx context.Context) {
-	if c := maybeResponseContext(ctx); c != nil && c.deferred != nil {
-		c.deferred.abort()
-	}
 }
 
 func WithResponseContext(

@@ -2,6 +2,7 @@ package graphql
 
 import (
 	"context"
+	"sync"
 
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
@@ -37,4 +38,93 @@ type DeferredResult struct {
 	Label  string
 	Result Marshaler
 	Errors gqlerror.List
+}
+
+// deferQueue carries deferred results from the goroutines that resolve them to
+// the response handler. A push never blocks and never drops a result, so a
+// producer cannot strand the consumer by giving up on a send, and cannot leak
+// by waiting for a consumer that has gone away.
+type deferQueue struct {
+	// scope returns the context a deferred group resolves under: the group's
+	// values with the operation's cancellation, cause and deadline. stop
+	// releases the operation's hold on that context. It does not cancel it,
+	// because a ContextMarshaler marshals with it after the group resolves.
+	scope func(group context.Context) (ctx context.Context, stop func())
+	// operationDone is closed when the operation ends.
+	operationDone <-chan struct{}
+
+	// A mutex and slice rather than a buffered channel: the number of results
+	// is unknown until the groups resolve, so no channel can be sized to keep
+	// push from blocking.
+	mu    sync.Mutex
+	ready []DeferredResult
+	// notify holds at most one wake-up, sent after each push.
+	notify chan struct{}
+}
+
+// newDeferQueue returns a queue whose deferred groups live as long as
+// operation. The queue belongs to one execution, which ends with operation, so
+// capturing operation in scope does not outlive it.
+func newDeferQueue(operation context.Context) *deferQueue {
+	return &deferQueue{
+		scope: func(group context.Context) (context.Context, func()) {
+			return detachTo(group, operation)
+		},
+		operationDone: operation.Done(),
+		notify:        make(chan struct{}, 1),
+	}
+}
+
+func (q *deferQueue) push(r DeferredResult) {
+	q.mu.Lock()
+	q.ready = append(q.ready, r)
+	q.mu.Unlock()
+	select {
+	case q.notify <- struct{}{}:
+	default:
+	}
+}
+
+// next returns the oldest pushed result, waiting for one if none is ready. It
+// returns false if ctx is done or the operation ends first.
+func (q *deferQueue) next(ctx context.Context) (DeferredResult, bool) {
+	for {
+		if r, ok := q.pop(); ok {
+			return r, true
+		}
+		select {
+		case <-q.notify:
+		case <-ctx.Done():
+			return DeferredResult{}, false
+		case <-q.operationDone:
+			return DeferredResult{}, false
+		}
+	}
+}
+
+func (q *deferQueue) pop() (DeferredResult, bool) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if len(q.ready) == 0 {
+		return DeferredResult{}, false
+	}
+	r := q.ready[0]
+	q.ready = q.ready[1:]
+	return r, true
+}
+
+// detachTo returns a context with the values of values and the cancellation,
+// cause and deadline of lifetime. stop stops lifetime from cancelling the
+// returned context; it does not cancel it.
+func detachTo(values, lifetime context.Context) (ctx context.Context, stop func()) {
+	ctx, cancel := context.WithCancelCause(context.WithoutCancel(values))
+	cancelDeadline := context.CancelFunc(func() {})
+	if deadline, ok := lifetime.Deadline(); ok {
+		ctx, cancelDeadline = context.WithDeadline(ctx, deadline)
+	}
+	stopAfter := context.AfterFunc(lifetime, func() {
+		cancel(context.Cause(lifetime))
+		cancelDeadline()
+	})
+	return ctx, func() { stopAfter() }
 }

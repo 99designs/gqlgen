@@ -142,16 +142,18 @@ func (e *Executor) DispatchOperation(
 
 		responses := e.es.Exec(tmpResponseContext)
 		if errs := graphql.GetErrors(tmpResponseContext); errs != nil {
-			graphql.AbortDeferred(tmpResponseContext)
 			return graphql.OneShot(&graphql.Response{Errors: errs})
 		}
 
+		// ended keeps the stream closed once it has emitted nil, so a caller
+		// that calls again cannot receive a deferred payload after the end.
+		ended := false
 		return func(ctx context.Context) *graphql.Response {
 			// nil is the end-of-stream signal for transports that iterate on
 			// this handler; honor context cancellation by emitting it instead
 			// of producing further responses no consumer will receive.
-			if ctx.Err() != nil {
-				graphql.AbortDeferred(tmpResponseContext)
+			if ended || ctx.Err() != nil {
+				ended = true
 				return nil
 			}
 			ctx = graphql.WithResponseContext(ctx, e.errorPresenter, e.recoverFunc)
@@ -164,10 +166,7 @@ func (e *Executor) DispatchOperation(
 				resp.Extensions = graphql.GetExtensions(ctx)
 				return resp
 			})
-			if resp == nil {
-				graphql.AbortDeferred(tmpResponseContext)
-				return nil
-			}
+			ended = resp == nil
 
 			return resp
 		}
@@ -187,31 +186,23 @@ func (e *Executor) dispatchWithEventContext(
 ) graphql.ResponseHandler {
 	responses := es.ExecWithEventContext(tmpResponseContext)
 	if errs := graphql.GetErrors(tmpResponseContext); errs != nil {
-		graphql.AbortDeferred(tmpResponseContext)
 		return graphql.OneShot(&graphql.Response{Errors: errs})
 	}
 
 	return func(ctx context.Context) *graphql.Response {
 		if ctx.Err() != nil {
-			graphql.AbortDeferred(tmpResponseContext)
 			return nil
 		}
 		ctx = graphql.WithResponseContext(ctx, e.errorPresenter, e.recoverFunc)
 		eventCtx, raw := responses(ctx)
 		if raw == nil {
-			graphql.AbortDeferred(tmpResponseContext)
 			return nil
 		}
-		resp := e.ext.responseMiddleware(eventCtx, func(ctx context.Context) *graphql.Response {
+		return e.ext.responseMiddleware(eventCtx, func(ctx context.Context) *graphql.Response {
 			raw.Errors = append(raw.Errors, graphql.GetErrors(ctx)...)
 			raw.Extensions = graphql.GetExtensions(ctx)
 			return raw
 		})
-		if resp == nil {
-			graphql.AbortDeferred(tmpResponseContext)
-			return nil
-		}
-		return resp
 	}
 }
 

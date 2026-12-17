@@ -339,6 +339,37 @@ func TestPOST(t *testing.T) {
 	})
 }
 
+// The client chooses the Content-Type, so choosing the transport must not
+// allocate in proportion to the number of parameters in it.
+func TestSupportsContentTypeAllocs(t *testing.T) {
+	const params = 10000
+	var contentType strings.Builder
+	contentType.WriteString("application/json")
+	for i := range params {
+		fmt.Fprintf(&contentType, "; p%d*0=v", i)
+	}
+	r := httptest.NewRequest(http.MethodPost, "/graphql", strings.NewReader("{}"))
+	r.Header.Set("Content-Type", contentType.String())
+	r.Header.Set("Accept", "text/event-stream, multipart/mixed")
+
+	transports := []interface{ Supports(*http.Request) bool }{
+		transport.GRAPHQL{},
+		transport.UrlEncodedForm{},
+		transport.MultipartForm{},
+		transport.MultipartMixed{},
+		transport.SSE{},
+		transport.POST{},
+	}
+	assert.True(t, transport.POST{}.Supports(r))
+
+	allocs := testing.AllocsPerRun(10, func() {
+		for _, tr := range transports {
+			tr.Supports(r)
+		}
+	})
+	assert.LessOrEqualf(t, allocs, 20.0, "Supports with %d parameters in Content-Type", params)
+}
+
 func doRequest(
 	handler http.Handler,
 	method, target, body, accept, contentType string,

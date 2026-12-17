@@ -4,11 +4,22 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime"
+	"strings"
 
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
 	"github.com/99designs/gqlgen/graphql"
 )
+
+// parseMediaType returns the media type from a Content-Type or Accept token.
+// It ignores parameters after the first ";", so callers that only need the type
+// do not allocate a parameter map proportional to header size.
+func parseMediaType(v string) (string, error) {
+	mediaType, _, _ := strings.Cut(v, ";")
+	mediaType, _, err := mime.ParseMediaType(mediaType)
+	return mediaType, err
+}
 
 func writeJson(w io.Writer, response *graphql.Response) {
 	b, err := json.Marshal(response)

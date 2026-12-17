@@ -8,7 +8,7 @@
         "gen": "graphql-codegen --config codegen.ts"
     },
     "devDependencies": {
-        "@apollo/client": "^4.3.5",
+        "@apollo/client": "^4.3.9",
         "@graphql-codegen/cli": "^8.0.0",
         "@graphql-codegen/client-preset": "^7.0.1",
         "@graphql-codegen/introspection": "^7.0.0",

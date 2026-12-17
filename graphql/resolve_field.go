@@ -27,6 +27,7 @@ func ResolveField[T any](
 		middlewareChain,
 		recoverFromPanic,
 		nonNull,
+		false,
 		Null,
 		RequiredNull,
 		func(ctx context.Context, res T) Marshaler {
@@ -55,6 +56,7 @@ func ResolveFieldStream[T any](
 		middlewareChain,
 		recoverFromPanic,
 		nonNull,
+		true,
 		nil,
 		nil,
 		func(ctx context.Context, res <-chan T) func(context.Context) Marshaler {
@@ -106,6 +108,7 @@ func ResolveFieldStreamWithEventContext[T any](
 		middlewareChain,
 		recoverFromPanic,
 		nonNull,
+		true,
 		nil,
 		nil,
 		func(ctx context.Context, res <-chan Event[T]) func(context.Context) (context.Context, Marshaler) {
@@ -143,6 +146,7 @@ func resolveField[T, R any](
 	middlewareChain func(ctx context.Context, next Resolver) Resolver,
 	recoverFromPanic bool,
 	nonNull bool,
+	stream bool,
 	defaultResult R,
 	requiredNullResult R,
 	result func(ctx context.Context, res T) R,
@@ -180,8 +184,14 @@ func resolveField[T, R any](
 		return defaultResult
 	}
 	if resTmp == nil {
-		if nonNull || fc.NonNull {
+		switch {
+		case nonNull || fc.NonNull:
 			AddInvalidNullError(ctx, "")
+		case stream:
+			// A nil stream never delivers an event, so the subscription cannot
+			// start even when the field is nullable. Report it so the executor
+			// answers with an error instead of calling a nil stream.
+			addNilStreamError(ctx, fc)
 		}
 		if fc.NonNull && !nonNull {
 			return requiredNullResult
@@ -204,4 +214,17 @@ func resolveField[T, R any](
 		t,
 	)
 	return defaultResult
+}
+
+// addNilStreamError reports that a nullable subscription field resolved to a
+// nil stream, unless this path already errored.
+func addNilStreamError(ctx context.Context, fc *FieldContext) {
+	if HasFieldError(ctx, fc) {
+		return
+	}
+	name := fieldName(fc)
+	if fc.Object != "" {
+		name = fc.Object + "." + name
+	}
+	AddErrorf(ctx, "cannot subscribe to field %s: the resolver returned a nil stream", name)
 }

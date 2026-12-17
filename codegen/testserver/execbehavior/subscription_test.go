@@ -150,14 +150,13 @@ func TestSubscription(t *testing.T) {
 				`"path":["nilStream"]}],"data":null}]`,
 		},
 		{
-			// KNOWN BUG: no error is reported, and the handler then calls the nil stream,
-			// which panics.
-			// Expected: an error, as for the non-null field, because a nil stream never
-			// delivers an event, so the subscription cannot start.
-			// Issue: https://github.com/99designs/gqlgen/issues/4455
+			// A nil stream never delivers an event, so the subscription cannot start
+			// even when the field is nullable.
 			name:  "nil for a nullable field",
 			query: `subscription { nullableNilStream }`,
-			want:  `"panic: runtime error: invalid memory address or nil pointer dereference"`,
+			want: `[{"errors":[{"message":"cannot subscribe to field ` +
+				`Subscription.nullableNilStream: the resolver returned a nil stream",` +
+				`"path":["nullableNilStream"]}],"data":null}]`,
 		},
 		{
 			name:  "nil for a non-null field with event context",

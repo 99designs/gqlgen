@@ -162,10 +162,12 @@
 					})
 				{{- end }}
 				{{- if $type.Elem.GQL.NonNull }}
-					return {{- if $eventCtx }} ctx,{{- end}} graphql.NullIfAnyNull(ret)
-				{{- else }}
-					return {{- if $eventCtx }} ctx,{{- end}} ret
+					if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+						ec.FilterDeferredUnder(graphql.GetPath(ctx))
+						return {{- if $eventCtx }} ctx,{{- end}} res
+					}
 				{{- end }}
+				return {{- if $eventCtx }} ctx,{{- end}} ret
 			{{- else if and $type.IsPtrToPtr (not $type.Unmarshaler) (not $type.IsMarshaler) }}
 				if v == nil {
 					return {{- if $eventCtx }} ctx,{{- end}} graphql.Null

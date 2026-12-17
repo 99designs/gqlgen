@@ -31,6 +31,26 @@ type ExecutionContextState[R any, D any, C any] struct {
 	// ProcessDeferredGroup, which already ignores an empty group.
 	Deferred int32
 
+	// PendingDeferred counts deferred results that ProcessDeferredGroup has
+	// registered but the response handler has not yet taken. It is never less
+	// than the number of results waiting to be taken, and it stays consistent
+	// with them without a shared lock because of ordering:
+	//   - ProcessDeferredGroup adds a group's results before it starts the
+	//     goroutine that resolves them, so it counts every result before that
+	//     result can arrive.
+	//   - A nested group is registered while its parent group resolves, so
+	//     before the parent's result arrives, and the count stays above zero
+	//     until the nested result has been taken too.
+	//   - Only the single consumer subtracts, and only after taking a result.
+	// Generated code reads it to decide whether to wait for another result and
+	// whether a payload reports hasNext.
+	//
+	// TODO: The next time the templates need regenerating anyway, make the
+	// queue the single source of truth: keep this count under deferQueue's
+	// lock and have generated code get hasNext from the runtime instead of
+	// reading this field. Keep the field updated for code generated before
+	// BindDeferred, and keep it updated after BindDeferred too if a released
+	// template reads it there, or that code silently reports hasNext false.
 	PendingDeferred int32
 	DeferredResults chan DeferredResult
 

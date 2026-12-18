@@ -92,6 +92,8 @@ func TestResolveConcurrently(t *testing.T) {
 
 			assert.Equal(t, tc.wantInvalids, out.Invalids)
 			assert.Empty(t, GetErrors(ctx))
+			assert.Nil(t, deferred.FieldSet, "a field without @defer builds no deferred field set")
+			assert.Nil(t, deferred.Defers)
 
 			var b bytes.Buffer
 			out.MarshalGQL(&b)
@@ -161,7 +163,8 @@ func TestResolveConcurrently(t *testing.T) {
 		out.ResolveConcurrently(oc, &deferred, 0, true, true, marshalString("bob"))
 		out.Dispatch(ctx)
 
-		assert.Empty(t, deferred.FieldSet.Values)
+		assert.Nil(t, deferred.FieldSet, "a non-deferrable field builds no deferred field set")
+		assert.Nil(t, deferred.Defers)
 		var b bytes.Buffer
 		out.MarshalGQL(&b)
 		assert.JSONEq(t, `{"name":"bob"}`, b.String())
@@ -304,10 +307,10 @@ func TestResolveConcurrentlyNullsAFieldAfterARecoveredPanic(t *testing.T) {
 			out.ResolveConcurrently(oc, &deferred, 0, true, tc.nonNull,
 				func(context.Context) Marshaler { panic("boom") })
 			out.Dispatch(ctx)
-			deferred.FieldSet.Dispatch(ctx)
 
 			resolved, payload := out, Marshaler(out)
 			if tc.deferred {
+				deferred.FieldSet.Dispatch(ctx)
 				resolved, payload = deferred.FieldSet, deferred.Defers["label"]
 				assert.Zero(t, out.Invalids, "a deferred field is absent, not invalid")
 			}
@@ -368,60 +371,18 @@ func TestResolveRootConcurrentlyPropagatesAPanicWhenRecoveryIsDisabled(t *testin
 	assert.PanicsWithValue(t, "boom", func() { out.Dispatch(ctx) })
 }
 
-// ProcessDeferredGroup labels every incremental payload with the group's Path
-// and resolves the group's field set under its Context. Both are captured when
-// the group is built rather than when it is processed, so a group built from
-// the wrong context sends payloads a client cannot place in the response.
+// NewDeferredGroup keeps the context the group's payloads are placed at and
+// resolved under, and builds nothing else: most objects defer no field, and
+// ResolveConcurrently builds the field set and the label map for the first
+// one that does.
 func TestNewDeferredGroup(t *testing.T) {
 	t.Parallel()
 
 	ctx := WithResponseContext(context.Background(), DefaultErrorPresenter, nil)
-	ctx = WithFieldContext(ctx, &FieldContext{Field: collectedField("todos")})
 
 	deferred := NewDeferredGroup(ctx)
 
-	assert.Equal(t, ast.Path{ast.PathName("todos")}, deferred.Path,
-		"payloads are placed at the context's path")
 	assert.Equal(t, ctx, deferred.Context)
-	require.NotNil(t, deferred.FieldSet)
-	assert.Empty(t, deferred.FieldSet.Values, "a new group has collected no fields")
-	assert.NotNil(t, deferred.Defers, "the map is ready for a deferred field to register in")
-	assert.Empty(t, deferred.Defers)
-}
-
-// Generated code builds a group holding only its Context. ResolveConcurrently
-// builds the rest for the first deferred field and leaves the group empty
-// otherwise, which keeps objects without a @defer free of its allocations.
-func TestResolveConcurrentlyBuildsAContextOnlyGroupOnDemand(t *testing.T) {
-	t.Parallel()
-
-	t.Run("a field without @defer leaves the group empty", func(t *testing.T) {
-		t.Parallel()
-
-		ctx, oc := newResolveConcurrentlyTestContext()
-		out := NewFieldSet([]CollectedField{collectedField("name")})
-		deferred := DeferredGroup{Context: ctx}
-
-		out.ResolveConcurrently(oc, &deferred, 0, true, true, marshalString("bob"))
-
-		assert.Nil(t, deferred.FieldSet)
-		assert.Nil(t, deferred.Defers)
-	})
-
-	t.Run("a deferred field builds the group", func(t *testing.T) {
-		t.Parallel()
-
-		ctx, oc := newResolveConcurrentlyTestContext()
-		out := NewFieldSet([]CollectedField{collectedField("name", "label")})
-		deferred := DeferredGroup{Context: ctx}
-
-		out.ResolveConcurrently(oc, &deferred, 0, true, true, marshalString("bob"))
-		require.NotNil(t, deferred.FieldSet)
-		require.Len(t, deferred.Defers, 1)
-		deferred.FieldSet.Dispatch(ctx)
-
-		var b bytes.Buffer
-		deferred.Defers["label"].MarshalGQL(&b)
-		assert.JSONEq(t, `{"name":"bob"}`, b.String())
-	})
+	assert.Nil(t, deferred.FieldSet)
+	assert.Nil(t, deferred.Defers)
 }

@@ -788,8 +788,8 @@ func TestExecutionContextState_ProcessDeferredGroup_ConcurrentFirstGroups(t *tes
 	})
 }
 
-// A group built by generated code holds only its Context, so the path its
-// payloads are placed at is derived from that Context.
+// NewDeferredGroup records no path, so the path a payload is placed at is
+// derived from the group's Context.
 func TestExecutionContextState_ProcessDeferredGroup_DerivesPathFromContext(t *testing.T) {
 	t.Parallel()
 
@@ -799,7 +799,7 @@ func TestExecutionContextState_ProcessDeferredGroup_DerivesPathFromContext(t *te
 	ec := newTestExecutionContextState(oc, nil, makeSchemaWithType("Foo"), deferredResults)
 
 	out := NewFieldSet([]CollectedField{collectedField("name", "label")})
-	deferred := DeferredGroup{Context: ctx}
+	deferred := NewDeferredGroup(ctx)
 	out.ResolveConcurrently(oc, &deferred, 0, true, true, marshalString("bob"))
 
 	ec.ProcessDeferredGroup(deferred)

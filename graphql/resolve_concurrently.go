@@ -15,8 +15,10 @@ import "context"
 // A field carrying a @defer directive is scheduled on deferred.FieldSet rather
 // than on m, and registered in deferred.Defers under each of its labels so the
 // incremental payload for a label is emitted once every field under it
-// resolves. m keeps Null at i, so the initial response reports the field as
-// null until the incremental payload replaces it.
+// resolves. The first such field creates deferred.FieldSet and deferred.Defers;
+// a group whose object defers nothing keeps both nil. m keeps Null at i, so the
+// initial response reports the field as null until the incremental payload
+// replaces it.
 //
 // Like NewView, this schedules work rather than doing it, so it must be called
 // from the single goroutine that owns m and deferred, before either field set

@@ -12,14 +12,14 @@ type Deferrable struct {
 	Label string
 }
 
-// DeferredGroup collects the @defer'd fields of one object.
-//
-// A group holding only Context is also ready to use, and is what generated
-// code builds: [FieldSet.ResolveConcurrently] creates FieldSet and Defers for
-// the first deferred field, and ProcessDeferredGroup derives Path from
-// Context. Most objects defer nothing, and building those eagerly, as
-// [NewDeferredGroup] does, costs three allocations per resolved object.
+// DeferredGroup collects the @defer'd fields of one object. Build it with
+// [NewDeferredGroup]: [FieldSet.ResolveConcurrently] fills in FieldSet and
+// Defers when the first deferred field shows up, so a group whose object
+// defers nothing stays empty and costs no allocations.
 type DeferredGroup struct {
+	// Deprecated: leave Path unset; incremental payloads are placed at the
+	// path of Context. A non-nil Path still takes precedence, so groups built
+	// by code generated before v0.17.96 keep the path they set.
 	Path     ast.Path
 	FieldSet *FieldSet
 	Defers   map[string]*FieldSetView
@@ -28,16 +28,13 @@ type DeferredGroup struct {
 
 // NewDeferredGroup returns an empty group ready to collect the @defer'd fields
 // of the object being resolved at ctx. The incremental payloads the group
-// eventually emits are labelled with ctx's path and resolved under ctx, so it
-// must be the same context the object's fields are collected and dispatched
-// with.
+// eventually emits are placed at ctx's path and resolved under ctx, so it must
+// be the same context the object's fields are collected and dispatched with.
+//
+// The group holds only ctx: most objects defer nothing, and
+// [FieldSet.ResolveConcurrently] builds the rest for the first deferred field.
 func NewDeferredGroup(ctx context.Context) DeferredGroup {
-	return DeferredGroup{
-		Path:     GetPath(ctx),
-		FieldSet: NewFieldSet(nil),
-		Defers:   make(map[string]*FieldSetView),
-		Context:  ctx,
-	}
+	return DeferredGroup{Context: ctx}
 }
 
 type DeferredResult struct {

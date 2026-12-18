@@ -71,12 +71,7 @@ func {{$.Data.FuncReceiver}}{{$.FuncName}}(ctx context.Context, {{$.Data.ECFuncP
 	{{end}}
 
 	out := graphql.NewFieldSet(fields)
-	{{- /*
-	   Only Context rather than graphql.NewDeferredGroup: most objects defer
-	   nothing, and ResolveConcurrently builds the rest of the group when the
-	   first @defer'd field needs it.
-	*/}}
-	deferred := graphql.DeferredGroup{Context: ctx}
+	deferred := graphql.NewDeferredGroup(ctx)
 	for i, field := range fields {
 		{{- if $.AtOperationRoot }}
 			innerCtx := graphql.WithRootFieldContext(ctx, &graphql.RootFieldContext{

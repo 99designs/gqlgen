@@ -78,6 +78,13 @@ func (ec *executionContext) _EmbeddedDefaultScalar(ctx context.Context, sel ast.
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		if path := graphql.GetPath(ctx); len(path) > 0 {
+			ec.FilterDeferredUnder(path)
+		} else {
+			// Operation root: GetPath is empty, but sibling fields may already
+			// have registered deferred groups under data that is becoming null.
+			ec.FilterAllDeferred()
+		}
 		return graphql.Null
 	}
 

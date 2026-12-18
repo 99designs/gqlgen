@@ -181,6 +181,13 @@ func (ec *executionContext) _Primitive(ctx context.Context, sel ast.SelectionSet
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		if path := graphql.GetPath(ctx); len(path) > 0 {
+			ec.FilterDeferredUnder(path)
+		} else {
+			// Operation root: GetPath is empty, but sibling fields may already
+			// have registered deferred groups under data that is becoming null.
+			ec.FilterAllDeferred()
+		}
 		return graphql.Null
 	}
 
@@ -226,6 +233,13 @@ func (ec *executionContext) _PrimitiveString(ctx context.Context, sel ast.Select
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		if path := graphql.GetPath(ctx); len(path) > 0 {
+			ec.FilterDeferredUnder(path)
+		} else {
+			// Operation root: GetPath is empty, but sibling fields may already
+			// have registered deferred groups under data that is becoming null.
+			ec.FilterAllDeferred()
+		}
 		return graphql.Null
 	}
 
@@ -254,6 +268,7 @@ func (ec *executionContext) marshalNPrimitive2ᚕgithubᚗcomᚋ99designsᚋgqlg
 
 	for _, e := range ret {
 		if e == graphql.Null {
+			ec.FilterDeferredUnder(graphql.GetPath(ctx))
 			return graphql.Null
 		}
 	}
@@ -274,6 +289,7 @@ func (ec *executionContext) marshalNPrimitiveString2ᚕgithubᚗcomᚋ99designs�
 
 	for _, e := range ret {
 		if e == graphql.Null {
+			ec.FilterDeferredUnder(graphql.GetPath(ctx))
 			return graphql.Null
 		}
 	}

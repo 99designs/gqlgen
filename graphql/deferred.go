@@ -40,10 +40,18 @@ type DeferredResult struct {
 	Errors gqlerror.List
 }
 
+// deferExpect tracks one ProcessDeferredGroup registration: n results at path
+// still owed by producers. When dead, pending has already been reduced and a
+// late push must not touch pending again.
+type deferExpect struct {
+	path ast.Path
+	left int
+	dead bool
+}
+
 // deferQueue carries deferred results from the goroutines that resolve them to
-// the response handler. A push never blocks and never drops a result, so a
-// producer cannot strand the consumer by giving up on a send, and cannot leak
-// by waiting for a consumer that has gone away.
+// the response handler. A push never blocks. Results whose path has been
+// filtered by null bubbling are dropped without being delivered.
 type deferQueue struct {
 	// A mutex and slice rather than a buffered channel: the number of results
 	// is unknown until the groups resolve, so no channel can be sized to keep
@@ -51,10 +59,21 @@ type deferQueue struct {
 	mu sync.Mutex
 	// pending counts the results expected but not yet taken, so it is never
 	// less than len(ready). It is the execution's one record of whether more
-	// results are coming, and changes only together with ready, under mu.
+	// results are coming, and changes only together with ready / expects,
+	// under mu.
 	pending int
 	ready   []DeferredResult
-	// notify holds at most one wake-up, sent after each push.
+	// expects records outstanding registrations so filterUnder can drop
+	// in-flight counts by path without waiting for producers to push.
+	expects []*deferExpect
+	// filtered holds path prefixes nulled by bubbling. Compared segment by
+	// segment, never as strings, so [1] does not match [10].
+	filtered []ast.Path
+	// dropAll is set when the operation root itself was nulled; every path is
+	// then treated as filtered.
+	dropAll bool
+	// notify holds at most one wake-up, sent after each push or filter that
+	// may unblock next.
 	notify chan struct{}
 }
 
@@ -62,13 +81,106 @@ func newDeferQueue() *deferQueue {
 	return &deferQueue{notify: make(chan struct{}, 1)}
 }
 
-// expect records that n more results will be pushed. A group must call it
-// before it starts resolving, so the count covers every result before that
-// result can arrive.
-func (q *deferQueue) expect(n int) {
+func (q *deferQueue) wake() {
+	select {
+	case q.notify <- struct{}{}:
+	default:
+	}
+}
+
+// pathAtOrUnder reports whether path equals ancestor or is nested under it.
+// An empty ancestor never matches (filter no-op), so a stray empty path cannot
+// wipe the queue — use filterAll for root invalidation instead.
+func pathAtOrUnder(path, ancestor ast.Path) bool {
+	if len(ancestor) == 0 {
+		return false
+	}
+	if len(path) < len(ancestor) {
+		return false
+	}
+	for i := range ancestor {
+		if path[i] != ancestor[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func (q *deferQueue) isFilteredLocked(path ast.Path) bool {
+	if q.dropAll {
+		return true
+	}
+	for _, prefix := range q.filtered {
+		if pathAtOrUnder(path, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// expect records that n more results will be pushed at path. It returns the
+// registration token and false when path is already filtered; the caller must
+// not dispatch when ok is false.
+func (q *deferQueue) expect(path ast.Path, n int) (exp *deferExpect, ok bool) {
+	if n <= 0 {
+		return nil, false
+	}
 	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.isFilteredLocked(path) {
+		return nil, false
+	}
+	exp = &deferExpect{path: path, left: n}
+	q.expects = append(q.expects, exp)
 	q.pending += n
+	return exp, true
+}
+
+// filterUnder drops ready and in-flight results at or under ancestor and wakes
+// a consumer blocked in next. An empty ancestor is a no-op.
+func (q *deferQueue) filterUnder(ancestor ast.Path) {
+	if len(ancestor) == 0 {
+		return
+	}
+	q.mu.Lock()
+	q.filtered = append(q.filtered, ancestor)
+	q.dropMatchingLocked(func(path ast.Path) bool {
+		return pathAtOrUnder(path, ancestor)
+	})
 	q.mu.Unlock()
+	q.wake()
+}
+
+// filterAll drops every deferred result, used when the operation root itself
+// becomes null and GetPath is empty.
+func (q *deferQueue) filterAll() {
+	q.mu.Lock()
+	q.dropAll = true
+	q.dropMatchingLocked(func(ast.Path) bool { return true })
+	q.mu.Unlock()
+	q.wake()
+}
+
+func (q *deferQueue) dropMatchingLocked(match func(ast.Path) bool) {
+	kept := q.ready[:0]
+	for _, r := range q.ready {
+		if match(r.Path) {
+			q.pending--
+			continue
+		}
+		kept = append(kept, r)
+	}
+	q.ready = kept
+
+	for _, exp := range q.expects {
+		if exp.dead || exp.left == 0 {
+			continue
+		}
+		if match(exp.path) {
+			q.pending -= exp.left
+			exp.dead = true
+		}
+	}
 }
 
 // hasNext reports whether any expected result has not been taken yet.
@@ -78,14 +190,25 @@ func (q *deferQueue) hasNext() bool {
 	return q.pending > 0
 }
 
-func (q *deferQueue) push(r DeferredResult) {
+// push delivers r for exp. A dead or filtered registration absorbs the push
+// without changing pending or enqueueing.
+func (q *deferQueue) push(exp *deferExpect, r DeferredResult) {
+	if exp == nil {
+		return
+	}
 	q.mu.Lock()
+	if exp.left <= 0 {
+		q.mu.Unlock()
+		return
+	}
+	exp.left--
+	if exp.dead || q.isFilteredLocked(r.Path) {
+		q.mu.Unlock()
+		return
+	}
 	q.ready = append(q.ready, r)
 	q.mu.Unlock()
-	select {
-	case q.notify <- struct{}{}:
-	default:
-	}
+	q.wake()
 }
 
 // next takes the oldest pushed result, waiting for one if none is ready. It

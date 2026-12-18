@@ -50,6 +50,12 @@ type ExecutionContextState[R any, D any, C any] struct {
 	// deferred is created by the first deferred group, so an operation that
 	// uses no @defer allocates nothing for deferred delivery.
 	deferred atomic.Pointer[deferQueue]
+
+	// filteredMu guards filteredPaths and dropAll, recorded even before a
+	// defer queue exists so a later ProcessDeferredGroup sees them.
+	filteredMu    sync.Mutex
+	filteredPaths []ast.Path
+	dropAll       bool
 }
 
 func NewExecutionContextState[R any, D any, C any](
@@ -109,14 +115,80 @@ func (ec *ExecutionContextState[R, D, C]) HasNextDeferred() bool {
 	return q != nil && q.hasNext()
 }
 
-// queue returns the execution's deferred queue, creating it on first use. Groups
-// can register from concurrent resolvers, so the first one to install a queue
-// wins and the others use it.
+// FilterDeferredUnder drops deferred payloads at or under path after null
+// bubbling removed that location from the initial response. An empty path is a
+// no-op; use FilterAllDeferred when the operation root itself is nulled.
+// Filters are recorded even before any deferred group exists so a later
+// ProcessDeferredGroup at or under path is refused.
+func (ec *ExecutionContextState[R, D, C]) FilterDeferredUnder(path ast.Path) {
+	if len(path) == 0 {
+		return
+	}
+	ec.filteredMu.Lock()
+	ec.filteredPaths = append(ec.filteredPaths, path)
+	ec.filteredMu.Unlock()
+
+	if q := ec.deferred.Load(); q != nil {
+		q.filterUnder(path)
+	}
+}
+
+// FilterAllDeferred drops every deferred payload. Used when the operation root
+// object is invalid: GetPath is empty there, so FilterDeferredUnder would be a
+// no-op, yet sibling fields may already have registered groups under data that
+// is about to become null.
+func (ec *ExecutionContextState[R, D, C]) FilterAllDeferred() {
+	ec.filteredMu.Lock()
+	ec.dropAll = true
+	ec.filteredMu.Unlock()
+
+	if q := ec.deferred.Load(); q != nil {
+		q.filterAll()
+	}
+}
+
+func (ec *ExecutionContextState[R, D, C]) pathFiltered(path ast.Path) bool {
+	ec.filteredMu.Lock()
+	defer ec.filteredMu.Unlock()
+	if ec.dropAll {
+		return true
+	}
+	for _, prefix := range ec.filteredPaths {
+		if pathAtOrUnder(path, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// queue returns the execution's deferred queue, creating it on first use and
+// seeding it with any filters recorded before the first group registered.
 func (ec *ExecutionContextState[R, D, C]) queue() *deferQueue {
 	if q := ec.deferred.Load(); q != nil {
 		return q
 	}
-	ec.deferred.CompareAndSwap(nil, newDeferQueue())
+
+	q := newDeferQueue()
+	ec.filteredMu.Lock()
+	q.filtered = append([]ast.Path(nil), ec.filteredPaths...)
+	q.dropAll = ec.dropAll
+	ec.filteredMu.Unlock()
+
+	if ec.deferred.CompareAndSwap(nil, q) {
+		// A Filter* may have run between the copy and the swap. Re-apply under
+		// the queue lock so expect cannot race ahead of a concurrent filter.
+		ec.filteredMu.Lock()
+		paths := append([]ast.Path(nil), ec.filteredPaths...)
+		dropAll := ec.dropAll
+		ec.filteredMu.Unlock()
+		if dropAll {
+			q.filterAll()
+		}
+		for _, p := range paths {
+			q.filterUnder(p)
+		}
+		return q
+	}
 	return ec.deferred.Load()
 }
 
@@ -136,18 +208,32 @@ func (ec *ExecutionContextState[R, D, C]) Schema() *ast.Schema {
 // exactly one view's payload. This matters when two @defer fragments share a
 // field that errors: without partitioning, the error would be duplicated
 // across labels.
+//
+// If dg.Path lies under a path previously passed to FilterDeferredUnder (or
+// FilterAllDeferred was called), the group is ignored so no payload is sent
+// for a location the initial response nulled.
 func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup) {
 	if len(dg.Defers) == 0 {
 		return
 	}
 
 	groupCtx, stop := dg.Context, func() {}
-	var q *deferQueue
+	var (
+		q   *deferQueue
+		exp *deferExpect
+	)
 	if ec.deferOperation != nil {
 		q = ec.queue()
+		var ok bool
+		exp, ok = q.expect(dg.Path, len(dg.Defers))
+		if !ok {
+			return
+		}
 		groupCtx, stop = detachTo(dg.Context, ec.deferOperation)
-		q.expect(len(dg.Defers))
 	} else {
+		if ec.pathFiltered(dg.Path) {
+			return
+		}
 		atomic.AddInt32(&ec.PendingDeferred, int32(len(dg.Defers)))
 	}
 	ctx := WithFreshResponseContext(groupCtx)
@@ -177,7 +263,11 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 				ds.Result = Null
 			}
 			if q != nil {
-				q.push(ds)
+				q.push(exp, ds)
+				return
+			}
+			if ec.pathFiltered(dg.Path) {
+				atomic.AddInt32(&ec.PendingDeferred, -1)
 				return
 			}
 			select {

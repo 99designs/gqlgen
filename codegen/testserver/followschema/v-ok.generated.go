@@ -22,14 +22,15 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_VOkCaseNil_value = graphql.FieldInfo[*executionContext]{Object: "VOkCaseNil", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) _VOkCaseNil_value(ctx context.Context, field graphql.CollectedField, obj *VOkCaseNil) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "VOkCaseNil", childFields_String, true, false)
-		},
+		&fieldInfo_VOkCaseNil_value,
 		func(ctx context.Context) (any, error) {
 			v, ok := obj.Value()
 			if !ok {
@@ -47,14 +48,15 @@ func (ec *executionContext) _VOkCaseNil_value(ctx context.Context, field graphql
 	)
 }
 
+var fieldInfo_VOkCaseValue_value = graphql.FieldInfo[*executionContext]{Object: "VOkCaseValue", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) _VOkCaseValue_value(ctx context.Context, field graphql.CollectedField, obj *VOkCaseValue) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "VOkCaseValue", childFields_String, true, false)
-		},
+		&fieldInfo_VOkCaseValue_value,
 		func(ctx context.Context) (any, error) {
 			v, ok := obj.Value()
 			if !ok {

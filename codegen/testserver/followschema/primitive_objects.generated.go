@@ -31,14 +31,15 @@ type PrimitiveStringResolver interface {
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_Primitive_value = graphql.FieldInfo[*executionContext]{Object: "Primitive", Child: childFields_Int, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Primitive_value(ctx context.Context, field graphql.CollectedField, obj *Primitive) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Primitive", childFields_Int, true, true)
-		},
+		&fieldInfo_Primitive_value,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Primitive().Value(ctx, obj)
 		},
@@ -52,14 +53,15 @@ func (ec *executionContext) _Primitive_value(ctx context.Context, field graphql.
 	)
 }
 
+var fieldInfo_Primitive_squared = graphql.FieldInfo[*executionContext]{Object: "Primitive", Child: childFields_Int, IsMethod: true}
+
 func (ec *executionContext) _Primitive_squared(ctx context.Context, field graphql.CollectedField, obj *Primitive) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Primitive", childFields_Int, true, false)
-		},
+		&fieldInfo_Primitive_squared,
 		func(ctx context.Context) (any, error) {
 			return obj.Squared(), nil
 		},
@@ -73,14 +75,15 @@ func (ec *executionContext) _Primitive_squared(ctx context.Context, field graphq
 	)
 }
 
+var fieldInfo_PrimitiveString_value = graphql.FieldInfo[*executionContext]{Object: "PrimitiveString", Child: childFields_String, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _PrimitiveString_value(ctx context.Context, field graphql.CollectedField, obj *PrimitiveString) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PrimitiveString", childFields_String, true, true)
-		},
+		&fieldInfo_PrimitiveString_value,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.PrimitiveString().Value(ctx, obj)
 		},
@@ -94,14 +97,15 @@ func (ec *executionContext) _PrimitiveString_value(ctx context.Context, field gr
 	)
 }
 
+var fieldInfo_PrimitiveString_doubled = graphql.FieldInfo[*executionContext]{Object: "PrimitiveString", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) _PrimitiveString_doubled(ctx context.Context, field graphql.CollectedField, obj *PrimitiveString) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PrimitiveString", childFields_String, true, false)
-		},
+		&fieldInfo_PrimitiveString_doubled,
 		func(ctx context.Context) (any, error) {
 			return obj.Doubled(), nil
 		},
@@ -115,14 +119,15 @@ func (ec *executionContext) _PrimitiveString_doubled(ctx context.Context, field 
 	)
 }
 
+var fieldInfo_PrimitiveString_len = graphql.FieldInfo[*executionContext]{Object: "PrimitiveString", Child: childFields_Int, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _PrimitiveString_len(ctx context.Context, field graphql.CollectedField, obj *PrimitiveString) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PrimitiveString", childFields_Int, true, true)
-		},
+		&fieldInfo_PrimitiveString_len,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.PrimitiveString().Len(ctx, obj)
 		},

@@ -146,14 +146,15 @@ func (ec *executionContext) dir_range_args(ctx context.Context, rawArgs map[stri
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_ObjectDirectives_text = graphql.FieldInfo[*executionContext]{Object: "ObjectDirectives", Child: childFields_String}
+
 func (ec *executionContext) _ObjectDirectives_text(ctx context.Context, field graphql.CollectedField, obj *ObjectDirectives) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ObjectDirectives", childFields_String, false, false)
-		},
+		&fieldInfo_ObjectDirectives_text,
 		func(ctx context.Context) (any, error) {
 			return obj.Text, nil
 		},
@@ -193,14 +194,15 @@ func (ec *executionContext) _ObjectDirectives_text(ctx context.Context, field gr
 	)
 }
 
+var fieldInfo_ObjectDirectives_nullableText = graphql.FieldInfo[*executionContext]{Object: "ObjectDirectives", Child: childFields_String}
+
 func (ec *executionContext) _ObjectDirectives_nullableText(ctx context.Context, field graphql.CollectedField, obj *ObjectDirectives) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ObjectDirectives", childFields_String, false, false)
-		},
+		&fieldInfo_ObjectDirectives_nullableText,
 		func(ctx context.Context) (any, error) {
 			return obj.NullableText, nil
 		},
@@ -225,14 +227,15 @@ func (ec *executionContext) _ObjectDirectives_nullableText(ctx context.Context, 
 	)
 }
 
+var fieldInfo_ObjectDirectives_order = graphql.FieldInfo[*executionContext]{Object: "ObjectDirectives", Child: childFields_String}
+
 func (ec *executionContext) _ObjectDirectives_order(ctx context.Context, field graphql.CollectedField, obj *ObjectDirectives) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ObjectDirectives", childFields_String, false, false)
-		},
+		&fieldInfo_ObjectDirectives_order,
 		func(ctx context.Context) (any, error) {
 			return obj.Order, nil
 		},
@@ -246,14 +249,15 @@ func (ec *executionContext) _ObjectDirectives_order(ctx context.Context, field g
 	)
 }
 
+var fieldInfo_ObjectDirectivesWithCustomGoModel_nullableText = graphql.FieldInfo[*executionContext]{Object: "ObjectDirectivesWithCustomGoModel", Child: childFields_String}
+
 func (ec *executionContext) _ObjectDirectivesWithCustomGoModel_nullableText(ctx context.Context, field graphql.CollectedField, obj *ObjectDirectivesWithCustomGoModel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ObjectDirectivesWithCustomGoModel", childFields_String, false, false)
-		},
+		&fieldInfo_ObjectDirectivesWithCustomGoModel_nullableText,
 		func(ctx context.Context) (any, error) {
 			return obj.NullableText, nil
 		},

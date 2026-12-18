@@ -129,8 +129,9 @@ func (d *Data) BatchImplementors(name string) []InterfaceImplementor {
 }
 
 // ChildFieldType represents a unique type referenced as a return type from fields across
-// all objects. Each one gets a shared childFields_* function that serves as the
-// FieldContext.Child dispatcher of every field returning that type.
+// all objects. A type without fields to select gets a childFields_* function shared as the
+// FieldContext.Child of every field returning it; an object's fields are listed in the
+// generated LookupFieldInfo instead.
 type ChildFieldType struct {
 	TypeName   string
 	Definition *ast.Definition
@@ -283,27 +284,37 @@ func (d *Data) ECArg() string {
 	return ""
 }
 
-// FieldContextCall returns the call that builds f's graphql.FieldContext and returns it
-// with an error. A field without arguments calls graphql.NewFieldContext, or with child set
-// graphql.NewChildFieldContext, the non-inlined form for the FieldContext.Child
-// dispatchers. A field with arguments calls graphql.NewFieldContextWithArgs, which also
-// parses them.
-func (d *Data) FieldContextCall(f *Field, child bool) string {
-	common := strconv.Quote(f.Object.Name) + ", " + d.childFieldsValue(f) + ", " +
-		strconv.FormatBool(f.IsMethod() || f.IsResolver) + ", " + strconv.FormatBool(f.IsResolver)
-	if len(f.Args) == 0 {
-		if child {
-			return "graphql.NewChildFieldContext(field, " + common + ")"
-		}
-		return "graphql.NewFieldContext(field, " + common + ")"
+// FieldInfoLiteral returns the composite literal of f's graphql.FieldInfo, with fields
+// left at their zero value omitted. A field returning an object names it in ChildObject;
+// any other field shares its type's childFields_* function as Child.
+func (d *Data) FieldInfoLiteral(f *Field) string {
+	var b strings.Builder
+	b.WriteString("graphql.FieldInfo[*executionContext]{Object: ")
+	b.WriteString(strconv.Quote(f.Object.Name))
+	if f.TypeReference != nil && f.TypeReference.Definition != nil &&
+		f.TypeReference.Definition.Kind == ast.Object {
+		b.WriteString(", ChildObject: ")
+		b.WriteString(strconv.Quote(f.ChildFieldContextTypeName()))
+	} else {
+		b.WriteString(", Child: childFields_")
+		b.WriteString(f.ChildFieldContextTypeName())
 	}
-	recoverFromPanic := strconv.FormatBool(!d.Config.OmitPanicHandler)
-	return "graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, " +
-		d.fieldArgsValue(f) + ", " + common + ", " + recoverFromPanic + ")"
+	if len(f.Args) > 0 {
+		b.WriteString(", Args: ")
+		b.WriteString(d.fieldArgsValue(f))
+	}
+	if f.IsMethod() || f.IsResolver {
+		b.WriteString(", IsMethod: true")
+	}
+	if f.IsResolver {
+		b.WriteString(", IsResolver: true")
+	}
+	b.WriteString("}")
+	return b.String()
 }
 
 // fieldArgsValue returns f's generated args function as a value taking the execution
-// context first, which is what graphql.NewFieldContextWithArgs calls. With the method
+// context first, the form of graphql.FieldInfo.Args. With the method
 // syntax that is the method expression; with the function syntax the generated function
 // takes ctx first, so it is wrapped in a literal that captures nothing.
 func (d *Data) fieldArgsValue(f *Field) string {
@@ -312,21 +323,6 @@ func (d *Data) fieldArgsValue(f *Field) string {
 			f.ArgsFunc() + "(ctx, ec, rawArgs) }"
 	}
 	return "(*executionContext)." + f.ArgsFunc()
-}
-
-// childFieldsValue returns the expression for the graphql.FieldContext.Child of f. Fields
-// returning an object get its childFields_* dispatcher bound to ec; every other kind gets
-// the shared package-level value, so building their FieldContext allocates no closure.
-func (d *Data) childFieldsValue(f *Field) string {
-	name := "childFields_" + f.ChildFieldContextTypeName()
-	if f.TypeReference == nil || f.TypeReference.Definition == nil ||
-		f.TypeReference.Definition.Kind != ast.Object {
-		return name
-	}
-	if d.Config.UseFunctionSyntaxForExecutionContext {
-		return "func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) { return " + name + "(ctx, ec, field) }"
-	}
-	return "ec." + name
 }
 
 // ImplDirectivesField is the subset of Field and FieldArgument needed by the

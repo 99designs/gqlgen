@@ -7,22 +7,30 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
-func ResolveField[T any](
+// ResolveField resolves field for the generated executor: it builds the field's
+// FieldContext from info, runs fieldResolver through middlewareChain and the operation's
+// resolver middleware, and marshals the result. ec is the generated execution context,
+// which info's argument parser and FieldContext.Child need. A resolver panic is reported
+// as a field error when recoverFromPanic is set, and nonNull is whether the schema
+// declares the field non-null.
+func ResolveField[EC FieldInfoLookup[EC], T any](
 	ctx context.Context,
 	oc *OperationContext,
+	ec EC,
 	field CollectedField,
-	initializeFieldContext func(ctx context.Context, field CollectedField) (*FieldContext, error),
+	info *FieldInfo[EC],
 	fieldResolver func(ctx context.Context) (any, error),
 	middlewareChain func(ctx context.Context, next Resolver) Resolver,
 	marshal func(ctx context.Context, sel ast.SelectionSet, v T) Marshaler,
 	recoverFromPanic bool,
 	nonNull bool,
 ) Marshaler {
-	return resolveField[T, Marshaler](
+	return resolveField[EC, T, Marshaler](
 		ctx,
 		oc,
+		ec,
 		field,
-		initializeFieldContext,
+		info,
 		fieldResolver,
 		middlewareChain,
 		recoverFromPanic,
@@ -35,11 +43,15 @@ func ResolveField[T any](
 	)
 }
 
-func ResolveFieldStream[T any](
+// ResolveFieldStream is ResolveField for a subscription field: the resolver returns a
+// channel, and the returned function yields one marshaler per value received from it, or
+// nil once the channel is closed or ctx is done.
+func ResolveFieldStream[EC FieldInfoLookup[EC], T any](
 	ctx context.Context,
 	oc *OperationContext,
+	ec EC,
 	field CollectedField,
-	initializeFieldContext func(ctx context.Context, field CollectedField) (*FieldContext, error),
+	info *FieldInfo[EC],
 	fieldResolver func(context.Context) (any, error),
 	middlewareChain func(ctx context.Context, next Resolver) Resolver,
 	marshal func(ctx context.Context, sel ast.SelectionSet, v T) Marshaler,
@@ -49,8 +61,9 @@ func ResolveFieldStream[T any](
 	return resolveField(
 		ctx,
 		oc,
+		ec,
 		field,
-		initializeFieldContext,
+		info,
 		fieldResolver,
 		middlewareChain,
 		recoverFromPanic,
@@ -86,11 +99,12 @@ func ResolveFieldStream[T any](
 // and the returned function emits both the per-event context (from
 // [Event].Context) and the marshaler. When [Event].Context is nil the input
 // context is passed through unchanged.
-func ResolveFieldStreamWithEventContext[T any](
+func ResolveFieldStreamWithEventContext[EC FieldInfoLookup[EC], T any](
 	ctx context.Context,
 	oc *OperationContext,
+	ec EC,
 	field CollectedField,
-	initializeFieldContext func(ctx context.Context, field CollectedField) (*FieldContext, error),
+	info *FieldInfo[EC],
 	fieldResolver func(context.Context) (any, error),
 	middlewareChain func(ctx context.Context, next Resolver) Resolver,
 	marshal func(ctx context.Context, sel ast.SelectionSet, v T) Marshaler,
@@ -100,8 +114,9 @@ func ResolveFieldStreamWithEventContext[T any](
 	return resolveField(
 		ctx,
 		oc,
+		ec,
 		field,
-		initializeFieldContext,
+		info,
 		fieldResolver,
 		middlewareChain,
 		recoverFromPanic,
@@ -134,11 +149,12 @@ func ResolveFieldStreamWithEventContext[T any](
 	)
 }
 
-func resolveField[T, R any](
+func resolveField[EC FieldInfoLookup[EC], T, R any](
 	ctx context.Context,
 	oc *OperationContext,
+	ec EC,
 	field CollectedField,
-	initializeFieldContext func(ctx context.Context, field CollectedField) (*FieldContext, error),
+	info *FieldInfo[EC],
 	fieldResolver func(ctx context.Context) (any, error),
 	middlewareChain func(ctx context.Context, next Resolver) Resolver,
 	recoverFromPanic bool,
@@ -147,7 +163,7 @@ func resolveField[T, R any](
 	requiredNullResult R,
 	result func(ctx context.Context, res T) R,
 ) (ret R) {
-	fc, err := initializeFieldContext(ctx, field)
+	fc, err := NewFieldContext(ctx, oc, ec, field, info, recoverFromPanic)
 	if err != nil {
 		return defaultResult
 	}

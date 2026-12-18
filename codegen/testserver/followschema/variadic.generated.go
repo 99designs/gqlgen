@@ -36,14 +36,15 @@ func (ec *executionContext) field_VariadicModel_value_args(ctx context.Context, 
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_VariadicModel_value = graphql.FieldInfo[*executionContext]{Object: "VariadicModel", Child: childFields_String, Args: (*executionContext).field_VariadicModel_value_args, IsMethod: true}
+
 func (ec *executionContext) _VariadicModel_value(ctx context.Context, field graphql.CollectedField, obj *VariadicModel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_VariadicModel_value_args, "VariadicModel", childFields_String, true, false, true)
-		},
+		&fieldInfo_VariadicModel_value,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return obj.Value(ctx, fc.Args["rank"].(int))

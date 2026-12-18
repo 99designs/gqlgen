@@ -97,10 +97,9 @@ func makeWithEventContextResolver(
 	return ResolveFieldStreamWithEventContext(
 		ctx,
 		oc,
+		resolveFieldTestEC{},
 		field,
-		func(_ context.Context, field CollectedField) (*FieldContext, error) {
-			return &FieldContext{Object: "Test", Field: field}, nil
-		},
+		&FieldInfo[resolveFieldTestEC]{Object: "Test"},
 		func(_ context.Context) (any, error) {
 			return source, nil
 		},

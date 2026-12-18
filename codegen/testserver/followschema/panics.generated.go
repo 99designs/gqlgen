@@ -56,14 +56,15 @@ func (ec *executionContext) field_Panics_fieldFuncMarshal_args(ctx context.Conte
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_Panics_fieldScalarMarshal = graphql.FieldInfo[*executionContext]{Object: "Panics", Child: childFields_MarshalPanic, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Panics_fieldScalarMarshal(ctx context.Context, field graphql.CollectedField, obj *Panics) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Panics", childFields_MarshalPanic, true, true)
-		},
+		&fieldInfo_Panics_fieldScalarMarshal,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Panics().FieldScalarMarshal(ctx, obj)
 		},
@@ -77,14 +78,15 @@ func (ec *executionContext) _Panics_fieldScalarMarshal(ctx context.Context, fiel
 	)
 }
 
+var fieldInfo_Panics_fieldFuncMarshal = graphql.FieldInfo[*executionContext]{Object: "Panics", Child: childFields_MarshalPanic, Args: (*executionContext).field_Panics_fieldFuncMarshal_args, IsMethod: true}
+
 func (ec *executionContext) _Panics_fieldFuncMarshal(ctx context.Context, field graphql.CollectedField, obj *Panics) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Panics_fieldFuncMarshal_args, "Panics", childFields_MarshalPanic, true, false, true)
-		},
+		&fieldInfo_Panics_fieldFuncMarshal,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return obj.FieldFuncMarshal(ctx, fc.Args["u"].([]MarshalPanic)), nil
@@ -99,14 +101,15 @@ func (ec *executionContext) _Panics_fieldFuncMarshal(ctx context.Context, field 
 	)
 }
 
+var fieldInfo_Panics_argUnmarshal = graphql.FieldInfo[*executionContext]{Object: "Panics", Child: childFields_Boolean, Args: (*executionContext).field_Panics_argUnmarshal_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Panics_argUnmarshal(ctx context.Context, field graphql.CollectedField, obj *Panics) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Panics_argUnmarshal_args, "Panics", childFields_Boolean, true, true, true)
-		},
+		&fieldInfo_Panics_argUnmarshal,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Panics().ArgUnmarshal(ctx, obj, fc.Args["u"].([]MarshalPanic))

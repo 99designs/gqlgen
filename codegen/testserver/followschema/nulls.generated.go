@@ -30,14 +30,15 @@ type ErrorsResolver interface {
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_Error_id = graphql.FieldInfo[*executionContext]{Object: "Error", Child: childFields_ID}
+
 func (ec *executionContext) _Error_id(ctx context.Context, field graphql.CollectedField, obj *Error) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Error", childFields_ID, false, false)
-		},
+		&fieldInfo_Error_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
@@ -51,14 +52,15 @@ func (ec *executionContext) _Error_id(ctx context.Context, field graphql.Collect
 	)
 }
 
+var fieldInfo_Error_errorOnNonRequiredField = graphql.FieldInfo[*executionContext]{Object: "Error", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) _Error_errorOnNonRequiredField(ctx context.Context, field graphql.CollectedField, obj *Error) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Error", childFields_String, true, false)
-		},
+		&fieldInfo_Error_errorOnNonRequiredField,
 		func(ctx context.Context) (any, error) {
 			return obj.ErrorOnNonRequiredField()
 		},
@@ -72,14 +74,15 @@ func (ec *executionContext) _Error_errorOnNonRequiredField(ctx context.Context, 
 	)
 }
 
+var fieldInfo_Error_errorOnRequiredField = graphql.FieldInfo[*executionContext]{Object: "Error", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) _Error_errorOnRequiredField(ctx context.Context, field graphql.CollectedField, obj *Error) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Error", childFields_String, true, false)
-		},
+		&fieldInfo_Error_errorOnRequiredField,
 		func(ctx context.Context) (any, error) {
 			return obj.ErrorOnRequiredField()
 		},
@@ -93,14 +96,15 @@ func (ec *executionContext) _Error_errorOnRequiredField(ctx context.Context, fie
 	)
 }
 
+var fieldInfo_Error_nilOnRequiredField = graphql.FieldInfo[*executionContext]{Object: "Error", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) _Error_nilOnRequiredField(ctx context.Context, field graphql.CollectedField, obj *Error) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Error", childFields_String, true, false)
-		},
+		&fieldInfo_Error_nilOnRequiredField,
 		func(ctx context.Context) (any, error) {
 			return obj.NilOnRequiredField(), nil
 		},
@@ -114,14 +118,15 @@ func (ec *executionContext) _Error_nilOnRequiredField(ctx context.Context, field
 	)
 }
 
+var fieldInfo_Errors_a = graphql.FieldInfo[*executionContext]{Object: "Errors", ChildObject: "Error", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Errors_a(ctx context.Context, field graphql.CollectedField, obj *Errors) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Errors", ec.childFields_Error, true, true)
-		},
+		&fieldInfo_Errors_a,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Errors().A(ctx, obj)
 		},
@@ -135,14 +140,15 @@ func (ec *executionContext) _Errors_a(ctx context.Context, field graphql.Collect
 	)
 }
 
+var fieldInfo_Errors_b = graphql.FieldInfo[*executionContext]{Object: "Errors", ChildObject: "Error", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Errors_b(ctx context.Context, field graphql.CollectedField, obj *Errors) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Errors", ec.childFields_Error, true, true)
-		},
+		&fieldInfo_Errors_b,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Errors().B(ctx, obj)
 		},
@@ -156,14 +162,15 @@ func (ec *executionContext) _Errors_b(ctx context.Context, field graphql.Collect
 	)
 }
 
+var fieldInfo_Errors_c = graphql.FieldInfo[*executionContext]{Object: "Errors", ChildObject: "Error", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Errors_c(ctx context.Context, field graphql.CollectedField, obj *Errors) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Errors", ec.childFields_Error, true, true)
-		},
+		&fieldInfo_Errors_c,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Errors().C(ctx, obj)
 		},
@@ -177,14 +184,15 @@ func (ec *executionContext) _Errors_c(ctx context.Context, field graphql.Collect
 	)
 }
 
+var fieldInfo_Errors_d = graphql.FieldInfo[*executionContext]{Object: "Errors", ChildObject: "Error", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Errors_d(ctx context.Context, field graphql.CollectedField, obj *Errors) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Errors", ec.childFields_Error, true, true)
-		},
+		&fieldInfo_Errors_d,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Errors().D(ctx, obj)
 		},
@@ -198,14 +206,15 @@ func (ec *executionContext) _Errors_d(ctx context.Context, field graphql.Collect
 	)
 }
 
+var fieldInfo_Errors_e = graphql.FieldInfo[*executionContext]{Object: "Errors", ChildObject: "Error", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Errors_e(ctx context.Context, field graphql.CollectedField, obj *Errors) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Errors", ec.childFields_Error, true, true)
-		},
+		&fieldInfo_Errors_e,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Errors().E(ctx, obj)
 		},

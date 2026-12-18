@@ -276,8 +276,8 @@ func TestResolveRootConcurrently(t *testing.T) {
 //
 // This guard is the safety net at the goroutine boundary rather than the
 // first line of defence: generated code recovers resolver panics in
-// ResolveField and argument coercion panics in its fieldContext functions,
-// so none reach it today. It keeps a panic that escapes them from crashing
+// ResolveField and argument coercion panics in NewFieldContext, so none
+// reach it today. It keeps a panic that escapes them from crashing
 // the process out of a Dispatch goroutine.
 func TestResolveConcurrentlyNullsAFieldAfterARecoveredPanic(t *testing.T) {
 	t.Parallel()

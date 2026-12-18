@@ -22,14 +22,15 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_PtrToAnyContainer_ptrToAny = graphql.FieldInfo[*executionContext]{Object: "PtrToAnyContainer", Child: childFields_Any}
+
 func (ec *executionContext) _PtrToAnyContainer_ptrToAny(ctx context.Context, field graphql.CollectedField, obj *PtrToAnyContainer) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PtrToAnyContainer", childFields_Any, false, false)
-		},
+		&fieldInfo_PtrToAnyContainer_ptrToAny,
 		func(ctx context.Context) (any, error) {
 			return obj.PtrToAny, nil
 		},
@@ -43,14 +44,15 @@ func (ec *executionContext) _PtrToAnyContainer_ptrToAny(ctx context.Context, fie
 	)
 }
 
+var fieldInfo_PtrToAnyContainer_binding = graphql.FieldInfo[*executionContext]{Object: "PtrToAnyContainer", Child: childFields_Any, IsMethod: true}
+
 func (ec *executionContext) _PtrToAnyContainer_binding(ctx context.Context, field graphql.CollectedField, obj *PtrToAnyContainer) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PtrToAnyContainer", childFields_Any, true, false)
-		},
+		&fieldInfo_PtrToAnyContainer_binding,
 		func(ctx context.Context) (any, error) {
 			return obj.Binding(), nil
 		},

@@ -251,14 +251,15 @@ func (ec *executionContext) field_ValidType_validInputKeywords_args(ctx context.
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_Content_Post_foo = graphql.FieldInfo[*executionContext]{Object: "Content_Post", Child: childFields_String}
+
 func (ec *executionContext) _Content_Post_foo(ctx context.Context, field graphql.CollectedField, obj *ContentPost) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Content_Post", childFields_String, false, false)
-		},
+		&fieldInfo_Content_Post_foo,
 		func(ctx context.Context) (any, error) {
 			return obj.Foo, nil
 		},
@@ -271,15 +272,16 @@ func (ec *executionContext) _Content_Post_foo(ctx context.Context, field graphql
 		false,
 	)
 }
+
+var fieldInfo_Content_User_foo = graphql.FieldInfo[*executionContext]{Object: "Content_User", Child: childFields_String}
 
 func (ec *executionContext) _Content_User_foo(ctx context.Context, field graphql.CollectedField, obj *ContentUser) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Content_User", childFields_String, false, false)
-		},
+		&fieldInfo_Content_User_foo,
 		func(ctx context.Context) (any, error) {
 			return obj.Foo, nil
 		},
@@ -293,14 +295,15 @@ func (ec *executionContext) _Content_User_foo(ctx context.Context, field graphql
 	)
 }
 
+var fieldInfo_ValidType_differentCase = graphql.FieldInfo[*executionContext]{Object: "ValidType", Child: childFields_String}
+
 func (ec *executionContext) _ValidType_differentCase(ctx context.Context, field graphql.CollectedField, obj *ValidType) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ValidType", childFields_String, false, false)
-		},
+		&fieldInfo_ValidType_differentCase,
 		func(ctx context.Context) (any, error) {
 			return obj.DifferentCase, nil
 		},
@@ -314,14 +317,15 @@ func (ec *executionContext) _ValidType_differentCase(ctx context.Context, field 
 	)
 }
 
+var fieldInfo_ValidType_different_case = graphql.FieldInfo[*executionContext]{Object: "ValidType", Child: childFields_String}
+
 func (ec *executionContext) _ValidType_different_case(ctx context.Context, field graphql.CollectedField, obj *ValidType) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ValidType", childFields_String, false, false)
-		},
+		&fieldInfo_ValidType_different_case,
 		func(ctx context.Context) (any, error) {
 			return obj.DifferentCaseOld, nil
 		},
@@ -335,14 +339,15 @@ func (ec *executionContext) _ValidType_different_case(ctx context.Context, field
 	)
 }
 
+var fieldInfo_ValidType_validInputKeywords = graphql.FieldInfo[*executionContext]{Object: "ValidType", Child: childFields_Boolean, Args: (*executionContext).field_ValidType_validInputKeywords_args}
+
 func (ec *executionContext) _ValidType_validInputKeywords(ctx context.Context, field graphql.CollectedField, obj *ValidType) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_ValidType_validInputKeywords_args, "ValidType", childFields_Boolean, false, false, true)
-		},
+		&fieldInfo_ValidType_validInputKeywords,
 		func(ctx context.Context) (any, error) {
 			return obj.ValidInputKeywords, nil
 		},
@@ -356,14 +361,15 @@ func (ec *executionContext) _ValidType_validInputKeywords(ctx context.Context, f
 	)
 }
 
+var fieldInfo_ValidType_validArgs = graphql.FieldInfo[*executionContext]{Object: "ValidType", Child: childFields_Boolean, Args: (*executionContext).field_ValidType_validArgs_args}
+
 func (ec *executionContext) _ValidType_validArgs(ctx context.Context, field graphql.CollectedField, obj *ValidType) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_ValidType_validArgs_args, "ValidType", childFields_Boolean, false, false, true)
-		},
+		&fieldInfo_ValidType_validArgs,
 		func(ctx context.Context) (any, error) {
 			return obj.ValidArgs, nil
 		},

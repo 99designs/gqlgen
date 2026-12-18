@@ -28,14 +28,15 @@ type DeferModelResolver interface {
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_DeferModel_id = graphql.FieldInfo[*executionContext]{Object: "DeferModel", Child: childFields_ID}
+
 func (ec *executionContext) _DeferModel_id(ctx context.Context, field graphql.CollectedField, obj *DeferModel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "DeferModel", childFields_ID, false, false)
-		},
+		&fieldInfo_DeferModel_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
@@ -49,14 +50,15 @@ func (ec *executionContext) _DeferModel_id(ctx context.Context, field graphql.Co
 	)
 }
 
+var fieldInfo_DeferModel_name = graphql.FieldInfo[*executionContext]{Object: "DeferModel", Child: childFields_String}
+
 func (ec *executionContext) _DeferModel_name(ctx context.Context, field graphql.CollectedField, obj *DeferModel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "DeferModel", childFields_String, false, false)
-		},
+		&fieldInfo_DeferModel_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
@@ -70,14 +72,15 @@ func (ec *executionContext) _DeferModel_name(ctx context.Context, field graphql.
 	)
 }
 
+var fieldInfo_DeferModel_otherResolvedValue = graphql.FieldInfo[*executionContext]{Object: "DeferModel", Child: childFields_String, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _DeferModel_otherResolvedValue(ctx context.Context, field graphql.CollectedField, obj *DeferModel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "DeferModel", childFields_String, true, true)
-		},
+		&fieldInfo_DeferModel_otherResolvedValue,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.DeferModel().OtherResolvedValue(ctx, obj)
 		},
@@ -91,14 +94,15 @@ func (ec *executionContext) _DeferModel_otherResolvedValue(ctx context.Context, 
 	)
 }
 
+var fieldInfo_DeferModel_values = graphql.FieldInfo[*executionContext]{Object: "DeferModel", Child: childFields_String, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _DeferModel_values(ctx context.Context, field graphql.CollectedField, obj *DeferModel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "DeferModel", childFields_String, true, true)
-		},
+		&fieldInfo_DeferModel_values,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.DeferModel().Values(ctx, obj)
 		},

@@ -22,14 +22,15 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_CheckIssue896_id = graphql.FieldInfo[*executionContext]{Object: "CheckIssue896", Child: childFields_Int}
+
 func (ec *executionContext) _CheckIssue896_id(ctx context.Context, field graphql.CollectedField, obj *CheckIssue896) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "CheckIssue896", childFields_Int, false, false)
-		},
+		&fieldInfo_CheckIssue896_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},

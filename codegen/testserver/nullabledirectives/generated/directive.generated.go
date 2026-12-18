@@ -118,14 +118,15 @@ func (ec *executionContext) field_Query_directiveSingleNullableArg_argsArg1(
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_Query_directiveSingleNullableArg = graphql.FieldInfo[*executionContext]{Object: "Query", Child: childFields_String, Args: (*executionContext).field_Query_directiveSingleNullableArg_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Query_directiveSingleNullableArg(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_directiveSingleNullableArg_args, "Query", childFields_String, true, true, true)
-		},
+		&fieldInfo_Query_directiveSingleNullableArg,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().DirectiveSingleNullableArg(ctx, fc.Args["arg1"].(*string))
@@ -138,14 +139,15 @@ func (ec *executionContext) _Query_directiveSingleNullableArg(ctx context.Contex
 	)
 }
 
+var fieldInfo_Query___type = graphql.FieldInfo[*executionContext]{Object: "Query", ChildObject: "__Type", Args: (*executionContext).field_Query___type_args, IsMethod: true}
+
 func (ec *executionContext) _Query___type(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query___type_args, "Query", ec.childFields___Type, true, false, true)
-		},
+		&fieldInfo_Query___type,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.IntrospectType(fc.Args["name"].(string))
@@ -158,14 +160,15 @@ func (ec *executionContext) _Query___type(ctx context.Context, field graphql.Col
 	)
 }
 
+var fieldInfo_Query___schema = graphql.FieldInfo[*executionContext]{Object: "Query", ChildObject: "__Schema", IsMethod: true}
+
 func (ec *executionContext) _Query___schema(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Query", ec.childFields___Schema, true, false)
-		},
+		&fieldInfo_Query___schema,
 		func(ctx context.Context) (any, error) {
 			return ec.IntrospectSchema()
 		},

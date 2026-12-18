@@ -22,14 +22,15 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_EmbeddedCase1_exportedEmbeddedPointerExportedMethod = graphql.FieldInfo[*executionContext]{Object: "EmbeddedCase1", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) _EmbeddedCase1_exportedEmbeddedPointerExportedMethod(ctx context.Context, field graphql.CollectedField, obj *EmbeddedCase1) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "EmbeddedCase1", childFields_String, true, false)
-		},
+		&fieldInfo_EmbeddedCase1_exportedEmbeddedPointerExportedMethod,
 		func(ctx context.Context) (any, error) {
 			return obj.ExportedEmbeddedPointerExportedMethod(), nil
 		},
@@ -43,14 +44,15 @@ func (ec *executionContext) _EmbeddedCase1_exportedEmbeddedPointerExportedMethod
 	)
 }
 
+var fieldInfo_EmbeddedCase2_unexportedEmbeddedPointerExportedMethod = graphql.FieldInfo[*executionContext]{Object: "EmbeddedCase2", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) _EmbeddedCase2_unexportedEmbeddedPointerExportedMethod(ctx context.Context, field graphql.CollectedField, obj *EmbeddedCase2) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "EmbeddedCase2", childFields_String, true, false)
-		},
+		&fieldInfo_EmbeddedCase2_unexportedEmbeddedPointerExportedMethod,
 		func(ctx context.Context) (any, error) {
 			return obj.UnexportedEmbeddedPointerExportedMethod(), nil
 		},
@@ -64,14 +66,15 @@ func (ec *executionContext) _EmbeddedCase2_unexportedEmbeddedPointerExportedMeth
 	)
 }
 
+var fieldInfo_EmbeddedCase3_unexportedEmbeddedInterfaceExportedMethod = graphql.FieldInfo[*executionContext]{Object: "EmbeddedCase3", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) _EmbeddedCase3_unexportedEmbeddedInterfaceExportedMethod(ctx context.Context, field graphql.CollectedField, obj *EmbeddedCase3) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "EmbeddedCase3", childFields_String, true, false)
-		},
+		&fieldInfo_EmbeddedCase3_unexportedEmbeddedInterfaceExportedMethod,
 		func(ctx context.Context) (any, error) {
 			return obj.UnexportedEmbeddedInterfaceExportedMethod(), nil
 		},

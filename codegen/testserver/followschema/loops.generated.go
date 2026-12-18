@@ -22,14 +22,15 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_LoopA_b = graphql.FieldInfo[*executionContext]{Object: "LoopA", ChildObject: "LoopB"}
+
 func (ec *executionContext) _LoopA_b(ctx context.Context, field graphql.CollectedField, obj *LoopA) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "LoopA", ec.childFields_LoopB, false, false)
-		},
+		&fieldInfo_LoopA_b,
 		func(ctx context.Context) (any, error) {
 			return obj.B, nil
 		},
@@ -43,14 +44,15 @@ func (ec *executionContext) _LoopA_b(ctx context.Context, field graphql.Collecte
 	)
 }
 
+var fieldInfo_LoopB_a = graphql.FieldInfo[*executionContext]{Object: "LoopB", ChildObject: "LoopA"}
+
 func (ec *executionContext) _LoopB_a(ctx context.Context, field graphql.CollectedField, obj *LoopB) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "LoopB", ec.childFields_LoopA, false, false)
-		},
+		&fieldInfo_LoopB_a,
 		func(ctx context.Context) (any, error) {
 			return obj.A, nil
 		},

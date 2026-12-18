@@ -132,14 +132,15 @@ func (ec *executionContext) field_Mutation_updateSomething_args(ctx context.Cont
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_DefaultParametersMirror_falsyBoolean = graphql.FieldInfo[*executionContext]{Object: "DefaultParametersMirror", Child: childFields_Boolean}
+
 func (ec *executionContext) _DefaultParametersMirror_falsyBoolean(ctx context.Context, field graphql.CollectedField, obj *DefaultParametersMirror) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "DefaultParametersMirror", childFields_Boolean, false, false)
-		},
+		&fieldInfo_DefaultParametersMirror_falsyBoolean,
 		func(ctx context.Context) (any, error) {
 			return obj.FalsyBoolean, nil
 		},
@@ -153,14 +154,15 @@ func (ec *executionContext) _DefaultParametersMirror_falsyBoolean(ctx context.Co
 	)
 }
 
+var fieldInfo_DefaultParametersMirror_truthyBoolean = graphql.FieldInfo[*executionContext]{Object: "DefaultParametersMirror", Child: childFields_Boolean}
+
 func (ec *executionContext) _DefaultParametersMirror_truthyBoolean(ctx context.Context, field graphql.CollectedField, obj *DefaultParametersMirror) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "DefaultParametersMirror", childFields_Boolean, false, false)
-		},
+		&fieldInfo_DefaultParametersMirror_truthyBoolean,
 		func(ctx context.Context) (any, error) {
 			return obj.TruthyBoolean, nil
 		},
@@ -174,14 +176,15 @@ func (ec *executionContext) _DefaultParametersMirror_truthyBoolean(ctx context.C
 	)
 }
 
+var fieldInfo_Mutation_defaultInput = graphql.FieldInfo[*executionContext]{Object: "Mutation", ChildObject: "DefaultParametersMirror", Args: (*executionContext).field_Mutation_defaultInput_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Mutation_defaultInput(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Mutation_defaultInput_args, "Mutation", ec.childFields_DefaultParametersMirror, true, true, true)
-		},
+		&fieldInfo_Mutation_defaultInput,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Mutation().DefaultInput(ctx, fc.Args["input"].(DefaultInput))
@@ -196,14 +199,15 @@ func (ec *executionContext) _Mutation_defaultInput(ctx context.Context, field gr
 	)
 }
 
+var fieldInfo_Mutation_overrideValueViaInput = graphql.FieldInfo[*executionContext]{Object: "Mutation", ChildObject: "FieldsOrderPayload", Args: (*executionContext).field_Mutation_overrideValueViaInput_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Mutation_overrideValueViaInput(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Mutation_overrideValueViaInput_args, "Mutation", ec.childFields_FieldsOrderPayload, true, true, true)
-		},
+		&fieldInfo_Mutation_overrideValueViaInput,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Mutation().OverrideValueViaInput(ctx, fc.Args["input"].(FieldsOrderInput))
@@ -218,14 +222,15 @@ func (ec *executionContext) _Mutation_overrideValueViaInput(ctx context.Context,
 	)
 }
 
+var fieldInfo_Mutation_updateProduct = graphql.FieldInfo[*executionContext]{Object: "Mutation", Child: childFields_String, Args: (*executionContext).field_Mutation_updateProduct_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Mutation_updateProduct(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Mutation_updateProduct_args, "Mutation", childFields_String, true, true, true)
-		},
+		&fieldInfo_Mutation_updateProduct,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Mutation().UpdateProduct(ctx, map[string]interface{}{
@@ -244,14 +249,15 @@ func (ec *executionContext) _Mutation_updateProduct(ctx context.Context, field g
 	)
 }
 
+var fieldInfo_Mutation_issue4053 = graphql.FieldInfo[*executionContext]{Object: "Mutation", Child: childFields_Boolean, Args: (*executionContext).field_Mutation_issue4053_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Mutation_issue4053(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Mutation_issue4053_args, "Mutation", childFields_Boolean, true, true, true)
-		},
+		&fieldInfo_Mutation_issue4053,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Mutation().Issue4053(ctx, fc.Args["input"].(*Issue4053Input1))
@@ -266,14 +272,15 @@ func (ec *executionContext) _Mutation_issue4053(ctx context.Context, field graph
 	)
 }
 
+var fieldInfo_Mutation_updateSomething = graphql.FieldInfo[*executionContext]{Object: "Mutation", Child: childFields_String, Args: (*executionContext).field_Mutation_updateSomething_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Mutation_updateSomething(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Mutation_updateSomething_args, "Mutation", childFields_String, true, true, true)
-		},
+		&fieldInfo_Mutation_updateSomething,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Mutation().UpdateSomething(ctx, fc.Args["input"].(SpecialInput))
@@ -288,14 +295,15 @@ func (ec *executionContext) _Mutation_updateSomething(ctx context.Context, field
 	)
 }
 
+var fieldInfo_Mutation_nestedQueryPayload = graphql.FieldInfo[*executionContext]{Object: "Mutation", ChildObject: "NestedQueryPayload", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Mutation_nestedQueryPayload(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Mutation", ec.childFields_NestedQueryPayload, true, true)
-		},
+		&fieldInfo_Mutation_nestedQueryPayload,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Mutation().NestedQueryPayload(ctx)
 		},
@@ -309,14 +317,15 @@ func (ec *executionContext) _Mutation_nestedQueryPayload(ctx context.Context, fi
 	)
 }
 
+var fieldInfo_Mutation_updatePtrToPtr = graphql.FieldInfo[*executionContext]{Object: "Mutation", ChildObject: "PtrToPtrOuter", Args: (*executionContext).field_Mutation_updatePtrToPtr_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Mutation_updatePtrToPtr(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Mutation_updatePtrToPtr_args, "Mutation", ec.childFields_PtrToPtrOuter, true, true, true)
-		},
+		&fieldInfo_Mutation_updatePtrToPtr,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Mutation().UpdatePtrToPtr(ctx, fc.Args["input"].(UpdatePtrToPtrOuter))

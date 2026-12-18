@@ -63,7 +63,7 @@ func (m *FieldSet) ResolveConcurrently(
 
 		// Not scheduled on m: the value travels in a later incremental
 		// payload. Null rather than leaving the slot unset, because
-		// marshalFieldSet dereferences every entry.
+		// FieldSet.MarshalGQL writes every entry.
 		m.Values[i] = Null
 		return
 	}

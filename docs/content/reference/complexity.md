@@ -104,15 +104,14 @@ By applying a query complexity limit and specifying custom complexity functions 
 
 ## Limiting Request Size
 
-gqlgen parses and validates the GraphQL document before it checks the operation's complexity score. Set a parser token limit and an HTTP request body limit to bound the input to those earlier stages.
+gqlgen parses and validates the GraphQL document before it checks the operation's complexity score. Use parser and HTTP request body limits to bound the input to those earlier stages.
 
-Configure `srv.SetParserTokenLimit` at server startup. The parser has no token limit by default. When a document exceeds the configured limit during parsing, gqlgen returns a parse error before validation and complexity scoring.
+By default, gqlgen reads up to 15,000 tokens when parsing a GraphQL document. If parsing exceeds that limit, gqlgen returns a `GRAPHQL_PARSE_FAILED` error before validation and complexity scoring. If your API accepts larger documents, configure a higher limit with `srv.SetParserTokenLimit` at startup. Call `srv.SetParserTokenLimit(0)` to restore unlimited parsing.
 
 For requests with an HTTP body, wrap the server with [`http.MaxBytesHandler`](https://pkg.go.dev/net/http#MaxBytesHandler) or enforce a body-size limit at your reverse proxy. The body limit covers the entire payload, including JSON variables. The parser limit applies to the GraphQL document across transports.
 
 ```go
-srv.SetParserTokenLimit(10_000)
 r.Handle("/query", http.MaxBytesHandler(srv, 1<<20)) // 1 MiB
 ```
 
-These values are examples. Size the limits for the largest GraphQL documents and HTTP payloads your clients legitimately send, and keep a complexity limit to cap the estimated cost of executing an operation.
+Choose a body limit that fits the payloads your clients legitimately send. Keep a complexity limit to cap the estimated cost of executing an operation.

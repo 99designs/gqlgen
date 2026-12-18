@@ -91,6 +91,9 @@ func (s *Server) SetQueryCache(cache graphql.Cache[*ast.QueryDocument]) {
 	s.exec.SetQueryCache(cache)
 }
 
+// SetParserTokenLimit sets the maximum number of tokens read when parsing a
+// GraphQL document. The default is 15,000 tokens. A limit of zero disables the
+// token limit. Configure it before serving requests.
 func (s *Server) SetParserTokenLimit(limit int) {
 	s.exec.SetParserTokenLimit(limit)
 }

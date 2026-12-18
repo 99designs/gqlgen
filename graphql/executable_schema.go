@@ -113,15 +113,14 @@ func collectFields(
 
 				if !isChildField {
 					f.Selections = append(f.Selections, childField.Selections...)
-					f.Deferrables = slices.Grow(f.Deferrables, len(childField.Deferrables)+1)
-					f.Deferrables = append(f.Deferrables, childField.Deferrables...)
+					for _, d := range childField.Deferrables {
+						f.Deferrables = appendDeferrable(f.Deferrables, d)
+					}
 					f.IsNonDeferrable = f.IsNonDeferrable || childField.IsNonDeferrable
 				}
 
 				if shouldDefer {
-					f.Deferrables = append(f.Deferrables, &Deferrable{
-						Label: label,
-					})
+					f.Deferrables = appendDeferrable(f.Deferrables, &Deferrable{Label: label})
 				}
 			}
 
@@ -164,15 +163,14 @@ func collectFields(
 
 				if !isChildField {
 					f.Selections = append(f.Selections, childField.Selections...)
-					f.Deferrables = slices.Grow(f.Deferrables, len(childField.Deferrables)+1)
-					f.Deferrables = append(f.Deferrables, childField.Deferrables...)
+					for _, d := range childField.Deferrables {
+						f.Deferrables = appendDeferrable(f.Deferrables, d)
+					}
 					f.IsNonDeferrable = f.IsNonDeferrable || childField.IsNonDeferrable
 				}
 
 				if shouldDefer {
-					f.Deferrables = append(f.Deferrables, &Deferrable{
-						Label: label,
-					})
+					f.Deferrables = appendDeferrable(f.Deferrables, &Deferrable{Label: label})
 				}
 			}
 
@@ -182,6 +180,15 @@ func collectFields(
 	}
 
 	return groupedFields
+}
+
+// appendDeferrable appends d to ds unless ds already holds d's label. See
+// [CollectedField.Deferrables] for why a label is recorded once.
+func appendDeferrable(ds []*Deferrable, d *Deferrable) []*Deferrable {
+	if slices.ContainsFunc(ds, func(have *Deferrable) bool { return have.Label == d.Label }) {
+		return ds
+	}
+	return append(ds, d)
 }
 
 type CollectedField struct {
@@ -207,7 +214,13 @@ type CollectedField struct {
 	//		}
 	//	}
 	IsNonDeferrable bool
-	Deferrables     []*Deferrable
+
+	// Deferrables holds one entry per label of the @defer fragments the field
+	// is selected in; an unlabeled @defer has the label "". A label is recorded
+	// once however many of its fragments select the field: each label's
+	// [FieldSetView] waits for one result per index it holds, and the field
+	// resolves once, so a repeated label would leave its view waiting forever.
+	Deferrables []*Deferrable
 }
 
 // IsDeferred reports whether this field's resolution should be deferred

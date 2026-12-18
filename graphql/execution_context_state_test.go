@@ -808,3 +808,28 @@ func TestExecutionContextState_ProcessDeferredGroup_DerivesPathFromContext(t *te
 	assert.Equal(t, "label", res.Label)
 	assert.Equal(t, ast.Path{ast.PathName("todos")}, res.Path)
 }
+
+// A field selected by two @defer fragments with the same label belongs to one
+// payload, and that payload is sent. Its view counts the field once, so it
+// completes when the field resolves rather than waiting for a second result.
+func TestExecutionContextState_ProcessDeferredGroup_DeliversARepeatedLabelOnce(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		fields := collectUserFields(t, `{ user { ... @defer { name } ... @defer { name } } }`)
+		ctx, oc := newResolveConcurrentlyTestContext()
+		deferredResults := make(chan DeferredResult, 1)
+		ec := newTestExecutionContextState(oc, nil, makeSchemaWithType("Foo"), deferredResults)
+
+		out := NewFieldSet(fields)
+		deferred := NewDeferredGroup(ctx)
+		out.ResolveConcurrently(oc, &deferred, 0, true, true, marshalString("bob"))
+		ec.ProcessDeferredGroup(deferred)
+
+		res := receiveDeferredResult(t, deferredResults)
+		assert.Empty(t, res.Label)
+		var b bytes.Buffer
+		res.Result.MarshalGQL(&b)
+		assert.JSONEq(t, `{"name":"bob"}`, b.String())
+	})
+}

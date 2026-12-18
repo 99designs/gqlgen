@@ -50,8 +50,11 @@ cd ..
 find . -name 'go.mod' -execdir go mod tidy \;
 git commit -s -S -am "Update github.com/vektah/gqlparser/v2@${release_tag}"
 go generate ./...
-git commit -s -S -am "Re-generate after update"
+if ! git diff --quiet; then
+  git commit -s -S -am "Re-generate after update"
+fi
 
+git push -u origin "${sanitized_branch_name}"
 build_pr_body | gh pr create --title "Update gqlparser to ${release_tag}" --body-file - --base "master"
 echo "done"
 

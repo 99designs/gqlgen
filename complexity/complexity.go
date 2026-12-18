@@ -8,7 +8,6 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
-// Calculate returns the complexity of the operation.
 func Calculate(
 	ctx context.Context,
 	es graphql.ExecutableSchema,
@@ -16,54 +15,24 @@ func Calculate(
 	vars map[string]any,
 	opts ...Option,
 ) int {
-	score, _ := calculate(ctx, es, op, vars, nil, opts...)
-	return score
-}
-
-// CalculateWithSelectionLimit returns the complexity and whether it could be
-// calculated within maxSelections. Each visited field, inline fragment, or
-// named fragment spread consumes one selection. A named fragment's selections are only
-// visited at its first spread; later spreads reuse its score. A zero limit allows no visits.
-// The score is zero when the selection limit is exceeded.
-func CalculateWithSelectionLimit(
-	ctx context.Context,
-	es graphql.ExecutableSchema,
-	op *ast.OperationDefinition,
-	vars map[string]any,
-	maxSelections int,
-	opts ...Option,
-) (int, bool) {
-	return calculate(ctx, es, op, vars, &maxSelections, opts...)
-}
-
-func calculate(
-	ctx context.Context,
-	es graphql.ExecutableSchema,
-	op *ast.OperationDefinition,
-	vars map[string]any,
-	remainingSelections *int,
-	opts ...Option,
-) (int, bool) {
 	os := defaultOptions
 	for _, o := range opts {
 		o(&os)
 	}
 	walker := complexityWalker{
-		es:                  es,
-		schema:              es.Schema(),
-		vars:                vars,
-		opts:                os,
-		remainingSelections: remainingSelections,
+		es:     es,
+		schema: es.Schema(),
+		vars:   vars,
+		opts:   os,
 	}
 	return walker.selectionSetComplexity(ctx, op.SelectionSet)
 }
 
 type complexityWalker struct {
-	es                  graphql.ExecutableSchema
-	schema              *ast.Schema
-	vars                map[string]any
-	opts                complexityOptions
-	remainingSelections *int
+	es     graphql.ExecutableSchema
+	schema *ast.Schema
+	vars   map[string]any
+	opts   complexityOptions
 	// fragments caches the complexity of each named fragment, so a fragment spread many times
 	// is walked once. Re-walking it at every spread grows exponentially when fragments nest.
 	// Caching by name is only correct while a fragment's cost does not depend on where it is
@@ -76,15 +45,9 @@ type complexityWalker struct {
 func (cw *complexityWalker) selectionSetComplexity(
 	ctx context.Context,
 	selectionSet ast.SelectionSet,
-) (int, bool) {
+) int {
 	var complexity int
 	for _, selection := range selectionSet {
-		if cw.remainingSelections != nil {
-			if *cw.remainingSelections <= 0 {
-				return 0, false
-			}
-			(*cw.remainingSelections)--
-		}
 		switch s := selection.(type) {
 		case *ast.Field:
 			fieldDefinition := cw.schema.Types[s.Definition.Type.Name()]
@@ -100,11 +63,7 @@ func (cw *complexityWalker) selectionSetComplexity(
 			var childComplexity int
 			switch fieldDefinition.Kind {
 			case ast.Object, ast.Interface, ast.Union:
-				var complete bool
-				childComplexity, complete = cw.selectionSetComplexity(ctx, s.SelectionSet)
-				if !complete {
-					return 0, false
-				}
+				childComplexity = cw.selectionSetComplexity(ctx, s.SelectionSet)
 			}
 
 			args := s.ArgumentMap(cw.vars)
@@ -133,14 +92,7 @@ func (cw *complexityWalker) selectionSetComplexity(
 		case *ast.FragmentSpread:
 			fragmentComplexity, ok := cw.fragments[s.Name]
 			if !ok {
-				var complete bool
-				fragmentComplexity, complete = cw.selectionSetComplexity(
-					ctx,
-					s.Definition.SelectionSet,
-				)
-				if !complete {
-					return 0, false
-				}
+				fragmentComplexity = cw.selectionSetComplexity(ctx, s.Definition.SelectionSet)
 				if cw.fragments == nil {
 					cw.fragments = map[string]int{}
 				}
@@ -149,14 +101,10 @@ func (cw *complexityWalker) selectionSetComplexity(
 			complexity = safeAdd(complexity, fragmentComplexity)
 
 		case *ast.InlineFragment:
-			childComplexity, complete := cw.selectionSetComplexity(ctx, s.SelectionSet)
-			if !complete {
-				return 0, false
-			}
-			complexity = safeAdd(complexity, childComplexity)
+			complexity = safeAdd(complexity, cw.selectionSetComplexity(ctx, s.SelectionSet))
 		}
 	}
-	return complexity, true
+	return complexity
 }
 
 func (cw *complexityWalker) interfaceFieldComplexity(

@@ -8,8 +8,12 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/vektah/gqlparser/v2"
+	"github.com/vektah/gqlparser/v2/ast"
 
+	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/errcode"
+	"github.com/99designs/gqlgen/graphql/executor"
 	"github.com/99designs/gqlgen/graphql/executor/testexecutor"
 )
 
@@ -38,6 +42,39 @@ func aliasedQuery(n int) string {
 	return sb.String()
 }
 
+func TestExecutorDefaultParserTokenLimit(t *testing.T) {
+	const defaultLimit = 15_000
+	schema := gqlparser.MustLoadSchema(&ast.Source{
+		Input: `type Query { count(ids: [Int!]!): Int! }`,
+	})
+	exec := executor.New(&graphql.ExecutableSchemaMock{
+		SchemaFunc: func() *ast.Schema { return schema },
+	})
+
+	// The surrounding operation contributes nine tokens. Each ID adds one.
+	const operationTokens = 9
+	ctx := graphql.StartOperationTrace(t.Context())
+	atLimit := &graphql.RawParams{Query: "{ count(ids: [" +
+		strings.Repeat("0 ", defaultLimit-operationTokens) + "]) }"}
+	_, errs := exec.CreateOperationContext(ctx, atLimit)
+	require.Empty(t, errs)
+
+	overLimit := &graphql.RawParams{Query: "{ count(ids: [" +
+		strings.Repeat("0 ", defaultLimit-operationTokens+1) + "]) }"}
+	_, errs = exec.CreateOperationContext(ctx, overLimit)
+	require.Len(t, errs, 1)
+	assert.Equal(t, errcode.ParseFailed, errs[0].Extensions["code"])
+	assert.Contains(t, errs[0].Message, "exceeded token limit of 15000")
+
+	exec.SetParserTokenLimit(defaultLimit + 1)
+	_, errs = exec.CreateOperationContext(ctx, overLimit)
+	require.Empty(t, errs)
+
+	exec.SetParserTokenLimit(0)
+	_, errs = exec.CreateOperationContext(ctx, overLimit)
+	require.Empty(t, errs)
+}
+
 func TestExecutorParserTokenLimit(t *testing.T) {
 	// The fixture has roughly 32 tokens, so 20 is comfortably under it and
 	// 1000 comfortably over. Both were confirmed against the parser rather
@@ -49,7 +86,7 @@ func TestExecutorParserTokenLimit(t *testing.T) {
 		setLimit  bool
 		wantError bool
 	}{
-		"unset leaves the parser unlimited": {
+		"the default admits a short query": {
 			setLimit:  false,
 			wantError: false,
 		},

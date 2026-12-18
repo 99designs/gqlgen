@@ -42,14 +42,15 @@ func (ec *executionContext) field_Query___type_args(ctx context.Context, rawArgs
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_Query_inSchemadir = graphql.FieldInfo[*executionContext]{Object: "Query", Child: childFields_String, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Query_inSchemadir(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Query", childFields_String, true, true)
-		},
+		&fieldInfo_Query_inSchemadir,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().InSchemadir(ctx)
 		},
@@ -61,14 +62,15 @@ func (ec *executionContext) _Query_inSchemadir(ctx context.Context, field graphq
 	)
 }
 
+var fieldInfo_Query_parentdir = graphql.FieldInfo[*executionContext]{Object: "Query", Child: childFields_String, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Query_parentdir(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Query", childFields_String, true, true)
-		},
+		&fieldInfo_Query_parentdir,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Parentdir(ctx)
 		},
@@ -80,14 +82,15 @@ func (ec *executionContext) _Query_parentdir(ctx context.Context, field graphql.
 	)
 }
 
+var fieldInfo_Query_subdir = graphql.FieldInfo[*executionContext]{Object: "Query", Child: childFields_String, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Query_subdir(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Query", childFields_String, true, true)
-		},
+		&fieldInfo_Query_subdir,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Subdir(ctx)
 		},
@@ -99,14 +102,15 @@ func (ec *executionContext) _Query_subdir(ctx context.Context, field graphql.Col
 	)
 }
 
+var fieldInfo_Query__service = graphql.FieldInfo[*executionContext]{Object: "Query", ChildObject: "_Service", IsMethod: true}
+
 func (ec *executionContext) _Query__service(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Query", ec.childFields__Service, true, false)
-		},
+		&fieldInfo_Query__service,
 		func(ctx context.Context) (any, error) {
 			return ec.__resolve__service(ctx)
 		},
@@ -118,14 +122,15 @@ func (ec *executionContext) _Query__service(ctx context.Context, field graphql.C
 	)
 }
 
+var fieldInfo_Query___type = graphql.FieldInfo[*executionContext]{Object: "Query", ChildObject: "__Type", Args: (*executionContext).field_Query___type_args, IsMethod: true}
+
 func (ec *executionContext) _Query___type(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query___type_args, "Query", ec.childFields___Type, true, false, true)
-		},
+		&fieldInfo_Query___type,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.IntrospectType(fc.Args["name"].(string))
@@ -138,14 +143,15 @@ func (ec *executionContext) _Query___type(ctx context.Context, field graphql.Col
 	)
 }
 
+var fieldInfo_Query___schema = graphql.FieldInfo[*executionContext]{Object: "Query", ChildObject: "__Schema", IsMethod: true}
+
 func (ec *executionContext) _Query___schema(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Query", ec.childFields___Schema, true, false)
-		},
+		&fieldInfo_Query___schema,
 		func(ctx context.Context) (any, error) {
 			return ec.IntrospectSchema()
 		},

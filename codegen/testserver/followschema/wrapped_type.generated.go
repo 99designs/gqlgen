@@ -58,14 +58,15 @@ func (ec *executionContext) field_WrappedSlice_get_args(ctx context.Context, raw
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_WrappedMap_get = graphql.FieldInfo[*executionContext]{Object: "WrappedMap", Child: childFields_String, Args: (*executionContext).field_WrappedMap_get_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _WrappedMap_get(ctx context.Context, field graphql.CollectedField, obj WrappedMap) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_WrappedMap_get_args, "WrappedMap", childFields_String, true, true, true)
-		},
+		&fieldInfo_WrappedMap_get,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.WrappedMap().Get(ctx, obj, fc.Args["key"].(string))
@@ -80,14 +81,15 @@ func (ec *executionContext) _WrappedMap_get(ctx context.Context, field graphql.C
 	)
 }
 
+var fieldInfo_WrappedSlice_get = graphql.FieldInfo[*executionContext]{Object: "WrappedSlice", Child: childFields_String, Args: (*executionContext).field_WrappedSlice_get_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _WrappedSlice_get(ctx context.Context, field graphql.CollectedField, obj WrappedSlice) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_WrappedSlice_get_args, "WrappedSlice", childFields_String, true, true, true)
-		},
+		&fieldInfo_WrappedSlice_get,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.WrappedSlice().Get(ctx, obj, fc.Args["idx"].(int))
@@ -102,14 +104,15 @@ func (ec *executionContext) _WrappedSlice_get(ctx context.Context, field graphql
 	)
 }
 
+var fieldInfo_WrappedStruct_name = graphql.FieldInfo[*executionContext]{Object: "WrappedStruct", Child: childFields_WrappedScalar}
+
 func (ec *executionContext) _WrappedStruct_name(ctx context.Context, field graphql.CollectedField, obj *WrappedStruct) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "WrappedStruct", childFields_WrappedScalar, false, false)
-		},
+		&fieldInfo_WrappedStruct_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
@@ -123,14 +126,15 @@ func (ec *executionContext) _WrappedStruct_name(ctx context.Context, field graph
 	)
 }
 
+var fieldInfo_WrappedStruct_desc = graphql.FieldInfo[*executionContext]{Object: "WrappedStruct", Child: childFields_WrappedScalar}
+
 func (ec *executionContext) _WrappedStruct_desc(ctx context.Context, field graphql.CollectedField, obj *WrappedStruct) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "WrappedStruct", childFields_WrappedScalar, false, false)
-		},
+		&fieldInfo_WrappedStruct_desc,
 		func(ctx context.Context) (any, error) {
 			return obj.Desc, nil
 		},

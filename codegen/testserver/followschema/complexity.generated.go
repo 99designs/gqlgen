@@ -26,14 +26,15 @@ type OverlappingFieldsResolver interface {
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_OverlappingFields_oneFoo = graphql.FieldInfo[*executionContext]{Object: "OverlappingFields", Child: childFields_Int}
+
 func (ec *executionContext) _OverlappingFields_oneFoo(ctx context.Context, field graphql.CollectedField, obj *OverlappingFields) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "OverlappingFields", childFields_Int, false, false)
-		},
+		&fieldInfo_OverlappingFields_oneFoo,
 		func(ctx context.Context) (any, error) {
 			return obj.Foo, nil
 		},
@@ -46,15 +47,16 @@ func (ec *executionContext) _OverlappingFields_oneFoo(ctx context.Context, field
 		true,
 	)
 }
+
+var fieldInfo_OverlappingFields_twoFoo = graphql.FieldInfo[*executionContext]{Object: "OverlappingFields", Child: childFields_Int}
 
 func (ec *executionContext) _OverlappingFields_twoFoo(ctx context.Context, field graphql.CollectedField, obj *OverlappingFields) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "OverlappingFields", childFields_Int, false, false)
-		},
+		&fieldInfo_OverlappingFields_twoFoo,
 		func(ctx context.Context) (any, error) {
 			return obj.Foo, nil
 		},
@@ -68,14 +70,15 @@ func (ec *executionContext) _OverlappingFields_twoFoo(ctx context.Context, field
 	)
 }
 
+var fieldInfo_OverlappingFields_oldFoo = graphql.FieldInfo[*executionContext]{Object: "OverlappingFields", Child: childFields_Int, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _OverlappingFields_oldFoo(ctx context.Context, field graphql.CollectedField, obj *OverlappingFields) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "OverlappingFields", childFields_Int, true, true)
-		},
+		&fieldInfo_OverlappingFields_oldFoo,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.OverlappingFields().OldFoo(ctx, obj)
 		},
@@ -89,14 +92,15 @@ func (ec *executionContext) _OverlappingFields_oldFoo(ctx context.Context, field
 	)
 }
 
+var fieldInfo_OverlappingFields_newFoo = graphql.FieldInfo[*executionContext]{Object: "OverlappingFields", Child: childFields_Int}
+
 func (ec *executionContext) _OverlappingFields_newFoo(ctx context.Context, field graphql.CollectedField, obj *OverlappingFields) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "OverlappingFields", childFields_Int, false, false)
-		},
+		&fieldInfo_OverlappingFields_newFoo,
 		func(ctx context.Context) (any, error) {
 			return obj.NewFoo, nil
 		},
@@ -110,14 +114,15 @@ func (ec *executionContext) _OverlappingFields_newFoo(ctx context.Context, field
 	)
 }
 
+var fieldInfo_OverlappingFields_new_foo = graphql.FieldInfo[*executionContext]{Object: "OverlappingFields", Child: childFields_Int}
+
 func (ec *executionContext) _OverlappingFields_new_foo(ctx context.Context, field graphql.CollectedField, obj *OverlappingFields) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "OverlappingFields", childFields_Int, false, false)
-		},
+		&fieldInfo_OverlappingFields_new_foo,
 		func(ctx context.Context) (any, error) {
 			return obj.NewFoo, nil
 		},

@@ -22,14 +22,15 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_PtrToSliceContainer_ptrToSlice = graphql.FieldInfo[*executionContext]{Object: "PtrToSliceContainer", Child: childFields_String}
+
 func (ec *executionContext) _PtrToSliceContainer_ptrToSlice(ctx context.Context, field graphql.CollectedField, obj *PtrToSliceContainer) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PtrToSliceContainer", childFields_String, false, false)
-		},
+		&fieldInfo_PtrToSliceContainer_ptrToSlice,
 		func(ctx context.Context) (any, error) {
 			return obj.PtrToSlice, nil
 		},

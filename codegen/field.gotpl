@@ -1,5 +1,7 @@
 {{- range $object := .Objects }}{{- range $field := $object.Fields }}
 
+var {{ $field.FieldInfoName }} = {{ $.FieldInfoLiteral $field }}
+
 func {{$.FuncReceiver}}_{{$object.Name}}_{{$field.Name}}(ctx context.Context, {{$.ECFuncParam}}field graphql.CollectedField{{ if not $object.Root }}, obj {{$object.Reference | ref}}{{end}}) (ret {{ $field.MarshalerReturnType }}) {
 	{{- $null := "graphql.Null" }}
 	{{- if $object.Stream }}
@@ -7,7 +9,7 @@ func {{$.FuncReceiver}}_{{$object.Name}}_{{$field.Name}}(ctx context.Context, {{
 	{{- end }}
 
 	{{- if $field.TypeReference.IsRoot }}
-		fc, err := {{ $.FieldContextCall $field false }}
+		fc, err := graphql.NewFieldContext(ctx, ec.OperationContext, ec, field, &{{ $field.FieldInfoName }}, {{ not $.Config.OmitPanicHandler }})
 		if err != nil {
 			return {{- if $field.UsesSubscriptionContext }} ctx,{{- end}} {{ $null }}
 		}
@@ -37,9 +39,10 @@ func {{$.FuncReceiver}}_{{$object.Name}}_{{$field.Name}}(ctx context.Context, {{
 		return graphql.{{ $field.ResolveFieldFunc }}(
 			ctx,
 			ec.OperationContext,
+			ec,
 		{{- end }}
 			field,
-			func(ctx context.Context, {{$.ECFuncParam}}field graphql.CollectedField) (*graphql.FieldContext, error) { return {{ $.FieldContextCall $field false }} },
+			&{{ $field.FieldInfoName }},
 			func(ctx context.Context) (any, error) {
 				{{- template "fieldDefinition" $field }}
 			},

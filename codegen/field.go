@@ -784,12 +784,19 @@ func (f *Field) ArgsFunc() string {
 }
 
 // ChildFieldContextTypeName returns the GraphQL type name that this field
-// resolves to. Used by templates to reference shared childFields_* functions.
+// resolves to: the ChildObject of its graphql.FieldInfo, or the suffix of the
+// shared childFields_* function that is its Child.
 func (f *Field) ChildFieldContextTypeName() string {
 	if f.TypeReference == nil || f.TypeReference.Definition == nil {
 		return ""
 	}
 	return f.TypeReference.Definition.Name
+}
+
+// FieldInfoName returns the name of the package-level graphql.FieldInfo variable that
+// generated code declares for this field.
+func (f *Field) FieldInfoName() string {
+	return "fieldInfo_" + f.Object.Name + "_" + f.Name
 }
 
 func (f *Field) ResolverType() string {

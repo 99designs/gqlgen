@@ -22,14 +22,15 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_PtrToPtrInner_key = graphql.FieldInfo[*executionContext]{Object: "PtrToPtrInner", Child: childFields_String}
+
 func (ec *executionContext) _PtrToPtrInner_key(ctx context.Context, field graphql.CollectedField, obj *PtrToPtrInner) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PtrToPtrInner", childFields_String, false, false)
-		},
+		&fieldInfo_PtrToPtrInner_key,
 		func(ctx context.Context) (any, error) {
 			return obj.Key, nil
 		},
@@ -43,14 +44,15 @@ func (ec *executionContext) _PtrToPtrInner_key(ctx context.Context, field graphq
 	)
 }
 
+var fieldInfo_PtrToPtrInner_value = graphql.FieldInfo[*executionContext]{Object: "PtrToPtrInner", Child: childFields_String}
+
 func (ec *executionContext) _PtrToPtrInner_value(ctx context.Context, field graphql.CollectedField, obj *PtrToPtrInner) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PtrToPtrInner", childFields_String, false, false)
-		},
+		&fieldInfo_PtrToPtrInner_value,
 		func(ctx context.Context) (any, error) {
 			return obj.Value, nil
 		},
@@ -64,14 +66,15 @@ func (ec *executionContext) _PtrToPtrInner_value(ctx context.Context, field grap
 	)
 }
 
+var fieldInfo_PtrToPtrOuter_name = graphql.FieldInfo[*executionContext]{Object: "PtrToPtrOuter", Child: childFields_String}
+
 func (ec *executionContext) _PtrToPtrOuter_name(ctx context.Context, field graphql.CollectedField, obj *PtrToPtrOuter) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PtrToPtrOuter", childFields_String, false, false)
-		},
+		&fieldInfo_PtrToPtrOuter_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
@@ -85,14 +88,15 @@ func (ec *executionContext) _PtrToPtrOuter_name(ctx context.Context, field graph
 	)
 }
 
+var fieldInfo_PtrToPtrOuter_inner = graphql.FieldInfo[*executionContext]{Object: "PtrToPtrOuter", ChildObject: "PtrToPtrInner"}
+
 func (ec *executionContext) _PtrToPtrOuter_inner(ctx context.Context, field graphql.CollectedField, obj *PtrToPtrOuter) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PtrToPtrOuter", ec.childFields_PtrToPtrInner, false, false)
-		},
+		&fieldInfo_PtrToPtrOuter_inner,
 		func(ctx context.Context) (any, error) {
 			return obj.Inner, nil
 		},
@@ -106,14 +110,15 @@ func (ec *executionContext) _PtrToPtrOuter_inner(ctx context.Context, field grap
 	)
 }
 
+var fieldInfo_PtrToPtrOuter_stupidInner = graphql.FieldInfo[*executionContext]{Object: "PtrToPtrOuter", ChildObject: "PtrToPtrInner"}
+
 func (ec *executionContext) _PtrToPtrOuter_stupidInner(ctx context.Context, field graphql.CollectedField, obj *PtrToPtrOuter) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PtrToPtrOuter", ec.childFields_PtrToPtrInner, false, false)
-		},
+		&fieldInfo_PtrToPtrOuter_stupidInner,
 		func(ctx context.Context) (any, error) {
 			return obj.StupidInner, nil
 		},

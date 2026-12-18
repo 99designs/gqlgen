@@ -222,7 +222,7 @@ func newExecutionContext(
 }
 
 {{- if .Config.UseFunctionSyntaxForExecutionContext }}
-{{- /* Bind ec here so the compiler only sees two closures per type instead of two per field. */}}
+{{- /* Bind ec here so the compiler only sees one closure per type instead of one per field. */}}
 {{ template "resolveField" (dict "name" "ResolveField" "result" "graphql.Marshaler") }}
 {{- if .SubscriptionRoot }}
 {{ template "resolveField" (dict "name" "ResolveFieldStream" "result" "func(context.Context) graphql.Marshaler") }}
@@ -237,17 +237,14 @@ func _{{ .name | lcFirst }}[T any](
 	ctx context.Context,
 	ec *executionContext,
 	field graphql.CollectedField,
-	initialize func(context.Context, *executionContext, graphql.CollectedField) (*graphql.FieldContext, error),
+	info *graphql.FieldInfo[*executionContext],
 	resolver graphql.Resolver,
 	middleware func(context.Context, graphql.Resolver) graphql.Resolver,
 	marshal func(context.Context, *executionContext, ast.SelectionSet, T) graphql.Marshaler,
 	recoverFromPanic, nonNull bool,
 ) {{ .result }} {
 	return graphql.{{ .name }}(
-		ctx, ec.OperationContext, field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return initialize(ctx, ec, field)
-		},
+		ctx, ec.OperationContext, ec, field, info,
 		resolver, middleware,
 		func(ctx context.Context, sel ast.SelectionSet, v T) graphql.Marshaler {
 			return marshal(ctx, ec, sel, v)
@@ -277,26 +274,40 @@ var sources = []*ast.Source{
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
-// childFields_* are the FieldContext.Child values, one per type that fields return rather
-// than one per field: a shared value for scalars, enums, interfaces and unions, and a
-// dispatcher over the type's fields for objects.
+// childFields_* are the FieldContext.Child of fields whose type has no fields to select,
+// one per type, shared by every field returning it. Fields returning an object get theirs
+// from graphql.NewFieldContext, which finds the child fields through LookupFieldInfo.
 {{- range $ct := .ChildFieldTypes }}
 {{- if not $ct.Definition.Fields }}
-var childFields_{{ $ct.TypeName }} = graphql.NoChildFields("{{ $ct.TypeName }}")
-{{- else if ne $ct.Definition.Kind "OBJECT" }}
-var childFields_{{ $ct.TypeName }} = graphql.AbstractChildFields("{{ $ct.Definition.Kind }}")
-{{- else }}
 
-func {{$.FuncReceiver}}childFields_{{ $ct.TypeName }}(ctx context.Context, {{$.ECFuncParam}}field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	{{- range $f := $ct.Object.Fields }}
-	case "{{ $f.Name }}":
-		return {{ $.FieldContextCall $f true }}
-	{{- end }}
-	}
-	return nil, fmt.Errorf("no field named %q was found under type {{ $ct.TypeName }}", field.Name)
+func childFields_{{ $ct.TypeName }}(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type {{ $ct.TypeName }} does not have child fields")
+}
+{{- else if ne $ct.Definition.Kind "OBJECT" }}
+
+func childFields_{{ $ct.TypeName }}(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("FieldContext.Child cannot be called on type {{ $ct.Definition.Kind }}")
 }
 {{- end }}
 {{- end }}
+
+// LookupFieldInfo implements graphql.FieldInfoLookup. It looks fields up by name because
+// the fieldInfo_* variables cannot refer to it: it refers to all of them.
+func (ec *executionContext) LookupFieldInfo(object, field string) *graphql.FieldInfo[*executionContext] {
+	switch object {
+	{{- range $ct := .ChildFieldTypes }}
+	{{- if and $ct.Definition.Fields (eq $ct.Definition.Kind "OBJECT") }}
+	case {{ quote $ct.TypeName }}:
+		switch field {
+		{{- range $f := $ct.Object.Fields }}
+		case {{ quote $f.Name }}:
+			return &{{ $f.FieldInfoName }}
+		{{- end }}
+		}
+	{{- end }}
+	{{- end }}
+	}
+	return nil
+}
 
 {{ template "globalMiddleware" . }}

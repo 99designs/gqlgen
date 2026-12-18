@@ -22,14 +22,15 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_Slices_test1 = graphql.FieldInfo[*executionContext]{Object: "Slices", Child: childFields_String}
+
 func (ec *executionContext) _Slices_test1(ctx context.Context, field graphql.CollectedField, obj *Slices) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Slices", childFields_String, false, false)
-		},
+		&fieldInfo_Slices_test1,
 		func(ctx context.Context) (any, error) {
 			return obj.Test1, nil
 		},
@@ -43,14 +44,15 @@ func (ec *executionContext) _Slices_test1(ctx context.Context, field graphql.Col
 	)
 }
 
+var fieldInfo_Slices_test2 = graphql.FieldInfo[*executionContext]{Object: "Slices", Child: childFields_String}
+
 func (ec *executionContext) _Slices_test2(ctx context.Context, field graphql.CollectedField, obj *Slices) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Slices", childFields_String, false, false)
-		},
+		&fieldInfo_Slices_test2,
 		func(ctx context.Context) (any, error) {
 			return obj.Test2, nil
 		},
@@ -64,14 +66,15 @@ func (ec *executionContext) _Slices_test2(ctx context.Context, field graphql.Col
 	)
 }
 
+var fieldInfo_Slices_test3 = graphql.FieldInfo[*executionContext]{Object: "Slices", Child: childFields_String}
+
 func (ec *executionContext) _Slices_test3(ctx context.Context, field graphql.CollectedField, obj *Slices) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Slices", childFields_String, false, false)
-		},
+		&fieldInfo_Slices_test3,
 		func(ctx context.Context) (any, error) {
 			return obj.Test3, nil
 		},
@@ -85,14 +88,15 @@ func (ec *executionContext) _Slices_test3(ctx context.Context, field graphql.Col
 	)
 }
 
+var fieldInfo_Slices_test4 = graphql.FieldInfo[*executionContext]{Object: "Slices", Child: childFields_String}
+
 func (ec *executionContext) _Slices_test4(ctx context.Context, field graphql.CollectedField, obj *Slices) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Slices", childFields_String, false, false)
-		},
+		&fieldInfo_Slices_test4,
 		func(ctx context.Context) (any, error) {
 			return obj.Test4, nil
 		},

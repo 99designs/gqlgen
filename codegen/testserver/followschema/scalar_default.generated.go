@@ -22,14 +22,15 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_EmbeddedDefaultScalar_value = graphql.FieldInfo[*executionContext]{Object: "EmbeddedDefaultScalar", Child: childFields_DefaultScalarImplementation}
+
 func (ec *executionContext) _EmbeddedDefaultScalar_value(ctx context.Context, field graphql.CollectedField, obj *EmbeddedDefaultScalar) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "EmbeddedDefaultScalar", childFields_DefaultScalarImplementation, false, false)
-		},
+		&fieldInfo_EmbeddedDefaultScalar_value,
 		func(ctx context.Context) (any, error) {
 			return obj.Value, nil
 		},

@@ -13,20 +13,20 @@ import (
 )
 
 type ResolveFieldTest struct {
-	name                      string
-	recoverFromPanic          bool
-	nonNull                   bool
-	initializeFieldContextErr error
-	panicMiddlewareChain      string
-	panicResolverMiddleware   string
-	panicFieldResolver        string
-	fieldResolverValue        any
-	fieldResolverErr          error
-	marshalCalls              []int
-	expected                  string
-	expectedPanic             string
-	expectedErr               string
-	expectedCalls             int
+	name                    string
+	recoverFromPanic        bool
+	nonNull                 bool
+	argsErr                 error
+	panicMiddlewareChain    string
+	panicResolverMiddleware string
+	panicFieldResolver      string
+	fieldResolverValue      any
+	fieldResolverErr        error
+	marshalCalls            []int
+	expected                string
+	expectedPanic           string
+	expectedErr             string
+	expectedCalls           int
 }
 
 var commonResolveFieldTests = []ResolveFieldTest{
@@ -46,10 +46,11 @@ var commonResolveFieldTests = []ResolveFieldTest{
 		expectedCalls: 4,
 	},
 	{
-		name:                      "should fail when initialize field context returns an error",
-		initializeFieldContextErr: errors.New("test initialize field context error"),
-		expected:                  "null",
-		expectedCalls:             1,
+		name:          "should fail when parsing the arguments fails",
+		argsErr:       errors.New("test args error"),
+		expected:      "null",
+		expectedErr:   "input: testField test args error\n",
+		expectedCalls: 1,
 	},
 	{
 		name:                 "should not recover from panic when middleware chain panics",
@@ -249,11 +250,20 @@ func TestResolveFieldStreamWithEventContextResolveField(t *testing.T) {
 	)
 }
 
+// resolveFieldTestEC stands in for a generated execution context. The fields these tests
+// resolve return strings, so their FieldContext.Child never looks up a child field.
+type resolveFieldTestEC struct{}
+
+func (resolveFieldTestEC) LookupFieldInfo(string, string) *FieldInfo[resolveFieldTestEC] {
+	return nil
+}
+
 type resolveFieldFunc[T, R any] func(
 	ctx context.Context,
 	oc *OperationContext,
+	ec resolveFieldTestEC,
 	field CollectedField,
-	initializeFieldContext func(ctx context.Context, field CollectedField) (*FieldContext, error),
+	info *FieldInfo[resolveFieldTestEC],
 	fieldResolver func(context.Context) (any, error),
 	middlewareChain func(ctx context.Context, next Resolver) Resolver,
 	marshal func(ctx context.Context, sel ast.SelectionSet, v T) Marshaler,
@@ -314,13 +324,14 @@ func testResolveField[R any](
 				result = resolveField(
 					ctx,
 					oc,
+					resolveFieldTestEC{},
 					field,
-					func(ctx context.Context, field CollectedField) (*FieldContext, error) {
-						assertCall(1)
-						return &FieldContext{
-							Object: "Test",
-							Field:  field,
-						}, test.initializeFieldContextErr
+					&FieldInfo[resolveFieldTestEC]{
+						Object: "Test",
+						Args: func(resolveFieldTestEC, context.Context, map[string]any) (map[string]any, error) {
+							assertCall(1)
+							return nil, test.argsErr
+						},
 					},
 					func(ctx context.Context) (any, error) {
 						assertCall(4)
@@ -397,10 +408,9 @@ func TestResolveFieldRuntimeNonNull(t *testing.T) {
 			result := ResolveField(
 				ctx,
 				oc,
+				resolveFieldTestEC{},
 				field,
-				func(ctx context.Context, field CollectedField) (*FieldContext, error) {
-					return &FieldContext{Object: "Test", Field: field}, nil
-				},
+				&FieldInfo[resolveFieldTestEC]{Object: "Test"},
 				func(ctx context.Context) (any, error) {
 					MarkNonNull(ctx)
 					return nil, nil
@@ -445,10 +455,9 @@ func TestResolveFieldRuntimeNonNull(t *testing.T) {
 			result := ResolveField(
 				ctx,
 				oc,
+				resolveFieldTestEC{},
 				field,
-				func(ctx context.Context, field CollectedField) (*FieldContext, error) {
-					return &FieldContext{Object: "Test", Field: field}, nil
-				},
+				&FieldInfo[resolveFieldTestEC]{Object: "Test"},
 				func(ctx context.Context) (any, error) {
 					MarkNonNull(ctx)
 					return nil, errors.New("backend failure")
@@ -487,10 +496,9 @@ func TestResolveFieldRuntimeNonNull(t *testing.T) {
 			result := ResolveField(
 				ctx,
 				oc,
+				resolveFieldTestEC{},
 				field,
-				func(ctx context.Context, field CollectedField) (*FieldContext, error) {
-					return &FieldContext{Object: "Test", Field: field}, nil
-				},
+				&FieldInfo[resolveFieldTestEC]{Object: "Test"},
 				func(ctx context.Context) (any, error) {
 					MarkNonNull(ctx)
 					return "hello", nil
@@ -528,10 +536,9 @@ func TestResolveFieldRuntimeNonNull(t *testing.T) {
 		result := ResolveField(
 			ctx,
 			oc,
+			resolveFieldTestEC{},
 			field,
-			func(ctx context.Context, field CollectedField) (*FieldContext, error) {
-				return &FieldContext{Object: "Test", Field: field}, nil
-			},
+			&FieldInfo[resolveFieldTestEC]{Object: "Test"},
 			func(ctx context.Context) (any, error) {
 				return nil, nil
 			},
@@ -563,10 +570,9 @@ func TestResolveFieldRuntimeNonNull(t *testing.T) {
 			result := ResolveField(
 				ctx,
 				oc,
+				resolveFieldTestEC{},
 				field,
-				func(ctx context.Context, field CollectedField) (*FieldContext, error) {
-					return &FieldContext{Object: "Test", Field: field}, nil
-				},
+				&FieldInfo[resolveFieldTestEC]{Object: "Test"},
 				func(ctx context.Context) (any, error) {
 					MarkNonNull(ctx)
 					return nil, nil
@@ -607,10 +613,9 @@ func TestResolveFieldRuntimeNonNull(t *testing.T) {
 		result := ResolveField(
 			ctx,
 			oc,
+			resolveFieldTestEC{},
 			field,
-			func(ctx context.Context, field CollectedField) (*FieldContext, error) {
-				return &FieldContext{Object: "Test", Field: field}, nil
-			},
+			&FieldInfo[resolveFieldTestEC]{Object: "Test"},
 			func(ctx context.Context) (any, error) {
 				return nil, errors.New("resolver failed")
 			},
@@ -671,13 +676,9 @@ func TestResolveFieldMiddlewareReturningMarshaler(t *testing.T) {
 			result := ResolveField(
 				context.Background(),
 				oc,
+				resolveFieldTestEC{},
 				field,
-				func(ctx context.Context, field CollectedField) (*FieldContext, error) {
-					return &FieldContext{
-						Object: "Test",
-						Field:  field,
-					}, nil
-				},
+				&FieldInfo[resolveFieldTestEC]{Object: "Test"},
 				func(ctx context.Context) (any, error) {
 					t.Error("should not call field resolver")
 					return nil, nil
@@ -724,12 +725,11 @@ func TestResolveFieldSetsResult(t *testing.T) {
 			ResolveField(
 				ctx,
 				oc,
+				resolveFieldTestEC{},
 				CollectedField{Field: &ast.Field{Alias: "testField"}},
-				func(ctx context.Context, field CollectedField) (*FieldContext, error) {
-					fc = &FieldContext{Object: "Test", Field: field}
-					return fc, nil
-				},
+				&FieldInfo[resolveFieldTestEC]{Object: "Test"},
 				func(ctx context.Context) (any, error) {
+					fc = GetFieldContext(ctx)
 					return tc.resolved, nil
 				},
 				nil,

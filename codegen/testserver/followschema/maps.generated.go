@@ -23,14 +23,15 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_MapNested_value = graphql.FieldInfo[*executionContext]{Object: "MapNested", Child: childFields_CustomScalar}
+
 func (ec *executionContext) _MapNested_value(ctx context.Context, field graphql.CollectedField, obj *MapNested) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "MapNested", childFields_CustomScalar, false, false)
-		},
+		&fieldInfo_MapNested_value,
 		func(ctx context.Context) (any, error) {
 			return obj.Value, nil
 		},
@@ -44,14 +45,15 @@ func (ec *executionContext) _MapNested_value(ctx context.Context, field graphql.
 	)
 }
 
+var fieldInfo_MapStringInterfaceType_a = graphql.FieldInfo[*executionContext]{Object: "MapStringInterfaceType", Child: childFields_String}
+
 func (ec *executionContext) _MapStringInterfaceType_a(ctx context.Context, field graphql.CollectedField, obj map[string]any) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "MapStringInterfaceType", childFields_String, false, false)
-		},
+		&fieldInfo_MapStringInterfaceType_a,
 		func(ctx context.Context) (any, error) {
 			switch v := obj["a"].(type) {
 			case *string:
@@ -74,14 +76,15 @@ func (ec *executionContext) _MapStringInterfaceType_a(ctx context.Context, field
 	)
 }
 
+var fieldInfo_MapStringInterfaceType_b = graphql.FieldInfo[*executionContext]{Object: "MapStringInterfaceType", Child: childFields_Int}
+
 func (ec *executionContext) _MapStringInterfaceType_b(ctx context.Context, field graphql.CollectedField, obj map[string]any) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "MapStringInterfaceType", childFields_Int, false, false)
-		},
+		&fieldInfo_MapStringInterfaceType_b,
 		func(ctx context.Context) (any, error) {
 			switch v := obj["b"].(type) {
 			case *int:
@@ -104,14 +107,15 @@ func (ec *executionContext) _MapStringInterfaceType_b(ctx context.Context, field
 	)
 }
 
+var fieldInfo_MapStringInterfaceType_c = graphql.FieldInfo[*executionContext]{Object: "MapStringInterfaceType", Child: childFields_CustomScalar}
+
 func (ec *executionContext) _MapStringInterfaceType_c(ctx context.Context, field graphql.CollectedField, obj map[string]any) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "MapStringInterfaceType", childFields_CustomScalar, false, false)
-		},
+		&fieldInfo_MapStringInterfaceType_c,
 		func(ctx context.Context) (any, error) {
 			switch v := obj["c"].(type) {
 			case *CustomScalar:
@@ -134,14 +138,15 @@ func (ec *executionContext) _MapStringInterfaceType_c(ctx context.Context, field
 	)
 }
 
+var fieldInfo_MapStringInterfaceType_nested = graphql.FieldInfo[*executionContext]{Object: "MapStringInterfaceType", ChildObject: "MapNested"}
+
 func (ec *executionContext) _MapStringInterfaceType_nested(ctx context.Context, field graphql.CollectedField, obj map[string]any) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "MapStringInterfaceType", ec.childFields_MapNested, false, false)
-		},
+		&fieldInfo_MapStringInterfaceType_nested,
 		func(ctx context.Context) (any, error) {
 			switch v := obj["nested"].(type) {
 			case *MapNested:

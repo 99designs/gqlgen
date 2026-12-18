@@ -27,14 +27,15 @@ type BackedByInterfaceResolver interface {
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_BackedByInterface_id = graphql.FieldInfo[*executionContext]{Object: "BackedByInterface", Child: childFields_String, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _BackedByInterface_id(ctx context.Context, field graphql.CollectedField, obj BackedByInterface) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "BackedByInterface", childFields_String, true, true)
-		},
+		&fieldInfo_BackedByInterface_id,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.BackedByInterface().ID(ctx, obj)
 		},
@@ -48,14 +49,15 @@ func (ec *executionContext) _BackedByInterface_id(ctx context.Context, field gra
 	)
 }
 
+var fieldInfo_BackedByInterface_thisShouldBind = graphql.FieldInfo[*executionContext]{Object: "BackedByInterface", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) _BackedByInterface_thisShouldBind(ctx context.Context, field graphql.CollectedField, obj BackedByInterface) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "BackedByInterface", childFields_String, true, false)
-		},
+		&fieldInfo_BackedByInterface_thisShouldBind,
 		func(ctx context.Context) (any, error) {
 			return obj.ThisShouldBind(), nil
 		},
@@ -69,14 +71,15 @@ func (ec *executionContext) _BackedByInterface_thisShouldBind(ctx context.Contex
 	)
 }
 
+var fieldInfo_BackedByInterface_thisShouldBindWithError = graphql.FieldInfo[*executionContext]{Object: "BackedByInterface", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) _BackedByInterface_thisShouldBindWithError(ctx context.Context, field graphql.CollectedField, obj BackedByInterface) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "BackedByInterface", childFields_String, true, false)
-		},
+		&fieldInfo_BackedByInterface_thisShouldBindWithError,
 		func(ctx context.Context) (any, error) {
 			return obj.ThisShouldBindWithError()
 		},
@@ -90,14 +93,15 @@ func (ec *executionContext) _BackedByInterface_thisShouldBindWithError(ctx conte
 	)
 }
 
+var fieldInfo_Cat_species = graphql.FieldInfo[*executionContext]{Object: "Cat", Child: childFields_String}
+
 func (ec *executionContext) _Cat_species(ctx context.Context, field graphql.CollectedField, obj *Cat) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Cat", childFields_String, false, false)
-		},
+		&fieldInfo_Cat_species,
 		func(ctx context.Context) (any, error) {
 			return obj.Species, nil
 		},
@@ -111,14 +115,15 @@ func (ec *executionContext) _Cat_species(ctx context.Context, field graphql.Coll
 	)
 }
 
+var fieldInfo_Cat_size = graphql.FieldInfo[*executionContext]{Object: "Cat", ChildObject: "Size"}
+
 func (ec *executionContext) _Cat_size(ctx context.Context, field graphql.CollectedField, obj *Cat) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Cat", ec.childFields_Size, false, false)
-		},
+		&fieldInfo_Cat_size,
 		func(ctx context.Context) (any, error) {
 			return obj.Size, nil
 		},
@@ -132,14 +137,15 @@ func (ec *executionContext) _Cat_size(ctx context.Context, field graphql.Collect
 	)
 }
 
+var fieldInfo_Cat_catBreed = graphql.FieldInfo[*executionContext]{Object: "Cat", Child: childFields_String}
+
 func (ec *executionContext) _Cat_catBreed(ctx context.Context, field graphql.CollectedField, obj *Cat) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Cat", childFields_String, false, false)
-		},
+		&fieldInfo_Cat_catBreed,
 		func(ctx context.Context) (any, error) {
 			return obj.CatBreed, nil
 		},
@@ -153,14 +159,15 @@ func (ec *executionContext) _Cat_catBreed(ctx context.Context, field graphql.Col
 	)
 }
 
+var fieldInfo_Circle_radius = graphql.FieldInfo[*executionContext]{Object: "Circle", Child: childFields_Float}
+
 func (ec *executionContext) _Circle_radius(ctx context.Context, field graphql.CollectedField, obj *Circle) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Circle", childFields_Float, false, false)
-		},
+		&fieldInfo_Circle_radius,
 		func(ctx context.Context) (any, error) {
 			return obj.Radius, nil
 		},
@@ -174,14 +181,15 @@ func (ec *executionContext) _Circle_radius(ctx context.Context, field graphql.Co
 	)
 }
 
+var fieldInfo_Circle_area = graphql.FieldInfo[*executionContext]{Object: "Circle", Child: childFields_Float, IsMethod: true}
+
 func (ec *executionContext) _Circle_area(ctx context.Context, field graphql.CollectedField, obj *Circle) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Circle", childFields_Float, true, false)
-		},
+		&fieldInfo_Circle_area,
 		func(ctx context.Context) (any, error) {
 			return obj.Area(), nil
 		},
@@ -195,14 +203,15 @@ func (ec *executionContext) _Circle_area(ctx context.Context, field graphql.Coll
 	)
 }
 
+var fieldInfo_Circle_coordinates = graphql.FieldInfo[*executionContext]{Object: "Circle", ChildObject: "Coordinates"}
+
 func (ec *executionContext) _Circle_coordinates(ctx context.Context, field graphql.CollectedField, obj *Circle) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Circle", ec.childFields_Coordinates, false, false)
-		},
+		&fieldInfo_Circle_coordinates,
 		func(ctx context.Context) (any, error) {
 			return obj.Coordinates, nil
 		},
@@ -216,14 +225,15 @@ func (ec *executionContext) _Circle_coordinates(ctx context.Context, field graph
 	)
 }
 
+var fieldInfo_ConcreteNodeA_id = graphql.FieldInfo[*executionContext]{Object: "ConcreteNodeA", Child: childFields_ID}
+
 func (ec *executionContext) _ConcreteNodeA_id(ctx context.Context, field graphql.CollectedField, obj *ConcreteNodeA) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ConcreteNodeA", childFields_ID, false, false)
-		},
+		&fieldInfo_ConcreteNodeA_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
@@ -237,14 +247,15 @@ func (ec *executionContext) _ConcreteNodeA_id(ctx context.Context, field graphql
 	)
 }
 
+var fieldInfo_ConcreteNodeA_child = graphql.FieldInfo[*executionContext]{Object: "ConcreteNodeA", Child: childFields_Node, IsMethod: true}
+
 func (ec *executionContext) _ConcreteNodeA_child(ctx context.Context, field graphql.CollectedField, obj *ConcreteNodeA) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ConcreteNodeA", childFields_Node, true, false)
-		},
+		&fieldInfo_ConcreteNodeA_child,
 		func(ctx context.Context) (any, error) {
 			return obj.Child()
 		},
@@ -258,14 +269,15 @@ func (ec *executionContext) _ConcreteNodeA_child(ctx context.Context, field grap
 	)
 }
 
+var fieldInfo_ConcreteNodeA_name = graphql.FieldInfo[*executionContext]{Object: "ConcreteNodeA", Child: childFields_String}
+
 func (ec *executionContext) _ConcreteNodeA_name(ctx context.Context, field graphql.CollectedField, obj *ConcreteNodeA) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ConcreteNodeA", childFields_String, false, false)
-		},
+		&fieldInfo_ConcreteNodeA_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
@@ -279,14 +291,15 @@ func (ec *executionContext) _ConcreteNodeA_name(ctx context.Context, field graph
 	)
 }
 
+var fieldInfo_ConcreteNodeInterface_id = graphql.FieldInfo[*executionContext]{Object: "ConcreteNodeInterface", Child: childFields_ID, IsMethod: true}
+
 func (ec *executionContext) _ConcreteNodeInterface_id(ctx context.Context, field graphql.CollectedField, obj ConcreteNodeInterface) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ConcreteNodeInterface", childFields_ID, true, false)
-		},
+		&fieldInfo_ConcreteNodeInterface_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID(), nil
 		},
@@ -300,14 +313,15 @@ func (ec *executionContext) _ConcreteNodeInterface_id(ctx context.Context, field
 	)
 }
 
+var fieldInfo_ConcreteNodeInterface_child = graphql.FieldInfo[*executionContext]{Object: "ConcreteNodeInterface", Child: childFields_Node, IsMethod: true}
+
 func (ec *executionContext) _ConcreteNodeInterface_child(ctx context.Context, field graphql.CollectedField, obj ConcreteNodeInterface) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ConcreteNodeInterface", childFields_Node, true, false)
-		},
+		&fieldInfo_ConcreteNodeInterface_child,
 		func(ctx context.Context) (any, error) {
 			return obj.Child()
 		},
@@ -321,14 +335,15 @@ func (ec *executionContext) _ConcreteNodeInterface_child(ctx context.Context, fi
 	)
 }
 
+var fieldInfo_Coordinates_x = graphql.FieldInfo[*executionContext]{Object: "Coordinates", Child: childFields_Float}
+
 func (ec *executionContext) _Coordinates_x(ctx context.Context, field graphql.CollectedField, obj *Coordinates) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Coordinates", childFields_Float, false, false)
-		},
+		&fieldInfo_Coordinates_x,
 		func(ctx context.Context) (any, error) {
 			return obj.X, nil
 		},
@@ -342,14 +357,15 @@ func (ec *executionContext) _Coordinates_x(ctx context.Context, field graphql.Co
 	)
 }
 
+var fieldInfo_Coordinates_y = graphql.FieldInfo[*executionContext]{Object: "Coordinates", Child: childFields_Float}
+
 func (ec *executionContext) _Coordinates_y(ctx context.Context, field graphql.CollectedField, obj *Coordinates) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Coordinates", childFields_Float, false, false)
-		},
+		&fieldInfo_Coordinates_y,
 		func(ctx context.Context) (any, error) {
 			return obj.Y, nil
 		},
@@ -363,14 +379,15 @@ func (ec *executionContext) _Coordinates_y(ctx context.Context, field graphql.Co
 	)
 }
 
+var fieldInfo_Dog_species = graphql.FieldInfo[*executionContext]{Object: "Dog", Child: childFields_String}
+
 func (ec *executionContext) _Dog_species(ctx context.Context, field graphql.CollectedField, obj *Dog) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Dog", childFields_String, false, false)
-		},
+		&fieldInfo_Dog_species,
 		func(ctx context.Context) (any, error) {
 			return obj.Species, nil
 		},
@@ -384,14 +401,15 @@ func (ec *executionContext) _Dog_species(ctx context.Context, field graphql.Coll
 	)
 }
 
+var fieldInfo_Dog_size = graphql.FieldInfo[*executionContext]{Object: "Dog", ChildObject: "Size"}
+
 func (ec *executionContext) _Dog_size(ctx context.Context, field graphql.CollectedField, obj *Dog) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Dog", ec.childFields_Size, false, false)
-		},
+		&fieldInfo_Dog_size,
 		func(ctx context.Context) (any, error) {
 			return obj.Size, nil
 		},
@@ -405,14 +423,15 @@ func (ec *executionContext) _Dog_size(ctx context.Context, field graphql.Collect
 	)
 }
 
+var fieldInfo_Dog_dogBreed = graphql.FieldInfo[*executionContext]{Object: "Dog", Child: childFields_String}
+
 func (ec *executionContext) _Dog_dogBreed(ctx context.Context, field graphql.CollectedField, obj *Dog) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Dog", childFields_String, false, false)
-		},
+		&fieldInfo_Dog_dogBreed,
 		func(ctx context.Context) (any, error) {
 			return obj.DogBreed, nil
 		},
@@ -426,14 +445,15 @@ func (ec *executionContext) _Dog_dogBreed(ctx context.Context, field graphql.Col
 	)
 }
 
+var fieldInfo_Horse_species = graphql.FieldInfo[*executionContext]{Object: "Horse", Child: childFields_String}
+
 func (ec *executionContext) _Horse_species(ctx context.Context, field graphql.CollectedField, obj *Horse) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Horse", childFields_String, false, false)
-		},
+		&fieldInfo_Horse_species,
 		func(ctx context.Context) (any, error) {
 			return obj.Species, nil
 		},
@@ -447,14 +467,15 @@ func (ec *executionContext) _Horse_species(ctx context.Context, field graphql.Co
 	)
 }
 
+var fieldInfo_Horse_size = graphql.FieldInfo[*executionContext]{Object: "Horse", ChildObject: "Size"}
+
 func (ec *executionContext) _Horse_size(ctx context.Context, field graphql.CollectedField, obj *Horse) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Horse", ec.childFields_Size, false, false)
-		},
+		&fieldInfo_Horse_size,
 		func(ctx context.Context) (any, error) {
 			return obj.Size, nil
 		},
@@ -468,14 +489,15 @@ func (ec *executionContext) _Horse_size(ctx context.Context, field graphql.Colle
 	)
 }
 
+var fieldInfo_Horse_horseBreed = graphql.FieldInfo[*executionContext]{Object: "Horse", Child: childFields_String}
+
 func (ec *executionContext) _Horse_horseBreed(ctx context.Context, field graphql.CollectedField, obj *Horse) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Horse", childFields_String, false, false)
-		},
+		&fieldInfo_Horse_horseBreed,
 		func(ctx context.Context) (any, error) {
 			return obj.HorseBreed, nil
 		},
@@ -489,14 +511,15 @@ func (ec *executionContext) _Horse_horseBreed(ctx context.Context, field graphql
 	)
 }
 
+var fieldInfo_Rectangle_length = graphql.FieldInfo[*executionContext]{Object: "Rectangle", Child: childFields_Float}
+
 func (ec *executionContext) _Rectangle_length(ctx context.Context, field graphql.CollectedField, obj *Rectangle) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Rectangle", childFields_Float, false, false)
-		},
+		&fieldInfo_Rectangle_length,
 		func(ctx context.Context) (any, error) {
 			return obj.Length, nil
 		},
@@ -510,14 +533,15 @@ func (ec *executionContext) _Rectangle_length(ctx context.Context, field graphql
 	)
 }
 
+var fieldInfo_Rectangle_width = graphql.FieldInfo[*executionContext]{Object: "Rectangle", Child: childFields_Float}
+
 func (ec *executionContext) _Rectangle_width(ctx context.Context, field graphql.CollectedField, obj *Rectangle) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Rectangle", childFields_Float, false, false)
-		},
+		&fieldInfo_Rectangle_width,
 		func(ctx context.Context) (any, error) {
 			return obj.Width, nil
 		},
@@ -531,14 +555,15 @@ func (ec *executionContext) _Rectangle_width(ctx context.Context, field graphql.
 	)
 }
 
+var fieldInfo_Rectangle_area = graphql.FieldInfo[*executionContext]{Object: "Rectangle", Child: childFields_Float, IsMethod: true}
+
 func (ec *executionContext) _Rectangle_area(ctx context.Context, field graphql.CollectedField, obj *Rectangle) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Rectangle", childFields_Float, true, false)
-		},
+		&fieldInfo_Rectangle_area,
 		func(ctx context.Context) (any, error) {
 			return obj.Area(), nil
 		},
@@ -552,14 +577,15 @@ func (ec *executionContext) _Rectangle_area(ctx context.Context, field graphql.C
 	)
 }
 
+var fieldInfo_Rectangle_coordinates = graphql.FieldInfo[*executionContext]{Object: "Rectangle", ChildObject: "Coordinates"}
+
 func (ec *executionContext) _Rectangle_coordinates(ctx context.Context, field graphql.CollectedField, obj *Rectangle) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Rectangle", ec.childFields_Coordinates, false, false)
-		},
+		&fieldInfo_Rectangle_coordinates,
 		func(ctx context.Context) (any, error) {
 			return obj.Coordinates, nil
 		},
@@ -573,14 +599,15 @@ func (ec *executionContext) _Rectangle_coordinates(ctx context.Context, field gr
 	)
 }
 
+var fieldInfo_Size_height = graphql.FieldInfo[*executionContext]{Object: "Size", Child: childFields_Int}
+
 func (ec *executionContext) _Size_height(ctx context.Context, field graphql.CollectedField, obj *Size) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Size", childFields_Int, false, false)
-		},
+		&fieldInfo_Size_height,
 		func(ctx context.Context) (any, error) {
 			return obj.Height, nil
 		},
@@ -594,14 +621,15 @@ func (ec *executionContext) _Size_height(ctx context.Context, field graphql.Coll
 	)
 }
 
+var fieldInfo_Size_weight = graphql.FieldInfo[*executionContext]{Object: "Size", Child: childFields_Int}
+
 func (ec *executionContext) _Size_weight(ctx context.Context, field graphql.CollectedField, obj *Size) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Size", childFields_Int, false, false)
-		},
+		&fieldInfo_Size_weight,
 		func(ctx context.Context) (any, error) {
 			return obj.Weight, nil
 		},

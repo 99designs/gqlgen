@@ -23,14 +23,15 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo__Service_sdl = graphql.FieldInfo[*executionContext]{Object: "_Service", Child: childFields_String}
+
 func (ec *executionContext) __Service_sdl(ctx context.Context, field graphql.CollectedField, obj *fedruntime.Service) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "_Service", childFields_String, false, false)
-		},
+		&fieldInfo__Service_sdl,
 		func(ctx context.Context) (any, error) {
 			return obj.SDL, nil
 		},

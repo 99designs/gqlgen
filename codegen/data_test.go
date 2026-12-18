@@ -186,7 +186,7 @@ func TestDataECHelpers(t *testing.T) {
 	assert.Equal(t, "ec, ", function.ECArg())
 }
 
-func TestFieldContextCall(t *testing.T) {
+func TestFieldInfoLiteral(t *testing.T) {
 	stringDef := &ast.Definition{Kind: ast.Scalar, Name: "String"}
 	userDef := &ast.Definition{Kind: ast.Object, Name: "User", Fields: ast.FieldList{{Name: "id"}}}
 	nodeDef := &ast.Definition{
@@ -211,76 +211,45 @@ func TestFieldContextCall(t *testing.T) {
 		f.GoFieldType = GoFieldMethod
 	}
 
-	const (
-		childSig = "func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error)"
-		argsSig  = "func(ec *executionContext, ctx context.Context, rawArgs map[string]any) (map[string]any, error)"
-	)
-	tests := []struct {
-		name   string
+	tests := map[string]struct {
 		config config.Config
 		field  *Field
-		child  bool
 		want   string
 	}{
-		{
-			name:  "scalar shares the package-level child",
+		"scalar shares its type's child function": {
 			field: newField("name", stringDef, nil),
-			want:  `graphql.NewFieldContext(field, "Query", childFields_String, false, false)`,
+			want:  `graphql.FieldInfo[*executionContext]{Object: "Query", Child: childFields_String}`,
 		},
-		{
-			name:  "abstract type shares the package-level child",
+		"abstract type shares its type's child function": {
 			field: newField("node", nodeDef, nil),
-			want:  `graphql.NewFieldContext(field, "Query", childFields_Node, false, false)`,
+			want:  `graphql.FieldInfo[*executionContext]{Object: "Query", Child: childFields_Node}`,
 		},
-		{
-			name:  "object binds its dispatcher to ec",
+		"object is named for the child lookup": {
 			field: newField("user", userDef, func(f *Field) { f.GoFieldType = GoFieldMethod }),
-			want:  `graphql.NewFieldContext(field, "Query", ec.childFields_User, true, false)`,
+			want:  `graphql.FieldInfo[*executionContext]{Object: "Query", ChildObject: "User", IsMethod: true}`,
 		},
-		{
-			name:  "resolver counts as a method",
+		"resolver counts as a method": {
 			field: newField("user", userDef, func(f *Field) { f.IsResolver = true }),
-			want:  `graphql.NewFieldContext(field, "Query", ec.childFields_User, true, true)`,
+			want: `graphql.FieldInfo[*executionContext]{Object: "Query", ChildObject: "User", ` +
+				`IsMethod: true, IsResolver: true}`,
 		},
-		{
-			name:  "dispatcher case uses the non-inlined constructor",
-			field: newField("name", stringDef, nil),
-			child: true,
-			want:  `graphql.NewChildFieldContext(field, "Query", childFields_String, false, false)`,
-		},
-		{
-			name:  "arguments are parsed through the method expression",
+		"arguments are parsed through the method expression": {
 			field: newField("user", userDef, withArgs),
-			child: true,
-			want: `graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, ` +
-				`(*executionContext).field_Query_user_args, "Query", ec.childFields_User, true, false, true)`,
+			want: `graphql.FieldInfo[*executionContext]{Object: "Query", ChildObject: "User", ` +
+				`Args: (*executionContext).field_Query_user_args, IsMethod: true}`,
 		},
-		{
-			name:   "OmitPanicHandler turns recovery off",
-			config: config.Config{OmitPanicHandler: true},
-			field:  newField("name", stringDef, withArgs),
-			want: `graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, ` +
-				`(*executionContext).field_Query_name_args, "Query", childFields_String, true, false, false)`,
-		},
-		{
-			name:   "function syntax wraps the object dispatcher",
-			config: config.Config{UseFunctionSyntaxForExecutionContext: true},
-			field:  newField("user", userDef, nil),
-			want: `graphql.NewFieldContext(field, "Query", ` + childSig +
-				` { return childFields_User(ctx, ec, field) }, false, false)`,
-		},
-		{
-			name:   "function syntax wraps the args function",
+		"function syntax wraps the args function": {
 			config: config.Config{UseFunctionSyntaxForExecutionContext: true},
 			field:  newField("name", stringDef, withArgs),
-			want: `graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, ` + argsSig +
-				` { return field_Query_name_args(ctx, ec, rawArgs) }, "Query", childFields_String, true, false, true)`,
+			want: `graphql.FieldInfo[*executionContext]{Object: "Query", Child: childFields_String, ` +
+				`Args: func(ec *executionContext, ctx context.Context, rawArgs map[string]any) (map[string]any, error) ` +
+				`{ return field_Query_name_args(ctx, ec, rawArgs) }, IsMethod: true}`,
 		},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
 			d := &Data{Config: &tt.config}
-			assert.Equal(t, tt.want, d.FieldContextCall(tt.field, tt.child))
+			assert.Equal(t, tt.want, d.FieldInfoLiteral(tt.field))
 		})
 	}
 }

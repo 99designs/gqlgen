@@ -37,6 +37,46 @@ func NewDeferredGroup(ctx context.Context) DeferredGroup {
 	return DeferredGroup{Context: ctx}
 }
 
+// deferredErrors holds errors by field index. A single label can take the
+// whole group's errors directly, so it needs no per-field storage.
+type deferredErrors []gqlerror.List
+
+func (g DeferredGroup) prepareErrors() deferredErrors {
+	if len(g.Defers) == 1 {
+		return nil
+	}
+
+	// A resolver can report an error long before its label completes. Keep
+	// errors with the field that produced them, even if the presenter changed
+	// the error path. Each field writes its own slot before the view's pending
+	// count is decremented.
+	byField := make(deferredErrors, len(g.FieldSet.Values))
+	for i, task := range g.FieldSet.delayed {
+		g.FieldSet.delayed[i].f = func(ctx context.Context) Marshaler {
+			fieldCtx := WithFreshResponseContext(ctx)
+			result := task.f(fieldCtx)
+			byField[task.i] = GetErrors(fieldCtx)
+			return result
+		}
+	}
+
+	return byField
+}
+
+// The caller takes errors in delivery order. A field shared by multiple
+// views contributes its errors only to the first.
+func (byField deferredErrors) take(ctx context.Context, view *FieldSetView) gqlerror.List {
+	if byField == nil {
+		return GetErrors(ctx)
+	}
+	var errs gqlerror.List
+	for _, i := range view.indices {
+		errs = append(errs, byField[i]...)
+		byField[i] = nil
+	}
+	return errs
+}
+
 type DeferredResult struct {
 	Path   ast.Path
 	Label  string

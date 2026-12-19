@@ -257,6 +257,58 @@ func TestExecutionContextState_ProcessDeferredGroup_NullsOnlyTheInvalidLabel(t *
 	assert.JSONEq(t, `{"valid":"ok"}`, b.String(), "the valid label's payload is delivered")
 }
 
+func TestExecutionContextState_ProcessDeferredGroup_ErrorsFollowTheirFields(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		ctx, oc := newResolveConcurrentlyTestContext()
+		ec := newTestExecutionContextState(oc, nil, makeSchemaWithType("Foo"), nil)
+		ec.BindDeferred(t.Context())
+		out := NewFieldSet([]CollectedField{
+			collectedField("slow", "a"),
+			collectedField("shared", "a", "b"),
+		})
+		deferred := NewDeferredGroup(ctx)
+
+		// Report slow's error first, but keep its label pending until b delivers
+		// the shared field. Neither error may appear with the other field.
+		reported := make(chan struct{})
+		release := make(chan struct{})
+		out.ResolveConcurrently(oc, &deferred, 0, true, false, func(ctx context.Context) Marshaler {
+			AddError(ctx, errors.New("slow failed"))
+			close(reported)
+			<-release
+			return Null
+		})
+		out.ResolveConcurrently(oc, &deferred, 1, true, false, func(ctx context.Context) Marshaler {
+			<-reported
+			AddError(ctx, errors.New("shared failed"))
+			return Null
+		})
+		ec.ProcessDeferredGroup(deferred)
+
+		first, ok := ec.NextDeferredResult(t.Context())
+		close(release)
+		require.True(t, ok)
+		second, ok := ec.NextDeferredResult(t.Context())
+		require.True(t, ok)
+
+		var b bytes.Buffer
+		require.Equal(t, "b", first.Label)
+		first.Result.MarshalGQL(&b)
+		assert.JSONEq(t, `{"shared":null}`, b.String())
+		require.Len(t, first.Errors, 1)
+		assert.Equal(t, "shared failed", first.Errors[0].Message)
+
+		b.Reset()
+		require.Equal(t, "a", second.Label)
+		second.Result.MarshalGQL(&b)
+		assert.JSONEq(t, `{"slow":null}`, b.String())
+		require.Len(t, second.Errors, 1)
+		assert.Equal(t, "slow failed", second.Errors[0].Message)
+	})
+}
+
 func TestExecutionContextState_NextDeferredResult_ReturnsFalseWhenNonePending(t *testing.T) {
 	t.Parallel()
 

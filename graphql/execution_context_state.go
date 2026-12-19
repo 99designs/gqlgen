@@ -130,11 +130,9 @@ func (ec *ExecutionContextState[R, D, C]) Schema() *ast.Schema {
 // ProcessDeferredGroup resolves the deferred fields owned by dg and sends one
 // DeferredResult per view to ec.DeferredResults.
 //
-// Errors accumulate append-only on the group's shared response context. Each
-// view's DeferredResult.Errors holds the suffix of errors that arrived after
-// the previous view in this group completed, so every error appears in
-// exactly one view's payload. This matters when two @defer fragments share a
-// field that errors: without partitioning, the error would be duplicated
+// A view delivers errors only for its own fields. When two @defer
+// fragments share a field, the first view to deliver the field consumes
+// its errors as well. This keeps the same error from being duplicated
 // across labels.
 func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup) {
 	if len(dg.Defers) == 0 {
@@ -155,25 +153,21 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 		atomic.AddInt32(&ec.PendingDeferred, int32(len(dg.Defers)))
 	}
 	ctx := WithFreshResponseContext(groupCtx)
+	fieldErrors := dg.prepareErrors()
 
-	var (
-		errorsMu      sync.Mutex
-		errorsEmitted int
-	)
-
+	var sendMu sync.Mutex
 	for label, view := range dg.Defers {
 		view.SetOnComplete(func(ctx context.Context) {
-			errorsMu.Lock()
-			allErrors := GetErrors(ctx)
-			errs := allErrors[errorsEmitted:]
-			errorsEmitted = len(allErrors)
-			errorsMu.Unlock()
+			// The first payload delivered takes any shared field's value.
+			// Keep its errors in the same order through the send.
+			sendMu.Lock()
+			defer sendMu.Unlock()
 
 			ds := DeferredResult{
 				Path:   path,
 				Label:  label,
 				Result: view,
-				Errors: errs,
+				Errors: fieldErrors.take(ctx, view),
 			}
 			// An invalid non-null field nulls its label's payload, the
 			// incremental form of bubbling null to the parent.

@@ -182,25 +182,30 @@ func TestCollectFieldsCache_RepeatedConditionalSpread(t *testing.T) {
 	op := doc.Operations[0]
 	fields := op.SelectionSet[0].(*ast.Field).SelectionSet
 
-	for _, tc := range []struct {
+	// A skipped spread must not mark its fragment as visited, so when the first
+	// ...Contact is skipped, email is collected from the later spread, after name.
+	cases := map[string]struct {
 		skip bool
 		want []string
 	}{
-		{false, []string{"email", "name"}},
-		{true, []string{"name", "email"}},
-	} {
-		// Reuse the parsed operation across requests, but collect twice within each request.
-		ctx := &OperationContext{
-			RawQuery:  query,
-			Variables: map[string]any{"skip": tc.skip},
-			Doc:       doc,
-			Operation: op,
-		}
-		for range 2 {
-			got := CollectFields(ctx, fields, []string{"User"})
-			require.Equal(t, tc.want, fieldNames(got), "skip=%t", tc.skip)
-		}
-		require.Equal(t, 1, ctx.collectFieldsCache.Len())
+		"first spread included": {skip: false, want: []string{"email", "name"}},
+		"first spread skipped":  {skip: true, want: []string{"name", "email"}},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			// Reuse the parsed operation across requests, but collect twice within each request.
+			ctx := &OperationContext{
+				RawQuery:  query,
+				Variables: map[string]any{"skip": tc.skip},
+				Doc:       doc,
+				Operation: op,
+			}
+			for range 2 {
+				got := CollectFields(ctx, fields, []string{"User"})
+				require.Equal(t, tc.want, fieldNames(got))
+			}
+			require.Equal(t, 1, ctx.collectFieldsCache.Len())
+		})
 	}
 }
 

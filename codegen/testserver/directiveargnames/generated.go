@@ -2634,10 +2634,9 @@ func (ec *executionContext) marshalOString2ᚕᚖstring(ctx context.Context, sel
 	if v == nil {
 		return graphql.Null
 	}
-	ret := make(graphql.Array, len(v))
-	for i := range v {
-		ret[i] = ec.marshalOString2ᚖstring(ctx, sel, v[i])
-	}
+	ret := graphql.MarshalSliceInOrder(ctx, len(v), false, func(ctx context.Context, i int) graphql.Marshaler {
+		return ec.marshalOString2ᚖstring(ctx, sel, v[i])
+	})
 
 	return ret
 }

@@ -106,3 +106,43 @@ func MarshalSliceConcurrently(
 	wg.Wait()
 	return ret
 }
+
+// MarshalSliceInOrder marshals the elements of a list one after another on the
+// calling goroutine, for elements that are cheap to marshal, such as scalars and
+// enums. marshalElement receives a context whose FieldContext carries the index
+// of the element, so an error recorded for an element, such as a null element of
+// a list of non-null scalars, has the index of the element at the end of its
+// path.
+//
+// The elements share one FieldContext whose index moves on from element to
+// element, so marking the index costs a few allocations per list rather than per
+// element. That is only correct when marshalElement records its errors before it
+// returns. Set retainsContext when the returned Marshaler keeps the context to
+// record errors later, as one made by [WrapContextMarshaler] does: every element
+// then gets a FieldContext of its own.
+func MarshalSliceInOrder(
+	ctx context.Context,
+	length int,
+	retainsContext bool,
+	marshalElement func(ctx context.Context, i int) Marshaler,
+) Array {
+	ret := make(Array, length)
+	if length == 0 {
+		return ret
+	}
+
+	if retainsContext {
+		for i := range length {
+			ret[i] = marshalElement(WithFieldContext(ctx, &FieldContext{Index: &i}), i)
+		}
+		return ret
+	}
+
+	var index int
+	childCtx := WithFieldContext(ctx, &FieldContext{Index: &index})
+	for i := range length {
+		index = i
+		ret[i] = marshalElement(childCtx, i)
+	}
+	return ret
+}

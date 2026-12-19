@@ -59,11 +59,11 @@ func UnmarshalInt64(v any) (int64, error) {
 	return interfaceToSignedNumber[int64](v)
 }
 
-type number interface {
-	int | int8 | int16 | int32 | int64 | uint | uint8 | uint16 | uint32 | uint64
+type signedNumber interface {
+	int | int8 | int16 | int32 | int64
 }
 
-func interfaceToSignedNumber[N number](v any) (N, error) {
+func interfaceToSignedNumber[N signedNumber](v any) (N, error) {
 	switch v := v.(type) {
 	case int, int8, int16, int32, int64:
 		return safeCastSignedNumber[N](reflect.ValueOf(v).Int())
@@ -132,7 +132,7 @@ func (e *NumberOverflowError) Unwrap() error {
 }
 
 // safeCastSignedNumber converts an int64 to a number of type N.
-func safeCastSignedNumber[N number](val int64) (N, error) {
+func safeCastSignedNumber[N signedNumber](val int64) (N, error) {
 	var zero N
 	switch any(zero).(type) {
 	case int8:

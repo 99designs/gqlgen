@@ -123,6 +123,11 @@ type tables struct {
 {{- /* The parameter and the locals of the generated code have names that a package of the
    Go types it refers to is unlikely to have, which they would hide. */}}
 func newTables(schemaToLink *ast.Schema) *tables {
+	{{- if and .HasEmbeddableSources (not .TableLinkedSchema) }}
+	if tableimpl.FieldOrder(schemaToLink) != {{ .TableFieldOrder }} {
+		panic("tableimpl: embedded schema field order changed; regenerate with gqlgen")
+	}
+	{{- end }}
 	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
 	{{- if $.Config.OmitPanicHandler }}
 	t.schema.OmitPanicHandler = true

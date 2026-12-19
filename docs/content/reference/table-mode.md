@@ -70,6 +70,9 @@ that never request complexity skip that work.
 The generated code identifies fields by index to keep compilation costs down.
 At startup, `Link` uses schema order to populate sparse tables and checks named
 entries against the schema. Regenerate after any change to field order.
+When the tables use a schema loaded via `go:embed`, the first call to
+`NewExecutableSchema` checks field order against the generated code and
+panics on a mismatch before a request can reach the wrong resolver.
 
 On a synthetic schema with 1,600 objects, 1,100 inputs and 8,675 fields,
 table mode reduced peak memory for `go build` from 5.22–5.26 GB to 0.40–0.42 GB

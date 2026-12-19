@@ -439,3 +439,13 @@ func TestLinkComplexityArgument(t *testing.T) {
 		})
 	}
 }
+
+func TestFieldOrder(t *testing.T) {
+	order := func(s string) uint64 {
+		return FieldOrder(gqlparser.MustLoadSchema(&ast.Source{Input: s}))
+	}
+	want := order("type Query { a: Int b: Int } input Filter { x: Int y: Int }")
+	require.Equal(t, want, order("input Filter { x: Int y: Int } type Query { a: Int b: Int }"))
+	require.NotEqual(t, want, order("type Query { b: Int a: Int } input Filter { x: Int y: Int }"))
+	require.NotEqual(t, want, order("type Query { a: Int b: Int } input Filter { y: Int x: Int }"))
+}

@@ -19,6 +19,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 
 	"github.com/99designs/gqlgen/codegen"
+	"github.com/99designs/gqlgen/graphql/tableimpl"
 )
 
 // The templates of table mode, which differ from those of the functions mode in the files
@@ -323,4 +324,9 @@ func (e executorFS) Glob(pattern string) ([]string, error) {
 		}
 	}
 	return append(matches, names...), nil
+}
+
+// TableFieldOrder records the field positions assumed by the generated switches.
+func (d *Data) TableFieldOrder() uint64 {
+	return tableimpl.FieldOrder(d.Config.Schema)
 }

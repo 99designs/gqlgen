@@ -15,7 +15,13 @@ export GOFLAGS="${GOFLAGS:+$GOFLAGS }-tags=gqlgen_table"
 # Preserve the indentation of each exec section in this disposable checkout.
 find _examples integration codegen/testserver plugin/federation -type f \
     \( -name '*.yml' -o -name '*.yaml' \) ! -path '*/node_modules/*' ! -path '*/tablemode/*' \
-    -exec perl -i -pe 'if (/^exec:$/) { $exec=1 } elsif ($exec && /^(\s+)\w/) { print "${1}mode: table\n" unless /^\s+mode:/; $exec=0 }' {} +
+    -exec perl -0777 -i -pe '
+        if (/^exec:$/m) {
+            s/^exec:\n([ \t]+)(?=\w)(?!mode:)/exec:\n${1}mode: table\n$1/m;
+        } elsif ($ARGV =~ m{/\.?gqlgen\.ya?ml$}) {
+            $_ .= "\nexec:\n  mode: table\n";
+        }
+    ' {} +
 
 # The test servers run their own tests in table mode too. tablemode compares both modes on
 # packages of its own, so it is left as it is.

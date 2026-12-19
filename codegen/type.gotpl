@@ -1,3 +1,4 @@
+{{/* Keep internal/tablecodegen/type.gotpl in sync. */ -}}
 {{- range $type := .ReferencedTypes }}
 	{{ with $type.UnmarshalFunc }}
 		func {{$.FuncReceiver}}{{ . }}(ctx context.Context, {{$.ECFuncParam}}v any) ({{ $type.GO | ref }}, error) {

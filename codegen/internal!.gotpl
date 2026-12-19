@@ -1,3 +1,4 @@
+{{/* Keep internal/tablecodegen/internal!.gotpl in sync. */ -}}
 
 {{ range $directive := .BuiltInDirectives }}
 	var (

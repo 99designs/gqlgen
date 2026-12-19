@@ -15,6 +15,7 @@
 {{ reserveImport "github.com/vektah/gqlparser/v2" "gqlparser" }}
 {{ reserveImport "github.com/vektah/gqlparser/v2/ast" }}
 {{ reserveImport "github.com/99designs/gqlgen/graphql" }}
+{{- block "generatedImports" . }}{{end}}
 {{ reserveImport "github.com/99designs/gqlgen/graphql/introspection" }}
 
 {{ range $object := .Objects -}}

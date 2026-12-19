@@ -75,15 +75,15 @@ When the tables use a schema loaded via `go:embed`, the first call to
 panics on a mismatch before a request can reach the wrong resolver.
 
 On a synthetic schema with 1,600 objects, 1,100 inputs and 8,675 fields,
-table mode reduced peak memory for `go build` from 5.22–5.26 GB to 0.40–0.42 GB
+table mode reduced peak memory for `go build` from 5.01–5.17 GB to 0.40–0.41 GB
 across three runs. The smaller executor comes with a one-time startup cost.
 
 | Operation | Functions mode | Table mode |
 | --- | --- | --- |
-| First `NewExecutableSchema` | 11.2 µs, 72 KiB | 10.8 ms, 7.05 MiB |
-| Subsequent calls | 10.9 µs, 72 KiB | 11.1 µs, 72.2 KiB |
-| Nested object query | 27.0 µs, 500 allocations | 28.6 µs, 482 allocations |
-| Full introspection | 63.2 ms, 2.03 million allocations | 63.8 ms, 1.72 million allocations |
+| First `NewExecutableSchema` | 10.9 µs, 72 KiB | 10.3 ms, 6.97 MiB |
+| Subsequent calls | 10.9 µs, 72 KiB | 11.0 µs, 72.2 KiB |
+| Nested object query | 27.1 µs, 500 allocations | 28.3 µs, 482 allocations |
+| Full introspection | 62.5 ms, 2.03 million allocations | 64.0 ms, 1.72 million allocations |
 
 These are medians of six runs on an Apple M2 with Go 1.27.0. The nested query
 passed a nested input and read scalar fields, an object reference and two list

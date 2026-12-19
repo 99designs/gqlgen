@@ -3,7 +3,6 @@ package transport
 import (
 	"encoding/json"
 	"io"
-	"mime"
 	"net/http"
 	"os"
 
@@ -34,7 +33,7 @@ func (f MultipartForm) Supports(r *http.Request) bool {
 		return false
 	}
 
-	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	mediaType, err := parseMediaType(r.Header.Get("Content-Type"))
 	if err != nil {
 		return false
 	}

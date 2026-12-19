@@ -2,7 +2,6 @@ package transport
 
 import (
 	"maps"
-	"mime"
 	"net/http"
 	"strings"
 )
@@ -32,7 +31,7 @@ func determineResponseContentType(
 	}
 
 	for acceptPart := range strings.SplitSeq(accept, ",") {
-		mediaType, _, err := mime.ParseMediaType(strings.TrimSpace(acceptPart))
+		mediaType, err := parseMediaType(strings.TrimSpace(acceptPart))
 		if err != nil {
 			continue
 		}

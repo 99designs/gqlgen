@@ -170,12 +170,34 @@ func TestUnMarshalUintID(t *testing.T) {
 	assert.Equal(t, uint(12), result)
 	require.NoError(t, err)
 
+	t.Run("unmarshal other integer types", func(t *testing.T) {
+		cases := []struct {
+			name string
+			v    any
+		}{
+			{"int8", int8(12)},
+			{"int16", int16(12)},
+			{"uint", uint(12)},
+			{"uint8", uint8(12)},
+			{"uint16", uint16(12)},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				res, err := UnmarshalUintID(tc.v)
+				require.NoError(t, err)
+				assert.Equal(t, uint(12), res)
+			})
+		}
+	})
+
 	t.Run("can't unmarshal negative numbers", func(t *testing.T) {
 		cases := []struct {
 			name string
 			v    any
 		}{
 			{"negative int", -1},
+			{"negative int8", int8(-1)},
+			{"negative int16", int16(-1)},
 			{"negative int32", int32(-1)},
 			{"negative int64", int64(-1)},
 			{"negative json.Number", json.Number("-1")},

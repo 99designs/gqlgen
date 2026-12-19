@@ -60,9 +60,13 @@ func UnmarshalUint64(v any) (uint64, error) {
 	return interfaceToUnsignedNumber[uint64](v)
 }
 
-func interfaceToUnsignedNumber[N number](v any) (N, error) {
+type unsignedNumber interface {
+	uint | uint8 | uint16 | uint32 | uint64
+}
+
+func interfaceToUnsignedNumber[N unsignedNumber](v any) (N, error) {
 	switch v := v.(type) {
-	case int, int64:
+	case int, int8, int16, int32, int64:
 		if reflect.ValueOf(v).Int() < 0 {
 			return 0, newUintSignError(strconv.FormatInt(reflect.ValueOf(v).Int(), 10))
 		}
@@ -113,7 +117,7 @@ func (e *UintSignError) Unwrap() error {
 }
 
 // safeCastUnsignedNumber converts an uint64 to a number of type N.
-func safeCastUnsignedNumber[N number](val uint64) (N, error) {
+func safeCastUnsignedNumber[N unsignedNumber](val uint64) (N, error) {
 	var zero N
 	switch any(zero).(type) {
 	case uint8:
@@ -128,7 +132,7 @@ func safeCastUnsignedNumber[N number](val uint64) (N, error) {
 		if val > math.MaxUint32 {
 			return 0, newNumberOverflowError[uint64](val, 32)
 		}
-	case uint64, uint, int:
+	case uint64, uint:
 	default:
 		return 0, fmt.Errorf("invalid type %T", zero)
 	}

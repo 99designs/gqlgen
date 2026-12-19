@@ -20,6 +20,9 @@ func TestUint(t *testing.T) {
 	t.Run("unmarshal", func(t *testing.T) {
 		assert.Equal(t, uint(0), mustUnmarshalUint(nil))
 		assert.Equal(t, uint(123), mustUnmarshalUint(123))
+		assert.Equal(t, uint(123), mustUnmarshalUint(int8(123)))
+		assert.Equal(t, uint(123), mustUnmarshalUint(int16(123)))
+		assert.Equal(t, uint(123), mustUnmarshalUint(int32(123)))
 		assert.Equal(t, uint(123), mustUnmarshalUint(int64(123)))
 		assert.Equal(t, uint(123), mustUnmarshalUint(json.Number("123")))
 		assert.Equal(t, uint(123), mustUnmarshalUint("123"))
@@ -32,6 +35,9 @@ func TestUint(t *testing.T) {
 			err  string
 		}{
 			{"negative int", -1, "-1 is an invalid unsigned integer: includes sign"},
+			{"negative int8", int8(-1), "-1 is an invalid unsigned integer: includes sign"},
+			{"negative int16", int16(-1), "-1 is an invalid unsigned integer: includes sign"},
+			{"negative int32", int32(-1), "-1 is an invalid unsigned integer: includes sign"},
 			{"negative int64", int64(-1), "-1 is an invalid unsigned integer: includes sign"},
 			{
 				"negative json.Number",
@@ -112,6 +118,9 @@ func TestUint8(t *testing.T) {
 	t.Run("unmarshal", func(t *testing.T) {
 		assert.Equal(t, uint8(0), mustUnmarshalUint8(nil))
 		assert.Equal(t, uint8(123), mustUnmarshalUint8(123))
+		assert.Equal(t, uint8(123), mustUnmarshalUint8(int8(123)))
+		assert.Equal(t, uint8(123), mustUnmarshalUint8(int16(123)))
+		assert.Equal(t, uint8(123), mustUnmarshalUint8(int32(123)))
 		assert.Equal(t, uint8(123), mustUnmarshalUint8(int64(123)))
 		assert.Equal(t, uint8(123), mustUnmarshalUint8(json.Number("123")))
 		assert.Equal(t, uint8(123), mustUnmarshalUint8("123"))
@@ -191,6 +200,8 @@ func TestUint8(t *testing.T) {
 			err  string
 		}{
 			{"int overflow", math.MaxUint8 + 1, "256 overflows unsigned 8-bit integer"},
+			{"int16 overflow", int16(math.MaxUint8 + 1), "256 overflows unsigned 8-bit integer"},
+			{"int32 overflow", int32(math.MaxUint8 + 1), "256 overflows unsigned 8-bit integer"},
 			{"int64 overflow", int64(math.MaxUint8 + 1), "256 overflows unsigned 8-bit integer"},
 			{"json.Number overflow", json.Number("256"), "256 overflows unsigned 8-bit integer"},
 			{"string overflow", "256", "256 overflows unsigned 8-bit integer"},

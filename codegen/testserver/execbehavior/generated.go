@@ -7520,7 +7520,7 @@ func (ec *executionContext) unmarshalInputResolvedInput(ctx context.Context, obj
 				return it, err
 			}
 			if err = ec.Resolvers.ResolvedInput().Resolved(ctx, &it, data); err != nil {
-				return it, err
+				return it, graphql.ErrorOnPath(ctx, err)
 			}
 		case "directed":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("directed"))
@@ -7545,11 +7545,11 @@ func (ec *executionContext) unmarshalInputResolvedInput(ctx context.Context, obj
 			}
 			if data, ok := tmp.(*string); ok {
 				if err = ec.Resolvers.ResolvedInput().Directed(ctx, &it, data); err != nil {
-					return it, err
+					return it, graphql.ErrorOnPath(ctx, err)
 				}
 			} else if tmp == nil {
 				if err = ec.Resolvers.ResolvedInput().Directed(ctx, &it, data); err != nil {
-					return it, err
+					return it, graphql.ErrorOnPath(ctx, err)
 				}
 			} else {
 				err := fmt.Errorf(`unexpected type %T from directive, should be *string`, tmp)

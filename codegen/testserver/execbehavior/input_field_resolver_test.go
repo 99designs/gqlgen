@@ -84,13 +84,9 @@ func TestInputFieldResolver(t *testing.T) {
 	t.Run("error of the resolver", func(t *testing.T) {
 		srv, received := inputFieldResolverServer()
 		got := post(t, srv, `{ resolvedInput(input: { resolved: "fail" }) }`)
-		// KNOWN BUG: the path of the error of the resolver of an input field ends with
-		// the argument, without the input field.
-		// Expected: the path ends with the input field, ["resolvedInput","input",
-		// "resolved"], as for the other errors of the fields of an input.
-		// Issue: https://github.com/99designs/gqlgen/issues/4475
 		require.JSONEq(t, `{"data":null,"errors":[
-			{"message":"the resolver of the input field fails","path":["resolvedInput","input"]}]}`, got)
+			{"message":"the resolver of the input field fails",
+			"path":["resolvedInput","input","resolved"]}]}`, got)
 		require.Equal(t, []string{"resolved=fail"}, received())
 	})
 }

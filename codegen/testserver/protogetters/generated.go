@@ -1445,7 +1445,7 @@ func (ec *executionContext) unmarshalInputUserInput(ctx context.Context, obj any
 				return it, err
 			}
 			if err = ec.Resolvers.UserInput().Name(ctx, &it, data); err != nil {
-				return it, err
+				return it, graphql.ErrorOnPath(ctx, err)
 			}
 		case "email":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("email"))
@@ -1465,11 +1465,11 @@ func (ec *executionContext) unmarshalInputUserInput(ctx context.Context, obj any
 			}
 			if data, ok := tmp.(*string); ok {
 				if err = ec.Resolvers.UserInput().Email(ctx, &it, data); err != nil {
-					return it, err
+					return it, graphql.ErrorOnPath(ctx, err)
 				}
 			} else if tmp == nil {
 				if err = ec.Resolvers.UserInput().Email(ctx, &it, data); err != nil {
-					return it, err
+					return it, graphql.ErrorOnPath(ctx, err)
 				}
 			} else {
 				err := fmt.Errorf(`unexpected type %T from directive, should be *string`, tmp)
@@ -1482,7 +1482,7 @@ func (ec *executionContext) unmarshalInputUserInput(ctx context.Context, obj any
 				return it, err
 			}
 			if err = ec.Resolvers.UserInput().Age(ctx, &it, data); err != nil {
-				return it, err
+				return it, graphql.ErrorOnPath(ctx, err)
 			}
 		}
 	}

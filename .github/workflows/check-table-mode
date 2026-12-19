@@ -12,10 +12,10 @@ export GO111MODULE=on
 # generate code in the test binary. Enable the generator and opt in in each config.
 export GOFLAGS="${GOFLAGS:+$GOFLAGS }-tags=gqlgen_table"
 
-# This script runs in a disposable Linux CI checkout.
+# Preserve the indentation of each exec section in this disposable checkout.
 find _examples integration codegen/testserver plugin/federation -type f \
     \( -name '*.yml' -o -name '*.yaml' \) ! -path '*/node_modules/*' ! -path '*/tablemode/*' \
-    -exec perl -i -pe 'if (/^exec:$/) { $exec=1 } elsif ($exec && /^(\s+)\w/) { print "${1}mode: table\n"; $exec=0 }' {} +
+    -exec perl -i -pe 'if (/^exec:$/) { $exec=1 } elsif ($exec && /^(\s+)\w/) { print "${1}mode: table\n" unless /^\s+mode:/; $exec=0 }' {} +
 
 # The test servers run their own tests in table mode too. tablemode compares both modes on
 # packages of its own, so it is left as it is.
@@ -43,7 +43,7 @@ for d in $dirs; do
 done
 
 echo "### linting the regenerated Star Wars example"
-(cd _examples && golangci-lint run ./starwars/...)
+(cd _examples && golangci-lint run -c ../.github/table-example-lint.yml ./starwars/...)
 
 echo "### testing the examples"
 for m in _examples _examples/large-project-structure/main _examples/mini-habr-with-subscriptions _examples/websocket-initfunc/server _examples/multi-entity-tests/*/; do

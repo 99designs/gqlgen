@@ -2,7 +2,9 @@ package api
 
 import (
 	"errors"
+	"maps"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -187,6 +189,195 @@ func TestGenerateValidatesWithBuildTags(t *testing.T) {
 	require.NoError(t, err, "failed to load config")
 
 	require.NoError(t, Generate(cfg))
+}
+
+// TestValidateModules covers output packages wherever the module graph puts them: in the main
+// module, in replaced, nested and go.work modules, and beneath testdata, where a "..." pattern
+// would match nothing and let validation pass having built nothing.
+func TestValidateModules(t *testing.T) {
+	const brokenModel = "package model\n\nvar _ ThisTypeDoesNotExist\n"
+	const replaceShared = "require example.com/shared v0.0.0\n\n" +
+		"replace example.com/shared => ../shared\n"
+	const workspace = "go 1.21\n\nuse (\n\t./main\n\t./shared\n)\n"
+
+	tests := []struct {
+		name string
+		// files are written below a temporary root, on top of a main module in main/ and
+		// a second module, example.com/shared, in shared/. Validation runs in main/.
+		files map[string]string
+		// modelFile is the model filename, relative to main/.
+		modelFile string
+		// vendor runs go mod vendor in main/ before validation.
+		vendor bool
+		// tags are the go_build_tags that validation builds with.
+		tags []string
+		// wantErr is a substring of the expected error, or empty if validation must pass.
+		wantErr string
+	}{
+		{
+			name: "replaced module",
+			files: map[string]string{
+				"main/go.mod":           "module example.com/main\n\ngo 1.21\n\n" + replaceShared,
+				"shared/model/model.go": "package model\n",
+			},
+			modelFile: "../shared/model/models_gen.go",
+		},
+		{
+			// Validation must not pass by building nothing for the other module.
+			name: "replaced module does not compile",
+			files: map[string]string{
+				"main/go.mod":           "module example.com/main\n\ngo 1.21\n\n" + replaceShared,
+				"shared/model/model.go": brokenModel,
+			},
+			modelFile: "../shared/model/models_gen.go",
+			wantErr:   "ThisTypeDoesNotExist",
+		},
+		{
+			// An import path pattern would skip testdata and pass having built nothing.
+			name: "replaced module testdata does not compile",
+			files: map[string]string{
+				"main/go.mod":                    "module example.com/main\n\ngo 1.21\n\n" + replaceShared,
+				"shared/testdata/model/model.go": brokenModel,
+			},
+			modelFile: "../shared/testdata/model/models_gen.go",
+			wantErr:   "ThisTypeDoesNotExist",
+		},
+		{
+			// Validation builds the packages gqlgen wrote, not user packages beneath them.
+			name: "subpackage beneath output is not built",
+			files: map[string]string{
+				"main/go.mod":                      "module example.com/main\n\ngo 1.21\n\n" + replaceShared,
+				"shared/testdata/model/model.go":   "package model\n",
+				"shared/testdata/model/sub/sub.go": "package sub\n\nvar _ ThisTypeDoesNotExist\n",
+			},
+			modelFile: "../shared/testdata/model/models_gen.go",
+		},
+		{
+			// go build must see go_build_tags: the broken file only builds with the tag.
+			name: "build tags reach go build",
+			files: map[string]string{
+				"main/go.mod":                     "module example.com/main\n\ngo 1.21\n\n" + replaceShared,
+				"shared/testdata/model/model.go":  "package model\n",
+				"shared/testdata/model/tagged.go": "//go:build gqlgen_test\n\n" + brokenModel,
+			},
+			modelFile: "../shared/testdata/model/models_gen.go",
+			tags:      []string{"gqlgen_test"},
+			wantErr:   "ThisTypeDoesNotExist",
+		},
+		{
+			// The counterpart of the case above: without the tag the broken file is excluded.
+			name: "build tags absent",
+			files: map[string]string{
+				"main/go.mod":                     "module example.com/main\n\ngo 1.21\n\n" + replaceShared,
+				"shared/testdata/model/model.go":  "package model\n",
+				"shared/testdata/model/tagged.go": "//go:build gqlgen_test\n\n" + brokenModel,
+			},
+			modelFile: "../shared/testdata/model/models_gen.go",
+		},
+		{
+			// go mod vendor copies only the packages that the main module imports, so model/sub
+			// is missing from vendor/ and building it would fail.
+			name: "vendored replaced module",
+			files: map[string]string{
+				"main/go.mod": "module example.com/main\n\ngo 1.21\n\n" + replaceShared,
+				"main/main.go": "package main\n\nimport _ \"example.com/shared/model\"\n\n" +
+					"func main() {}\n",
+				"shared/model/model.go":   "package model\n",
+				"shared/model/sub/sub.go": "package sub\n",
+			},
+			modelFile: "../shared/model/models_gen.go",
+			vendor:    true,
+		},
+		{
+			// A go.mod below the main module starts another module, even though its
+			// directory is inside the main module's.
+			name: "nested module",
+			files: map[string]string{
+				"main/go.mod": "module example.com/main\n\ngo 1.21\n\n" +
+					"require example.com/nested v0.0.0\n\n" +
+					"replace example.com/nested => ./nested\n",
+				"main/nested/go.mod":         "module example.com/nested\n\ngo 1.21\n",
+				"main/nested/model/model.go": "package model\n",
+			},
+			modelFile: "nested/model/models_gen.go",
+		},
+		{
+			name: "workspace module",
+			files: map[string]string{
+				"go.work":               workspace,
+				"shared/model/model.go": "package model\n",
+			},
+			modelFile: "../shared/model/models_gen.go",
+		},
+		{
+			// An import path pattern would skip testdata and pass having built nothing.
+			name: "main module testdata does not compile",
+			files: map[string]string{
+				"main/testdata/model/model.go": brokenModel,
+			},
+			modelFile: "testdata/model/models_gen.go",
+			wantErr:   "ThisTypeDoesNotExist",
+		},
+		{
+			// go build treats an empty import path as the working directory, which would
+			// build the wrong package.
+			name: "output outside any module",
+			files: map[string]string{
+				"loose/model/model.go": "package model\n",
+			},
+			modelFile: "../loose/model/models_gen.go",
+			wantErr:   "neither a Go module nor GOPATH",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := t.TempDir()
+			files := map[string]string{
+				"main/go.mod":         "module example.com/main\n\ngo 1.21\n",
+				"main/graph/graph.go": "package graph\n",
+				"shared/go.mod":       "module example.com/shared\n\ngo 1.21\n",
+			}
+			maps.Copy(files, tt.files)
+			for name, content := range files {
+				path := filepath.Join(root, filepath.FromSlash(name))
+				require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+				require.NoError(t, os.WriteFile(path, []byte(content), 0o644))
+			}
+			// Pin workspace mode, so that a go.work above the temporary root cannot leak in.
+			// validate runs go build with this process's environment, hence t.Setenv.
+			gowork := "off"
+			if _, ok := files["go.work"]; ok {
+				gowork = filepath.Join(root, "go.work")
+			}
+			t.Setenv("GOWORK", gowork)
+			t.Chdir(filepath.Join(root, "main"))
+			if tt.vendor {
+				out, err := exec.Command("go", "mod", "vendor").CombinedOutput()
+				require.NoError(t, err, string(out))
+			}
+
+			cfg := &config.Config{
+				Exec: config.ExecConfig{
+					Layout:   config.ExecLayoutSingleFile,
+					Filename: "graph/generated.go",
+				},
+				// Config loading makes filenames absolute and slash separated, so on Windows
+				// this exercises a drive letter path.
+				Model: config.PackageConfig{
+					Filename: filepath.ToSlash(
+						filepath.Join(root, "main", filepath.FromSlash(tt.modelFile)),
+					),
+				},
+				GoBuildTags: tt.tags,
+			}
+			err := validate(cfg)
+			if tt.wantErr == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, tt.wantErr)
+		})
+	}
 }
 
 type testSchemaMutator struct {
@@ -398,37 +589,6 @@ func TestPerformanceOptionsIndividually(t *testing.T) {
 			content, err := os.ReadFile(modelsPath)
 			require.NoError(t, err, "failed to read generated models file")
 			require.Contains(t, string(content), "package model")
-		})
-	}
-}
-
-func TestBuildPattern(t *testing.T) {
-	cases := map[string]struct {
-		dir  string
-		want string
-	}{
-		// The "./" prefix is what makes go treat this as a file path. Without it,
-		// "graph/..." is an import path, whose wildcard skips testdata directories.
-		"relative dir":   {dir: "graph", want: "./graph/..."},
-		"nested dir":     {dir: filepath.Join("internal", "graph"), want: "./internal/graph/..."},
-		"current dir":    {dir: ".", want: "./..."},
-		"empty dir":      {dir: "", want: "./..."},
-		"already dotted": {dir: "./graph", want: "./graph/..."},
-		"parent dir":     {dir: filepath.Join("..", "other"), want: "../other/..."},
-		"absolute dir":   {dir: "/tmp/graph", want: "/tmp/graph/..."},
-		// PackageConfig.Dir runs through filepath.Abs and ToSlash, so on Windows it
-		// arrives rooted at a drive letter. Prefixing "./" there produces "./D:/..."
-		// which the go command rejects, so these must hold on every OS, not just
-		// where filepath.IsAbs happens to understand the shape.
-		"windows drive":       {dir: "D:/a/gqlgen/graph", want: "D:/a/gqlgen/graph/..."},
-		"windows drive lower": {dir: "c:/proj/graph", want: "c:/proj/graph/..."},
-		"windows unc":         {dir: "//server/share/graph", want: "//server/share/graph/..."},
-		"colon not a drive":   {dir: "we:rd/graph", want: "./we:rd/graph/..."},
-	}
-
-	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			require.Equal(t, tc.want, buildPattern(tc.dir))
 		})
 	}
 }

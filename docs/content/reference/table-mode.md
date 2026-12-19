@@ -71,6 +71,22 @@ The generated code identifies fields by index to keep compilation costs down.
 At startup, `Link` uses schema order to populate sparse tables and checks named
 entries against the schema. Regenerate after any change to field order.
 
+On a synthetic schema with 1,600 objects, 1,100 inputs and 8,675 fields,
+table mode reduced peak memory for `go build` from 5.22–5.26 GB to 0.40–0.42 GB
+across three runs. The smaller executor comes with a one-time startup cost.
+
+| Operation | Functions mode | Table mode |
+| --- | --- | --- |
+| First `NewExecutableSchema` | 11.2 µs, 72 KiB | 10.8 ms, 7.05 MiB |
+| Subsequent calls | 10.9 µs, 72 KiB | 11.1 µs, 72.2 KiB |
+| Nested object query | 27.0 µs, 500 allocations | 28.6 µs, 482 allocations |
+| Full introspection | 63.2 ms, 2.03 million allocations | 63.8 ms, 1.72 million allocations |
+
+These are medians of six runs on an Apple M2 with Go 1.27.0. The nested query
+passed a nested input and read scalar fields, an object reference and two list
+items. Both queries made fewer allocations in table mode but took slightly
+longer. The results depend on the schema and query.
+
 ## What changes for code that uses the generated package
 
 - The resolver interfaces, `ResolverRoot`, `DirectiveRoot`, `ComplexityRoot`, `Config` and

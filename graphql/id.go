@@ -39,18 +39,11 @@ func MarshalIntID(i int) Marshaler {
 }
 
 func UnmarshalIntID(v any) (int, error) {
-	switch v := v.(type) {
-	case string:
-		return strconv.Atoi(v)
-	case int:
-		return v, nil
-	case int64:
-		return int(v), nil
-	case json.Number:
-		return strconv.Atoi(string(v))
-	default:
+	// Unlike UnmarshalInt, a null IntID is rejected rather than read as 0.
+	if v == nil {
 		return 0, fmt.Errorf("%T is not an int", v)
 	}
+	return interfaceToSignedNumber[int](v)
 }
 
 func MarshalUintID(i uint) Marshaler {

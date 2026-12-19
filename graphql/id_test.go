@@ -137,6 +137,72 @@ func TestUnmarshalID(t *testing.T) {
 	}
 }
 
+func TestMarshalIntID(t *testing.T) {
+	assert.Equal(t, `"12"`, m2s(MarshalIntID(12)))
+	assert.Equal(t, `"-12"`, m2s(MarshalIntID(-12)))
+}
+
+func TestUnmarshalIntID(t *testing.T) {
+	t.Run("unmarshal integers", func(t *testing.T) {
+		cases := []struct {
+			name string
+			v    any
+			want int
+		}{
+			{"string", "12", 12},
+			{"negative string", "-12", -12},
+			{"json.Number", json.Number("12"), 12},
+			{"negative json.Number", json.Number("-12"), -12},
+			{"int", 12, 12},
+			{"negative int", -12, -12},
+			{"int8", int8(12), 12},
+			{"int16", int16(12), 12},
+			{"int32", int32(12), 12},
+			{"int64", int64(12), 12},
+			{"max int64", int64(math.MaxInt64), math.MaxInt64},
+			{"min int64", int64(math.MinInt64), math.MinInt64},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				res, err := UnmarshalIntID(tc.v)
+				require.NoError(t, err)
+				assert.Equal(t, tc.want, res)
+			})
+		}
+	})
+
+	t.Run("can't unmarshal non-integers", func(t *testing.T) {
+		cases := []struct {
+			name string
+			v    any
+			err  string
+		}{
+			{"nil", nil, "<nil> is not an int"},
+			{"bool", true, "bool is not an int"},
+			{"float64", 1.5, "float64 is not an int"},
+			{"uint64", uint64(12), "uint64 is not an int"},
+			{"string", "abc", `strconv.ParseInt: parsing "abc": invalid syntax`},
+			{
+				"out of range string",
+				"9223372036854775808",
+				`strconv.ParseInt: parsing "9223372036854775808": value out of range`,
+			},
+			{
+				"out of range json.Number",
+				json.Number("9223372036854775808"),
+				`strconv.ParseInt: parsing "9223372036854775808": value out of range`,
+			},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				res, err := UnmarshalIntID(tc.v)
+				require.EqualError(t, err, tc.err)
+				assert.Equal(t, 0, res)
+			})
+		}
+	})
+}
+
 func TestMarshalUintID(t *testing.T) {
 	assert.Equal(t, `"12"`, m2s(MarshalUintID(12)))
 }

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -29,7 +30,6 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 		tables:                builtTables(),
 	}
 	e.complexityEC = newExecutionContext(nil, e, nil)
-	e.complexities = e.tables.schema.ComplexitiesOf(&e.ComplexityRoot)
 	return e
 }
 
@@ -308,10 +308,9 @@ type executableSchema struct {
 	// fields with. It belongs to no operation, and nothing changes it, so that the
 	// requests share it rather than allocate one for every field.
 	complexityEC *executionContext
-	// complexities are the functions of the ComplexityRoot for the fields without
-	// arguments, which the runtime reads once, as the functions mode reads the
-	// ComplexityRoot of the Config when the executable schema is created.
-	complexities tableimpl.Complexities
+	// Read the configured functions only if this schema computes complexity.
+	complexityOnce sync.Once
+	complexities   tableimpl.Complexities
 }
 
 func (e *executableSchema) Schema() *ast.Schema {
@@ -322,6 +321,7 @@ func (e *executableSchema) Schema() *ast.Schema {
 }
 
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	e.complexityOnce.Do(func() { e.complexities = e.tables.schema.ComplexitiesOf(&e.ComplexityRoot) })
 	return e.tables.schema.Complexity(ctx, e.complexityEC, e.complexities, typeName, field, childComplexity, rawArgs)
 }
 
@@ -1223,6 +1223,7 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	}, func(ec *executionContext) bool { return ec.Directives.ValidReview != nil })
 	t.initObjectBag()
 	t.schema.Link()
+	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }
 
@@ -2048,7 +2049,10 @@ func (t *tables) initObjectBag() {
 	t.inputs[5].InitSparse(t.schema, "ProbeInput", (*models.ProbeInput)(nil), nil)
 	t.inputs[6].InitSparse(t.schema, "ResolvedInput", (*models.ResolvedInput)(nil), []tableInputField{
 		{Name: "shout", SetWith: func(ctx context.Context, ec *executionContext, inputValue, v any) error {
-			fieldValue, _ := v.(*string)
+			fieldValue, ok := v.(*string)
+			if !ok && v != nil {
+				return fmt.Errorf("unexpected type %T for ResolvedInput.shout", v)
+			}
 			return ec.Resolvers.ResolvedInput().Shout(ctx, inputValue.(*models.ResolvedInput), fieldValue)
 		}},
 	})
@@ -2383,28 +2387,48 @@ func _Tick_resolve(ctx context.Context, ec *executionContext, o any, fieldIndex 
 	return nil, tableimpl.NoField(fieldIndex)
 }
 
-func _MapInput_set(inputValue any, fieldIndex int, v any) {
+func _MapInput_set(inputValue any, fieldIndex int, v any) error {
 	m := *inputValue.(*map[string]any)
 	switch fieldIndex {
 	case 0:
-		m["name"], _ = v.(*string)
+		x, ok := v.(*string)
+		if !ok && v != nil {
+			return fmt.Errorf("unexpected type %T for MapInput.name", v)
+		}
+		m["name"] = x
 	case 1:
-		m["size"], _ = v.(*int)
+		x, ok := v.(*int)
+		if !ok && v != nil {
+			return fmt.Errorf("unexpected type %T for MapInput.size", v)
+		}
+		m["size"] = x
 	case 2:
-		m["role"], _ = v.(*models.Role)
+		x, ok := v.(*models.Role)
+		if !ok && v != nil {
+			return fmt.Errorf("unexpected type %T for MapInput.role", v)
+		}
+		m["role"] = x
 	}
+	return nil
 }
 
-func _OmittableInput_set(inputValue any, fieldIndex int, v any) {
+func _OmittableInput_set(inputValue any, fieldIndex int, v any) error {
 	p := inputValue.(*models.OmittableInput)
 	switch fieldIndex {
 	case 0:
-		x, _ := v.(*string)
+		x, ok := v.(*string)
+		if !ok && v != nil {
+			return fmt.Errorf("unexpected type %T for OmittableInput.value", v)
+		}
 		p.Value = graphql.OmittableOf(x)
 	case 1:
-		x, _ := v.(*int)
+		x, ok := v.(*int)
+		if !ok && v != nil {
+			return fmt.Errorf("unexpected type %T for OmittableInput.count", v)
+		}
 		p.Count = graphql.OmittableOf(x)
 	}
+	return nil
 }
 
 func _() {

@@ -139,7 +139,7 @@ func addBuild(filename string, p *ast.Position, data *Data, builds *map[string]*
 	build.SubscriptionRoot = data.SubscriptionRoot
 	build.AllDirectives = data.AllDirectives
 
-	info := data.tableInfo()
+	info := data.info
 	(*builds)[filename] = &Data{
 		Data:   build,
 		shared: data.shared,
@@ -266,7 +266,7 @@ func GenerateCode(d *Data) error {
 	}
 	calls, err := collectPluginCalls(data)
 	if err != nil {
-		return err
+		return fmt.Errorf("table mode: collecting plugin calls: %w", err)
 	}
 	d.shared.pluginCalls = calls
 
@@ -278,5 +278,6 @@ func GenerateCode(d *Data) error {
 	if tableRuntimeIntrospection(root.Objects) {
 		root.tableDropIntrospection()
 	}
+	root.info, root.groups = newTableInfo(root)
 	return generateCode(root)
 }

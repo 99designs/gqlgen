@@ -5,6 +5,7 @@ package table
 import (
 	"bytes"
 	"context"
+	"reflect"
 	"sync"
 	"sync/atomic"
 
@@ -27,7 +28,6 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 		tables:                builtTables(),
 	}
 	e.complexityEC = newExecutionContext(nil, e, nil)
-	e.complexities = e.tables.schema.ComplexitiesOf(&e.ComplexityRoot)
 	return e
 }
 
@@ -59,10 +59,9 @@ type executableSchema struct {
 	// fields with. It belongs to no operation, and nothing changes it, so that the
 	// requests share it rather than allocate one for every field.
 	complexityEC *executionContext
-	// complexities are the functions of the ComplexityRoot for the fields without
-	// arguments, which the runtime reads once, as the functions mode reads the
-	// ComplexityRoot of the Config when the executable schema is created.
-	complexities tableimpl.Complexities
+	// Read the configured functions only if this schema computes complexity.
+	complexityOnce sync.Once
+	complexities   tableimpl.Complexities
 }
 
 func (e *executableSchema) Schema() *ast.Schema {
@@ -73,6 +72,7 @@ func (e *executableSchema) Schema() *ast.Schema {
 }
 
 func (e *executableSchema) Complexity(ctx context.Context, typeName, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	e.complexityOnce.Do(func() { e.complexities = e.tables.schema.ComplexitiesOf(&e.ComplexityRoot) })
 	return e.tables.schema.Complexity(ctx, e.complexityEC, e.complexities, typeName, field, childComplexity, rawArgs)
 }
 
@@ -219,5 +219,6 @@ func newTables(schemaToLink *ast.Schema) *tables {
 	t.initObjectHolder()
 	t.initObjectQuery()
 	t.schema.Link()
+	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
 	return t
 }

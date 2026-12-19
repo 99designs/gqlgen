@@ -2,6 +2,7 @@ package tableimpl
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -50,6 +51,7 @@ type Schema[EC Context] struct {
 	// reads, which it finds by their names when it is first called.
 	complexityFields     complexityFields
 	complexityFieldsOnce sync.Once
+	linkErrors           []error
 
 	// OmitPanicHandler is set when the generated code was configured not to recover
 	// panics in resolvers.
@@ -141,6 +143,7 @@ func (s *Schema[EC]) RegisterInterface(
 // they return. It panics when a table does not match the schema, which means that the
 // code was generated for another schema.
 func (s *Schema[EC]) Link() {
+	s.linkErrors = []error{}
 	s.initIntrospection()
 	// The Ins of input objects come first: the arguments and input fields of the others
 	// read them.
@@ -149,10 +152,10 @@ func (s *Schema[EC]) Link() {
 	}
 	// The directives come next: the others need their locations.
 	for name, d := range s.directives {
-		d.link(s, name)
+		s.linkPart(func() { d.link(s, name) })
 	}
 	for name, o := range s.objects {
-		o.link(s, name)
+		s.linkPart(func() { o.link(s, name) })
 		if o.complexityRoot != "" || (!strings.HasPrefix(name, "__") && len(o.fields) > 0) {
 			o.complexityIndex = len(s.complexityObjects)
 			s.complexityObjects = append(s.complexityObjects, o)
@@ -161,12 +164,42 @@ func (s *Schema[EC]) Link() {
 		}
 	}
 	for name, in := range s.inputs {
-		in.link(s, name)
+		s.linkPart(func() { in.link(s, name) })
 	}
+	if len(s.linkErrors) > 0 {
+		slices.SortFunc(
+			s.linkErrors,
+			func(a, b error) int { return strings.Compare(a.Error(), b.Error()) },
+		)
+		panic(errors.Join(s.linkErrors...))
+	}
+	s.linkErrors = nil
 	// The fields hold what Link derived, which nothing looks up any more, and nothing
 	// reads the schema after Link, which may be one loaded only to link the tables.
 	s.outs, s.ins, s.schema = nil, nil, nil
 	s.defaultTypes, s.defaultOuts, s.defaultIns, s.interfaces = nil, nil, nil, nil
+}
+
+// linkPart isolates independent entries. Only recover explicit table mismatches,
+// never runtime faults or panics from user code.
+func (s *Schema[EC]) linkPart(link func()) {
+	defer func() {
+		if v := recover(); v != nil {
+			msg, ok := v.(string)
+			if !ok || !strings.HasPrefix(msg, "tableimpl:") {
+				panic(v)
+			}
+			s.mismatch(msg)
+		}
+	}()
+	link()
+}
+
+func (s *Schema[EC]) mismatch(msg string) {
+	if s.linkErrors == nil {
+		panic(msg)
+	}
+	s.linkErrors = append(s.linkErrors, errors.New(msg))
 }
 
 func (s *Schema[EC]) definition(name string) *ast.Definition {
@@ -256,14 +289,15 @@ func (s *Schema[EC]) literalArgs(def *DirectiveDef[EC], d *ast.Directive) map[st
 func (s *Schema[EC]) args(decls ast.ArgumentDefinitionList, table []Arg[EC], of string) []arg[EC] {
 	for _, decl := range decls {
 		if !slices.ContainsFunc(table, func(a Arg[EC]) bool { return a.Name == decl.Name }) {
-			panic(fmt.Sprintf("tableimpl:the tables have no argument %s of %s", decl.Name, of))
+			s.mismatch(fmt.Sprintf("tableimpl:the tables have no argument %s of %s", decl.Name, of))
 		}
 	}
 	res := make([]arg[EC], 0, len(table))
 	for _, a := range table {
 		decl := decls.ForName(a.Name)
 		if decl == nil {
-			panic(fmt.Sprintf("tableimpl:%s has no argument %s", of, a.Name))
+			s.mismatch(fmt.Sprintf("tableimpl:%s has no argument %s", of, a.Name))
+			continue
 		}
 		in := a.In
 		if in == nil {
@@ -272,7 +306,8 @@ func (s *Schema[EC]) args(decls ast.ArgumentDefinitionList, table []Arg[EC], of 
 			}
 			goType, ok := goType(a.Type)
 			if !ok {
-				panic(notGoType("argument "+decl.Name+" of "+of, a.Type))
+				s.mismatch(notGoType("argument "+decl.Name+" of "+of, a.Type))
+				continue
 			}
 			in = s.derivedIn(decl.Type, goType)
 		}

@@ -2,5 +2,6 @@ schema:
   - ../schema.graphql
 skip_validation: true
 exec:
+  mode: table
   filename: generated.go
   package: table

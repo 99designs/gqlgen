@@ -50,7 +50,7 @@ func TestTableModeCompiles(t *testing.T) {
 }
 
 // TestTableModeFailsToCompile generates, in each exec mode, schemas whose bindings the
-// functions mode does not compile, and requires type errors in table mode too, rather than
+// functions mode does not compile, and requires generation or type errors in table mode too, rather than
 // code that fails when it runs: fields and arguments take the second Go type of an object
 // and an input bound to two, a map implements an interface by a value receiver, and an
 // input unmarshals itself without marshaling itself.
@@ -61,6 +61,11 @@ func TestTableModeFailsToCompile(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			configPath, err := filepath.Abs(filepath.Join("compile", name, "gqlgen.yml"))
 			require.NoError(t, err)
+			if name == "unmarshalonly" && execMode == "table" {
+				_, err = generateWith(t, configPath)
+				require.ErrorContains(t, err, "no input table for UnmarshalOnly")
+				return
+			}
 			dir := generateDir(t, configPath)
 			require.NotEmpty(t, typeErrors(t, dir), "exec mode %s", execMode)
 		})
@@ -402,6 +407,48 @@ func TestTableModePluginCalls(t *testing.T) {
 	}
 }
 
+type reorderEmbeddedFields struct{}
+
+func (reorderEmbeddedFields) Name() string { return "reorder-embedded-fields" }
+
+func (reorderEmbeddedFields) GenerateCode(*codegen.Data) error {
+	return os.WriteFile(
+		"schema.graphql",
+		[]byte("type Query { second: String! first: String! }"),
+		0o600,
+	)
+}
+
+// A plugin can change the file that go:embed will read without touching Data.
+// Linking that order to the original resolver switch would swap the results.
+func TestTableModeRejectsReorderedEmbeddedFields(t *testing.T) {
+	requireTableMode(t)
+	//nolint:usetesting // The generator loads packages from the enclosing module.
+	dir, err := os.MkdirTemp(".", "_generated-")
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, os.RemoveAll(dir)) })
+	t.Chdir(dir)
+	require.NoError(
+		t,
+		os.WriteFile(
+			"schema.graphql",
+			[]byte("type Query { first: String! second: String! }"),
+			0o600,
+		),
+	)
+	const yaml = "schema: schema.graphql\nexec:\n  mode: table\n  filename: generated.go\n  package: generated\n"
+	require.NoError(t, os.WriteFile("gqlgen.yml", []byte(yaml), 0o600))
+	cfg, err := config.LoadConfig("gqlgen.yml")
+	require.NoError(t, err)
+	cfg.Model = config.PackageConfig{}
+	cfg.Resolver = config.ResolverConfig{}
+	cfg.SkipModTidy = true
+	cfg.SkipValidation = true
+	err = api.Generate(cfg, api.NoPlugins(), api.AddPlugin(reorderEmbeddedFields{}))
+	require.ErrorContains(t, err, "the sources")
+	require.ErrorContains(t, err, "set exec.mode to functions")
+}
+
 // A program that runs gqlgen may change a source in memory, which the generated code
 // embeds from its file when the file is in the directory of the code. The functions mode
 // generates the code of the changed schema, so table mode links the tables to it.
@@ -430,6 +477,7 @@ func TestTableModeLinksChangedSources(t *testing.T) {
 	cfg.Resolver = config.ResolverConfig{}
 	cfg.SkipValidation = true
 	cfg.SkipModTidy = true
+	cfg.Exec.Mode = execMode
 	require.NoError(t, api.Generate(cfg))
 
 	generated, err := os.ReadFile("generated.go")

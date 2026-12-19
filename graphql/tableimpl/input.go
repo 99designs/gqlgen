@@ -24,7 +24,7 @@ type In[EC any] struct {
 	unmarshal func(ctx context.Context, ec EC, v any) (any, error)
 	accept    func(v any) bool
 	zero      any
-	name      string
+	goType    reflect.Type
 	// nilable is set when the Go type can be nil, so that a directive may return nil
 	// for a value of it.
 	nilable bool
@@ -54,7 +54,7 @@ func InOf[EC, V any](u Unmarshal[EC, V]) InFor[EC, V] {
 			return ok
 		},
 		zero:    zero,
-		name:    typeString(typ),
+		goType:  typ,
 		nilable: nilable(typ),
 	}, Unmarshal: u}
 }
@@ -113,7 +113,7 @@ func (x inputIn[EC]) link() {
 		}
 		res.accept = func(v any) bool { return reflect.TypeOf(v) == t }
 		res.zero = reflect.Zero(t).Interface()
-		res.name = typeString(t)
+		res.goType = t
 		res.nilable = nilable(t)
 		return
 	}
@@ -129,7 +129,7 @@ func (x inputIn[EC]) link() {
 	}
 	res.accept = func(v any) bool { return reflect.TypeOf(v) == pt }
 	res.zero = zero
-	res.name = typeString(pt)
+	res.goType = pt
 	res.nilable = true
 }
 
@@ -174,7 +174,7 @@ type Input[EC Context] struct {
 	// nil for its zero value, in it, a pointer to the input's Go type. When Set is nil
 	// on a struct input, store writes directly into the matching exported struct field
 	// via reflect.
-	Set func(it any, field int, v any)
+	Set func(it any, field int, v any) error
 
 	// fields are processed in this order, which is the order of the schema definition.
 	fields []inputField[EC]
@@ -307,7 +307,7 @@ func (in *Input[EC]) link(s *Schema[EC], name string) {
 			fs[i] = inputField[EC]{InputField: f, index: i}
 		}
 		for extra := range byName {
-			panic(fmt.Sprintf("tableimpl:input %s has no field %s", name, extra))
+			s.mismatch(fmt.Sprintf("tableimpl:input %s has no field %s", name, extra))
 		}
 		in.fields = fs
 	}
@@ -318,48 +318,63 @@ func (in *Input[EC]) link(s *Schema[EC], name string) {
 		for k := range in.Type.NumField() {
 			sf := in.Type.Field(k)
 			if sf.IsExported() {
-				byLower[strings.ToLower(sf.Name)] = k
+				key := strings.ToLower(sf.Name)
+				if _, exists := byLower[key]; exists {
+					byLower[key] = -1
+				} else {
+					byLower[key] = k
+				}
 			}
 		}
 	}
 	for i := range in.fields {
-		f := &in.fields[i]
-		fd := def.Fields.ForName(f.Name)
-		if fd == nil {
-			panic(fmt.Sprintf("tableimpl:input %s has no field %s", name, f.Name))
-		}
-		if fd.DefaultValue != nil {
-			f.defaultValue = literal(fd.DefaultValue, "the default of "+name+"."+f.Name)
-		}
-		// The directives of the field's type, such as a scalar, run around the field before
-		// its own, as in the functions mode, except those of an input object, which run on
-		// the input object itself when it is unmarshaled.
-		if typ := s.definition(fd.Type.Name()); typ.Kind != ast.InputObject {
-			f.directives = s.applied(typ.Directives, ast.LocationInputFieldDefinition)
-		}
-		f.directives = append(f.directives, s.applied(fd.Directives, "")...)
-		if f.In == nil {
-			if f.Type != nil {
-				t, ok := goType(f.Type)
-				if !ok {
+		s.linkPart(func() {
+			f := &in.fields[i]
+			fd := def.Fields.ForName(f.Name)
+			if fd == nil {
+				panic(fmt.Sprintf("tableimpl:input %s has no field %s", name, f.Name))
+			}
+			if fd.DefaultValue != nil {
+				f.defaultValue = literal(fd.DefaultValue, "the default of "+name+"."+f.Name)
+			}
+			// The directives of the field's type, such as a scalar, run around the field before
+			// its own, as in the functions mode, except those of an input object, which run on
+			// the input object itself when it is unmarshaled.
+			if typ := s.definition(fd.Type.Name()); typ.Kind != ast.InputObject {
+				f.directives = s.applied(typ.Directives, ast.LocationInputFieldDefinition)
+			}
+			f.directives = append(f.directives, s.applied(fd.Directives, "")...)
+			if f.In == nil {
+				if f.Type != nil {
+					t, ok := goType(f.Type)
+					if !ok {
+						panic(notGoType("input field "+name+"."+f.Name, f.Type))
+					}
+					f.In = s.derivedIn(fd.Type, t)
+				} else if dv := s.defaultIn(fd.Type); dv != nil {
+					f.In = dv
+				} else {
 					panic(notGoType("input field "+name+"."+f.Name, f.Type))
 				}
-				f.In = s.derivedIn(fd.Type, t)
-			} else if dv := s.defaultIn(fd.Type); dv != nil {
-				f.In = dv
-			} else {
-				panic(notGoType("input field "+name+"."+f.Name, f.Type))
 			}
-		}
-		f.nilOK = f.In.nilable
-		in.setWith = in.setWith || f.SetWith != nil
-		if f.SetWith == nil && byLower != nil {
-			idx, ok := byLower[strings.ToLower(f.Name)]
-			if !ok {
-				panic(fmt.Sprintf("tableimpl:input %s has no struct field for %s", name, f.Name))
+			f.nilOK = f.In.nilable
+			in.setWith = in.setWith || f.SetWith != nil
+			if f.SetWith == nil && byLower != nil {
+				idx, ok := byLower[strings.ToLower(f.Name)]
+				if !ok {
+					panic(
+						fmt.Sprintf("tableimpl:input %s has no struct field for %s", name, f.Name),
+					)
+				}
+				if idx < 0 {
+					panic(fmt.Sprintf("tableimpl:ambiguous struct field for %s.%s", name, f.Name))
+				}
+				if t := f.In.goType; !t.AssignableTo(in.Type.Field(idx).Type) {
+					panic(fmt.Sprintf("tableimpl:unexpected type %s for %s.%s", t, name, f.Name))
+				}
+				f.structField = idx
 			}
-			f.structField = idx
-		}
+		})
 	}
 }
 
@@ -573,7 +588,7 @@ func (in *Input[EC]) unmarshalField(
 	if f.In.accept(tmp) || (tmp == nil && f.nilOK) {
 		return in.store(ctx, ec, f, it, elem, tmp)
 	}
-	goType := f.In.name
+	goType := typeString(f.In.goType)
 	if f.GoType != "" {
 		goType = f.GoType
 	}
@@ -600,8 +615,7 @@ func (in *Input[EC]) store(
 			(*m)[f.Name] = nil
 			return nil
 		}
-		in.Set(it, f.index, v)
-		return nil
+		return in.Set(it, f.index, v)
 	}
 	fv := elem.Field(f.structField)
 	if v == nil {
@@ -609,7 +623,7 @@ func (in *Input[EC]) store(
 	} else if rv := reflect.ValueOf(v); rv.Type().AssignableTo(fv.Type()) {
 		fv.Set(rv)
 	} else {
-		fv.SetZero()
+		return fmt.Errorf("unexpected type %T for %s.%s", v, in.Name, f.Name)
 	}
 	return nil
 }

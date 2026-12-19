@@ -1,6 +1,6 @@
 # Testing table mode
 
-Table mode is experimental: gqlgen generates in it only when it is built with the
+Table mode is experimental. Set `exec.mode: table` and build gqlgen with the
 `gqlgen_table` build tag, such as with `go run -tags gqlgen_table github.com/99designs/gqlgen`.
 See `docs/content/reference/table-mode.md`.
 
@@ -16,7 +16,7 @@ go test -tags gqlgen_table ./codegen/testserver/tablemode/
 ```
 
 The other test servers in `codegen/testserver` are committed in the default functions mode. CI
-runs their tests against table mode too: `.github/workflows/check-table-mode` sets
+runs their tests against table mode too: `.github/workflows/check-table-mode` sets `exec.mode: table` and
 `GOFLAGS=-tags=gqlgen_table`, generates them again with `go generate` and runs the same tests.
 It rewrites the generated code in the working tree, so to run it locally, run it on a clean
 checkout and restore the files afterwards with `git checkout -- .`. Tests of the test servers

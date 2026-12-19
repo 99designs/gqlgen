@@ -179,7 +179,11 @@ func TestDerivedListIn(t *testing.T) {
 	require.False(t, list.accept([]*shout{}))
 	require.Equal(t, []shout(nil), list.zero)
 	require.True(t, list.nilable)
-	require.Equal(t, "[]github.com/99designs/gqlgen/graphql/tableimpl.shout", list.name)
+	require.Equal(
+		t,
+		"[]github.com/99designs/gqlgen/graphql/tableimpl.shout",
+		typeString(list.goType),
+	)
 	v, err := list.unmarshal(ctx, nil, nil)
 	require.NoError(t, err)
 	require.Equal(t, []shout(nil), v)
@@ -224,7 +228,7 @@ input In { s: Shout }
 	in.Init(s, Input[*testEC]{
 		Name: "In",
 		Type: reflect.TypeFor[struct{ S *shout }](),
-		Set:  func(any, int, any) {},
+		Set:  func(any, int, any) error { return nil },
 	}, []InputField[*testEC]{{Name: "s", Type: (**shout)(nil)}})
 	s.Link()
 
@@ -244,7 +248,7 @@ scalar Shout
 type Query { echo: Shout }
 `}))
 	query.Init(s, "Query", nil, []Field[*testEC]{{Name: "echo", Type: shout("")}})
-	require.PanicsWithValue(t,
+	require.PanicsWithError(t,
 		"tableimpl:the type of field echo is tableimpl.shout, not a nil pointer to a Go type",
 		s.Link)
 }
@@ -281,7 +285,7 @@ input In {
 	in.Init(s, Input[*testEC]{
 		Name: "In",
 		Zero: (*inModel)(nil),
-		Set:  func(any, int, any) {},
+		Set:  func(any, int, any) error { return nil },
 	}, []InputField[*testEC]{
 		{Name: "name"},
 		{Name: "count"},
@@ -387,7 +391,7 @@ type Extra {
 	)
 	var bad Object[*testEC]
 	bad.InitSparse(sBad, "Query", nil, nil, []Field[*testEC]{{Name: "missing"}})
-	require.PanicsWithValue(t, "tableimpl:type Query has no field missing", func() {
+	require.PanicsWithError(t, "tableimpl:type Query has no field missing", func() {
 		sBad.Link()
 	})
 }

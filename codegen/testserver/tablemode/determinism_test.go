@@ -95,5 +95,6 @@ func generateWith(t *testing.T, configPath string, options ...api.Option) (strin
 	cfg.Resolver = config.ResolverConfig{}
 	cfg.SkipValidation = true
 	cfg.SkipModTidy = true
+	cfg.Exec.Mode = execMode
 	return dir, api.Generate(cfg, options...)
 }

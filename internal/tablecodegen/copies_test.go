@@ -30,45 +30,29 @@ var copies = []struct {
 	// table_.gotpl called where the modes differ and the methods of Data called for table
 	// mode.
 	{
-		"api!.gotpl", "codegen/api!.gotpl",
-		"48ada2ae3cf03cd5b224a485248e533b2ecaafea1f7c28e07d46c3cdb5296367",
-	},
-	{
-		"args.gotpl", "codegen/args.gotpl",
-		"3d0bc2ee595cc1b94449042ebba73ab3f59c20139efe46b693e0020364d000a5",
-	},
-	{
-		"directives_.gotpl", "codegen/directives_.gotpl",
-		"afed3f7c96cbc5db1fe7f574231d9a449410de4f2f03eb3d59149869e5816610",
-	},
-	{
 		"field_.gotpl", "codegen/field.gotpl",
-		"1370feb1a24c93f58482878e80ba66431a96765beccf908a14c540057eeb8d60",
-	},
-	{
-		"generated!.gotpl", "codegen/generated!.gotpl",
-		"4291bc51bed248017f991ef5ba279f1dd812bbbcf264e3308423a34b6fcf4afe",
+		"a3bc561f56d36c1d037da463b87fcc0ee0c48840abce3c18153a2ca0adc05811",
 	},
 	{
 		"input_.gotpl", "codegen/input.gotpl",
-		"2195ca9020f5d7c1a315715ff5c229e62aa6ec5d92c8d27ec4afb0935374d1a3",
+		"d9a831810dbe89142cf5fff9538c1fc26087f426ade1482b988a585f9d990a38",
 	},
 	{
 		"interface.gotpl", "codegen/interface.gotpl",
-		"7168a807f9e574815cff008ce53ca1a6508655b22d37f7f267aebf2a36667bb2",
+		"7746928298d4642cdcd01ec41224c2952863d21b8f109f3680f05fe2940c7c0e",
 	},
 	{
 		"internal!.gotpl", "codegen/internal!.gotpl",
-		"412ce1bb1a1246a8527bd4180343d5f3c1b097b124b57bd7dc5469ee27fc3156",
+		"5900fb36c3ca6e7ee1b252cbae297d2f83bc51413757f10ac6df1bea664fc07e",
 	},
 	{
 		"type.gotpl", "codegen/type.gotpl",
-		"4bbf883547e7239413d0a56a900bc55bd3ecb8e05334eb18936099489fdd4689",
+		"e8768b3783b251bdff176ca97bb8ba454ac4a4ba07dd7a9ad90ab0d044422cab",
 	},
 	// object_table.gotpl is not a copy, but resolves the fields as object.gotpl does.
 	{
 		"object_table.gotpl", "codegen/object.gotpl",
-		"7f01afd49261a59cdda29decf234080e012cb4f154d3981d1464c4e9574c98e9",
+		"cb7c74e97714182a9c8d9d2eabb8c16b01363a3377a5290bd658031c8e56bc45",
 	},
 
 	// The functions that write the files of the executor.

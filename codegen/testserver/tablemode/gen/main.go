@@ -3,9 +3,8 @@
 // may, and one that generates code calling the marshalers and unmarshalers of the
 // generated package by their names. The code is generated for the changed schema, while
 // the executors validate requests against the schema of the sources, which the changes
-// are not in. Like gqlgen,
-// it generates in table mode when it is built with the gqlgen_table tag, with which the
-// table packages run it.
+// are not in. The table packages select exec.mode: table and run this command
+// with the gqlgen_table tag.
 package main
 
 import (

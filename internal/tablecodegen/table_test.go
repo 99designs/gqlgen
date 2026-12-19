@@ -131,10 +131,17 @@ func TestGroupTables(t *testing.T) {
 	big := tableInitFields + 4
 	var tables []*codegen.Object
 	for _, n := range []int{a, b, c, big, 1} {
-		tables = append(tables, &codegen.Object{Fields: make([]*codegen.Field, n)})
+		tables = append(
+			tables,
+			&codegen.Object{
+				Definition: &ast.Definition{Kind: ast.Object},
+				Fields:     make([]*codegen.Field, n),
+			},
+		)
 	}
 	var sizes [][]int
-	for _, group := range groupTables(tables) {
+	d := newData(&codegen.Data{Config: &config.Config{}})
+	for _, group := range d.groupTablesWeighted(tables) {
 		var s []int
 		for _, o := range group {
 			s = append(s, len(o.Fields))
@@ -711,7 +718,9 @@ func TestTableSources(t *testing.T) {
 		{RelativePath: "schema.graphql", Embeddable: true},
 		{RelativePath: "../other.graphql"},
 	}
-	got := tableSources(sources, augmented, dir)
+	embedded, err := readEmbeddedSources(augmented, dir)
+	require.NoError(t, err)
+	got := tableSources(sources, augmented, embedded)
 	require.Equal(t, []*ast.Source{
 		{Name: "schema.graphql", Input: `type Query { a: Int }`},
 		sources[1],
@@ -804,20 +813,21 @@ func TestTableDerived(t *testing.T) {
 		for _, ref := range refs {
 			d.ReferencedTypes[ref.GQL.String()] = ref
 		}
+		d.info, d.groups = newTableInfo(d)
 		return d
 	}
 
 	d := data(ptr, &list)
-	require.True(t, d.tableDerived(ptr, true))
-	require.True(t, d.tableDerived(&list, true))
+	require.True(t, d.tableDerived(d.info, ptr, true))
+	require.True(t, d.tableDerived(d.info, &list, true))
 	require.Panics(t, func() { d.tableOutExpr(ptr) })
 
 	// The list of a nested list is marshaled by its typed marshaler, which marshals the
 	// elements with their Out: the tables declare both, and the nested list.
 	d = data(ptr, &list, &nested)
-	require.False(t, d.tableDerived(ptr, true))
-	require.False(t, d.tableDerived(&list, true))
-	require.False(t, d.tableDerived(&nested, true))
+	require.False(t, d.tableDerived(d.info, ptr, true))
+	require.False(t, d.tableDerived(d.info, &list, true))
+	require.False(t, d.tableDerived(d.info, &nested, true))
 	require.Equal(t, "t.marshalNUser2ᚖmodelᚐUser", d.tableOutExpr(ptr))
 }
 
@@ -841,12 +851,13 @@ func TestPluginCalls(t *testing.T) {
 
 	d = data()
 	d.shared.pluginCalls = map[string]callForms{list.UnmarshalFunc(): {method: true}}
+	d.info, d.groups = newTableInfo(d)
 	require.Equal(t, "ec.tables.unmarshalNString2ᚕstringᚄ.Unmarshal", d.UnmarshalCall(list))
 }
 
 // newData returns the Data of table mode for data, as Build does without checking data.
 func newData(data *codegen.Data) *Data {
-	return &Data{
+	d := &Data{
 		Data: data,
 		shared: &shared{
 			funcs:           map[*codegen.Object]string{},
@@ -854,4 +865,6 @@ func newData(data *codegen.Data) *Data {
 			goTypes:         map[*codegen.Field]types.Type{},
 		},
 	}
+	d.info, d.groups = newTableInfo(d)
+	return d
 }

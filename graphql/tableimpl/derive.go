@@ -451,7 +451,7 @@ func (s *Schema[EC]) listIn(typ *ast.Type, t reflect.Type) *In[EC] {
 		},
 		accept:  func(v any) bool { return reflect.TypeOf(v) == t },
 		zero:    zero,
-		name:    typeString(t),
+		goType:  t,
 		nilable: true,
 	}
 }

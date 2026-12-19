@@ -21,7 +21,8 @@
 		{Name: {{ $field.Name | quote }}{{- with $data.TableInEntry $field.TypeReference }}, {{ . }}{{ end }}
 		{{- with $data.TableInputGoType $field }}, GoType: {{ . | quote }}{{ end }}
 		{{- if $field.IsResolver }}, SetWith: func(ctx context.Context, ec *executionContext, inputValue, v any) error {
-				fieldValue, _ := v.({{ $field.TypeReference.GO | ref }})
+				fieldValue, ok := v.({{ $field.TypeReference.GO | ref }})
+				if !ok && v != nil { return fmt.Errorf("unexpected type %T for {{ $input.Name }}.{{ $field.Name }}", v) }
 				return ec.Resolvers.{{ $data.TableInputInvocation $field }}
 			}
 		{{- end }}},
@@ -41,7 +42,8 @@
 		{Name: {{ $field.Name | quote }}{{- with $data.TableInEntry $field.TypeReference }}, {{ . }}{{ end }}
 		{{- with $data.TableInputGoType $field }}, GoType: {{ . | quote }}{{ end }}
 		{{- if $field.IsResolver }}, SetWith: func(ctx context.Context, ec *executionContext, inputValue, v any) error {
-				fieldValue, _ := v.({{ $field.TypeReference.GO | ref }})
+				fieldValue, ok := v.({{ $field.TypeReference.GO | ref }})
+				if !ok && v != nil { return fmt.Errorf("unexpected type %T for {{ $input.Name }}.{{ $field.Name }}", v) }
 				return ec.Resolvers.{{ $data.TableInputInvocation $field }}
 			}
 		{{- end }}},
@@ -65,7 +67,7 @@
 {{- $T := $input.Type | ref }}
 {{- if $data.TableInputNeedsSet $input }}
 
-func {{ $data.TableFunc $input }}(inputValue any, fieldIndex int, v any) {
+func {{ $data.TableFunc $input }}(inputValue any, fieldIndex int, v any) error {
 	{{- if $input.IsMap }}
 	m := *inputValue.(*map[string]any)
 	{{- else }}
@@ -79,6 +81,7 @@ func {{ $data.TableFunc $input }}(inputValue any, fieldIndex int, v any) {
 	{{- end }}
 	{{- end }}
 	}
+ return nil
 }
 {{- end }}
 {{- end }}

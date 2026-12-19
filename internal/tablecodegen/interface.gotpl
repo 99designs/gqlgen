@@ -1,3 +1,4 @@
+{{/* See codegen/interface.gotpl. */ -}}
 {{- range $interface := .Interfaces }}
 {{- if $.TableGeneratesInterface $interface }}
 

@@ -3,6 +3,7 @@ schema:
 skip_validation: true
 omit_panic_handler: true
 exec:
+  mode: table
   filename: generated.go
   package: table
 models:

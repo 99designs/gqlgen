@@ -2,6 +2,7 @@ package tableimpl
 
 import (
 	"context"
+	"fmt"
 	"reflect"
 	"strconv"
 	"strings"
@@ -120,12 +121,31 @@ func newNegSlice(n int) []int {
 func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
 	complexityFuncType := reflect.TypeFor[func(int) int]()
 	intType := reflect.TypeFor[int]()
-	isArgFunc := func(ft reflect.Type, nArgs int) bool {
-		return ft.Kind() == reflect.Func &&
+	isArgFunc := func(ft reflect.Type, f *field[EC], root string) bool {
+		nArgs := len(f.args)
+		valid := ft.Kind() == reflect.Func &&
 			ft.NumIn() == 1+nArgs &&
 			ft.NumOut() == 1 &&
 			ft.In(0) == intType &&
 			ft.Out(0) == intType
+		if !valid {
+			return false
+		}
+		for k, a := range f.args {
+			if t := a.typ.goType; !t.AssignableTo(ft.In(k + 1)) {
+				panic(
+					fmt.Sprintf(
+						"tableimpl:unexpected type %s for %s.%s argument %s (want %s)",
+						t,
+						root,
+						f.Name,
+						a.name,
+						ft.In(k+1),
+					),
+				)
+			}
+		}
+		return true
 	}
 	index := func(t reflect.Type, name, path string) int {
 		f, ok := t.FieldByName(name)
@@ -151,6 +171,7 @@ func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
 			if explicit {
 				panic("tableimpl:the ComplexityRoot has no field " + strconv.Quote(rootName))
 			}
+			// Generated roots may omit objects without complexity functions.
 			l.objects[i] = -1
 			continue
 		}
@@ -171,7 +192,7 @@ func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
 				ft := ot.Field(fi).Type
 				if len(o.fields[j].args) == 0 && ft == complexityFuncType {
 					fields[j] = fi
-				} else if len(o.fields[j].args) > 0 && isArgFunc(ft, len(o.fields[j].args)) {
+				} else if len(o.fields[j].args) > 0 && isArgFunc(ft, &o.fields[j], rootName) {
 					if argFields == nil {
 						argFields = newNegSlice(len(o.complexityNames))
 					}
@@ -205,7 +226,7 @@ func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
 			if len(o.fields[j].args) == 0 && ft == complexityFuncType {
 				fields[j] = idx
 			} else if o.complexity == nil && len(o.fields[j].args) > 0 &&
-				isArgFunc(ft, len(o.fields[j].args)) {
+				isArgFunc(ft, &o.fields[j], rootName) {
 				if argFields == nil {
 					argFields = newNegSlice(len(o.fields))
 				}
@@ -219,16 +240,12 @@ func (s *Schema[EC]) locateComplexityFields(typ reflect.Type) complexityFields {
 	return l
 }
 
-// ComplexitiesOf reads from root, a pointer to the ComplexityRoot of an executable schema,
-// the functions of the fields, which Complexity computes their complexity with. Generated
-// code calls it once for each executable schema, when it is created, as the functions mode
-// reads the ComplexityRoot of the Config that it copies then. The fields that hold the
-// functions are found by their names on the first call only, as every executable schema of
-// the generated package has the same ComplexityRoot type. It panics when root does not
-// have the fields that SetComplexity names, which means that the code was generated wrong.
+// ComplexitiesOf reads the configured functions once per executable schema,
+// when it first computes complexity. All executable schemas share the field
+// indices that LinkComplexity checked at startup.
 func (s *Schema[EC]) ComplexitiesOf(root any) Complexities {
 	r := reflect.ValueOf(root).Elem()
-	s.complexityFieldsOnce.Do(func() { s.complexityFields = s.locateComplexityFields(r.Type()) })
+	s.LinkComplexity(r.Type())
 	l := &s.complexityFields
 	if r.Type() != l.typ {
 		panic("tableimpl:ComplexitiesOf was called with a " + r.Type().String() +
@@ -330,4 +347,9 @@ func (s *Schema[EC]) Complexity(
 		}
 	}
 	return 0, false
+}
+
+// LinkComplexity checks the generated root once, without reading per-schema functions.
+func (s *Schema[EC]) LinkComplexity(typ reflect.Type) {
+	s.complexityFieldsOnce.Do(func() { s.complexityFields = s.locateComplexityFields(typ) })
 }

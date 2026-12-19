@@ -442,3 +442,13 @@ func TestWithLazyInputUnmarshalerIndexConcurrent(t *testing.T) {
 	}
 	assert.Equal(t, 1, builds, "the index must be built exactly once per context")
 }
+
+func TestNilUntypedUnmarshaler(t *testing.T) {
+	require.PanicsWithValue(
+		t,
+		"graphql: NewUntypedInputUnmarshaler of Input without an unmarshaler",
+		func() {
+			NewUntypedInputUnmarshaler("Input", reflect.TypeFor[inputTestObject](), nil)
+		},
+	)
+}

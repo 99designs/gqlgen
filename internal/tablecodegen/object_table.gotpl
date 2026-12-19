@@ -1,3 +1,4 @@
+{{/* See codegen/object.gotpl. */ -}}
 {{- /* Table mode builds the tables of the objects and inputs of the file, and keeps the
    function of the subscription type. */}}
 {{- template "tableGroups" $ }}

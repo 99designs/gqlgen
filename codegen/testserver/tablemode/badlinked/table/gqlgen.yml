@@ -5,5 +5,6 @@ models:
   Tagged:
     model: github.com/99designs/gqlgen/graphql.String
 exec:
+  mode: table
   filename: generated.go
   package: table

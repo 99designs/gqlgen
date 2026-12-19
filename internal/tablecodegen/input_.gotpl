@@ -1,3 +1,4 @@
+{{/* See codegen/input.gotpl. */ -}}
 {{- /* input_.gotpl holds what table mode generates for the inputs as the functions mode does,
    copied from codegen/input.gotpl. */}}
 

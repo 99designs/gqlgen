@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"reflect"
 	"strconv"
 	"testing"
 
@@ -77,20 +78,25 @@ func linkTestSchema(t *testing.T) (map[string]*Object[*testEC], *Input[*testEC])
 	objects["Cat"].Init(s, "Cat", nil, []Field[*testEC]{{Name: "id"}})
 	objects["Query"].Init(s, "Query", nil, []Field[*testEC]{
 		{
-			Name:       "dog",
+			Name: "dog", Out: &Out[*testEC]{},
 			IsResolver: true,
 			Args: []Arg[*testEC]{
 				{Name: "id", In: inString.In},
 				{Name: "limit", In: inInt.In},
 			},
 		},
-		{Name: "pets", IsResolver: true},
-		{Name: "node", IsResolver: true},
-		{Name: "when"},
-		{Name: "query"},
+		{Out: &Out[*testEC]{}, Name: "pets", IsResolver: true},
+		{Out: &Out[*testEC]{}, Name: "node", IsResolver: true},
+		{Out: &Out[*testEC]{}, Name: "when"},
+		{Out: &Out[*testEC]{}, Name: "query"},
 	})
 	objects["Mutation"].Init(s, "Mutation", nil, []Field[*testEC]{
-		{Name: "rename", IsResolver: true, Args: []Arg[*testEC]{{Name: "input", In: inInt.In}}},
+		{
+			Out:        &Out[*testEC]{},
+			Name:       "rename",
+			IsResolver: true,
+			Args:       []Arg[*testEC]{{Name: "input", In: inInt.In}},
+		},
 	})
 	var in Input[*testEC]
 	in.Init(s, Input[*testEC]{Name: "RenameInput"}, []InputField[*testEC]{
@@ -126,7 +132,8 @@ func TestLinkObjects(t *testing.T) {
 	f := query.index["dog"]
 	require.False(t, f.nonNull)
 	require.Same(t, dog, f.children)
-	require.True(t, f.IsMethod)
+	require.False(t, f.IsMethod)
+	require.True(t, f.takesArgs)
 	require.True(t, f.Concurrent)
 	// The directive the tables do not implement is left out.
 	require.Len(t, f.directives, 1)
@@ -159,7 +166,7 @@ func TestLinkObjects(t *testing.T) {
 
 	// The fields of the mutation type are not resolved concurrently.
 	require.False(t, mutation.index["rename"].Concurrent)
-	require.True(t, mutation.index["rename"].IsMethod)
+	require.True(t, mutation.index["rename"].takesArgs)
 }
 
 func TestLinkInputs(t *testing.T) {
@@ -185,17 +192,22 @@ func TestLinkMismatch(t *testing.T) {
 	}
 
 	s := NewSchema[*testEC](schema)
-	new(Object[*testEC]).Init(s, "Dog", nil, []Field[*testEC]{{Name: "color"}})
-	require.PanicsWithValue(t, "tableimpl:type Dog has no field color", s.Link)
+	new(
+		Object[*testEC],
+	).Init(s, "Dog", nil, []Field[*testEC]{{Name: "color", Out: &Out[*testEC]{}}})
+	require.PanicsWithError(t, "tableimpl:type Dog has no field color", s.Link)
 
 	s = NewSchema[*testEC](schema)
-	new(Object[*testEC]).Init(s, "Query", nil, []Field[*testEC]{{Name: "dog"}})
+	new(
+		Object[*testEC],
+	).Init(s, "Query", nil, []Field[*testEC]{{Name: "dog", Out: &Out[*testEC]{}}})
 	new(Object[*testEC]).Init(s, "Dog", nil, nil)
-	require.PanicsWithValue(t, "tableimpl:the tables have no argument id of field dog", s.Link)
+	require.PanicsWithError(t, "tableimpl:the tables have no argument id of field dog\n"+
+		"tableimpl:the tables have no argument limit of field dog", s.Link)
 
 	s = NewSchema[*testEC](schema)
 	new(DirectiveDef[*testEC]).Init(s, "nope", nil, call, nil)
-	require.PanicsWithValue(t, `tableimpl:the schema declares no directive "nope"`, s.Link)
+	require.PanicsWithError(t, `tableimpl:the schema declares no directive "nope"`, s.Link)
 
 	s = NewSchema[*testEC](schema)
 	new(Object[*testEC]).Init(s, "Dog", nil, nil)
@@ -278,25 +290,33 @@ func TestLinkArgsByName(t *testing.T) {
 	require.Equal(t, map[string]any{"n": 2, "s": &x}, got)
 
 	// A renamed argument.
-	require.PanicsWithValue(t, "tableimpl:the tables have no argument t of field f", func() {
-		link(`
+	require.PanicsWithError(
+		t,
+		"tableimpl:field f has no argument s\ntableimpl:the tables have no argument t of field f",
+		func() {
+			link(`
 			directive @d(n: Int, s: String) on FIELD_DEFINITION
 			type Query { f(n: Int, t: String): Int }
 		`)
-	})
+		},
+	)
 	// A removed argument.
-	require.PanicsWithValue(t, "tableimpl:field f has no argument s", func() {
+	require.PanicsWithError(t, "tableimpl:field f has no argument s", func() {
 		link(`
 			directive @d(n: Int, s: String) on FIELD_DEFINITION
 			type Query { f(n: Int): Int }
 		`)
 	})
-	require.PanicsWithValue(t, "tableimpl:the tables have no argument m of directive @d", func() {
-		link(`
+	require.PanicsWithError(
+		t,
+		"tableimpl:directive @d has no argument n\ntableimpl:the tables have no argument m of directive @d",
+		func() {
+			link(`
 			directive @d(m: Int, s: String) on FIELD_DEFINITION
 			type Query { f(n: Int, s: String): Int }
 		`)
-	})
+		},
+	)
 }
 
 // The copy of a value written in the schema, which a request may change, shares none of
@@ -345,4 +365,77 @@ func TestCloneArgs(t *testing.T) {
 func noChildErr(f *field[*testEC]) error {
 	_, err := f.child(nil)(context.Background(), graphql.CollectedField{})
 	return err
+}
+
+func TestLinkReportsAllMismatches(t *testing.T) {
+	s := NewSchema[*testEC](gqlparser.MustLoadSchema(&ast.Source{Input: `
+ scalar Custom
+ type Query { value: Custom }
+ type Subscription { changed: Int }
+ `}))
+	new(
+		Object[*testEC],
+	).Init(s, "Query", nil, []Field[*testEC]{{Name: "value"}, {Name: "z"}, {Name: "a"}})
+	new(Object[*testEC]).Init(s, "Subscription", nil, []Field[*testEC]{{Name: "changed"}})
+	require.PanicsWithError(t, `tableimpl:no Out for Query.value
+tableimpl:no Stream for Subscription.changed
+tableimpl:type Query has no field a
+tableimpl:type Query has no field z`, s.Link)
+}
+
+func TestInputFieldValidation(t *testing.T) {
+	type fields struct{ ID, Id, X int }
+	link := func(name string, typ *In[*testEC]) {
+		s := NewSchema[*testEC](
+			gqlparser.MustLoadSchema(
+				&ast.Source{Input: `type Query { value: Int } input Point { id: Int x: Int }`},
+			),
+		)
+		new(
+			Input[*testEC],
+		).Init(s, Input[*testEC]{Name: "Point", Zero: (*fields)(nil)}, []InputField[*testEC]{{Name: name, In: typ}})
+		s.Link()
+	}
+	link("x", inInt.In)
+	anyInput := InOf(func(_ context.Context, _ *testEC, v any) (any, error) { return v, nil })
+	require.PanicsWithError(
+		t,
+		"tableimpl:unexpected type interface {} for Point.x",
+		func() { link("x", anyInput.In) },
+	)
+	require.PanicsWithError(
+		t,
+		"tableimpl:ambiguous struct field for Point.id",
+		func() { link("id", inInt.In) },
+	)
+	require.PanicsWithError(
+		t,
+		"tableimpl:unexpected type *string for Point.x",
+		func() { link("x", inString.In) },
+	)
+}
+
+func TestLinkComplexityArgument(t *testing.T) {
+	anyInput := InOf(func(_ context.Context, _ *testEC, v any) (any, error) { return v, nil })
+	type root struct {
+		Query struct{ F func(int, string) int }
+	}
+	for _, tc := range []struct {
+		typ string
+		in  *In[*testEC]
+	}{{"int", inInt.In}, {"interface {}", anyInput.In}} {
+		t.Run(tc.typ, func(t *testing.T) {
+			s := NewSchema[*testEC](
+				gqlparser.MustLoadSchema(&ast.Source{Input: `type Query { f(n: Int): Int }`}),
+			)
+			fields := []Field[*testEC]{{Name: "f", Args: []Arg[*testEC]{{Name: "n", In: tc.in}}}}
+			new(Object[*testEC]).Init(s, "Query", nil, fields)
+			s.Link()
+			require.PanicsWithValue(
+				t,
+				"tableimpl:unexpected type "+tc.typ+" for Query.f argument n (want string)",
+				func() { s.LinkComplexity(reflect.TypeFor[root]()) },
+			)
+		})
+	}
 }

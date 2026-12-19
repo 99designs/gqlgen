@@ -50,7 +50,7 @@ func NewInputUnmarshaler[T any](
 // instantiating NewInputUnmarshaler for each input object makes large schemas slow to
 // compile. It is for generated code only, and experimental as table mode is.
 //
-// It panics when goType is nil. An unmarshaler that returns a value of another type than
+// It panics when goType or unmarshal is nil. An unmarshaler that returns a value of another type than
 // goType makes the unmarshaling fail with an error.
 func NewUntypedInputUnmarshaler(
 	name string,
@@ -59,6 +59,9 @@ func NewUntypedInputUnmarshaler(
 ) InputUnmarshaler {
 	if goType == nil {
 		panic("graphql: NewUntypedInputUnmarshaler of " + name + " without a Go type")
+	}
+	if unmarshal == nil {
+		panic("graphql: NewUntypedInputUnmarshaler of " + name + " without an unmarshaler")
 	}
 	return InputUnmarshaler{name: name, goType: goType, untyped: unmarshal}
 }

@@ -108,7 +108,7 @@ func (a *arg[EC]) parse(
 	if a.nilOK && tmp == nil {
 		return a.typ.zero, nil
 	}
-	goType := a.typ.name
+	goType := typeString(a.typ.goType)
 	if a.goType != "" {
 		goType = a.goType
 	}

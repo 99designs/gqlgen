@@ -1375,6 +1375,32 @@ func marshal(t *testing.T, responses []*graphql.Response, subscription bool) str
 	return string(b)
 }
 
+// BenchmarkNewExecutableSchema includes table linking on every first-call
+// iteration. Functions mode has no package-level constructor cache.
+func BenchmarkNewExecutableSchema(b *testing.B) {
+	for _, mode := range []struct {
+		name              string
+		first, subsequent func() graphql.ExecutableSchema
+	}{
+		{"functions", functions.NewSchema, functions.NewSchema},
+		{"table", table.NewColdSchema, table.NewSchema},
+	} {
+		b.Run(mode.name+"/first", func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				mode.first()
+			}
+		})
+		b.Run(mode.name+"/subsequent", func(b *testing.B) {
+			mode.subsequent()
+			b.ReportAllocs()
+			for b.Loop() {
+				mode.subsequent()
+			}
+		})
+	}
+}
+
 func BenchmarkModes(b *testing.B) {
 	query := `{
 		hero { __typename id name appearsIn friends { __typename name ... on Human { height(unit: FOOT) } ... on Droid { primaryFunction } } }

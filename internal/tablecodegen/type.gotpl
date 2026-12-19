@@ -1,3 +1,4 @@
+{{/* See codegen/type.gotpl. */ -}}
 {{- range $type := .ReferencedTypes }}
 	{{ with $type.UnmarshalFunc }}
 		{{- /* In table mode a combinator of the runtime is a field of the tables. */}}

@@ -2,6 +2,7 @@ schema:
   - ../*.graphql
 skip_validation: true
 exec:
+  mode: table
   layout: follow-schema
   dir: .
   package: table

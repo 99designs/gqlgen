@@ -1,3 +1,4 @@
+{{/* See codegen/field.gotpl. */ -}}
 {{- /* field_.gotpl holds what table mode generates for the fields as the functions mode does,
    copied from codegen/field.gotpl: the functions of the batch resolvers, and the bodies that
    resolve a field, which table mode puts in the functions of the objects. */}}

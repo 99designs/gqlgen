@@ -25,7 +25,7 @@ func TestSchemaComplexity(t *testing.T) {
 		{Name: "a"},
 		{Name: "b", Args: []Arg[*testEC]{{Name: "n", In: inInt.In}}},
 		{Name: "unset", Args: []Arg[*testEC]{{Name: "n", In: inCounted.In}}},
-		{Name: "other"},
+		{Name: "other", Out: &Out[*testEC]{}},
 	})
 	other.Init(s, "Other", nil, []Field[*testEC]{{Name: "x"}})
 

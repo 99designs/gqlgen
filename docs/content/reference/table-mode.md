@@ -22,8 +22,17 @@ schemas of the package share the tables.
 
 ## Enabling table mode
 
-Table mode is experimental, so `gqlgen.yml` has no setting for it. gqlgen generates the
-executor in table mode when it is built with the `gqlgen_table` build tag:
+Set `mode: table` in the existing `exec` section of `gqlgen.yml`. Keep the other
+settings for your project.
+
+```yaml
+exec:
+  mode: table
+  filename: generated/generated.go
+  package: generated
+```
+
+Build gqlgen with the `gqlgen_table` tag to include the experimental generator.
 
 ```shell
 go run -tags gqlgen_table github.com/99designs/gqlgen
@@ -33,18 +42,12 @@ go run -tags gqlgen_table github.com/99designs/gqlgen
 //go:generate go run -tags gqlgen_table github.com/99designs/gqlgen
 ```
 
-The generated code builds without the tag: only gqlgen itself needs it. gqlgen built without
-the tag does not include the generator of table mode.
+Only the generator needs the tag. Without it, `exec.mode: table` fails before
+gqlgen removes existing output. To return to functions mode, remove `mode` or set
+it to `functions`. That is the default even when gqlgen includes the table generator.
 
-gqlgen built without the tag generates the executor in the default mode again, which also
-works: keep the tag in every command that runs gqlgen for a package that uses table mode, and
-drop it to go back to the default mode.
-
-Run gqlgen with `go run`, as above, rather than with `go tool gqlgen`. `go tool` builds the
-tool without build tags: it does not accept `-tags`, and it ignores `-tags` in `GOFLAGS`, so
-`go tool gqlgen` generates the executor in the default mode without an error. `go get -tool`
-does not record build tags either, as the `tool` directive of `go.mod` has no place for them.
-Replace `go tool gqlgen` and `//go:generate go tool gqlgen` with the `go run` commands above.
+Use `go run` for table mode. A `go tool gqlgen` invocation that builds the generator
+without tags will fail with instructions to run the tagged command above.
 
 When the `go:generate` lines run `go run github.com/99designs/gqlgen` without the tag, the tag
 can also come from `GOFLAGS`, which `go run` reads:
@@ -59,11 +62,14 @@ such as after a field or an argument was added or removed, make `NewExecutableSc
 
 ## Performance
 
-Table mode answers requests with the same responses as the default mode, but for the cases
-listed in the next section. In the `BenchmarkModes` benchmark
-of `codegen/testserver/tablemode`, a request takes about as long as in the default mode and
-makes about 7% fewer allocations. The generated code is much smaller: the
-`_examples/starwars` executor goes from 5,388 to 910 lines.
+The first `NewExecutableSchema` builds and links the tables. Later calls reuse
+them. Package initialization does the same work as before. The first complexity
+calculation on each executable schema reads its configured functions. Servers
+that never request complexity skip that work.
+
+The generated code identifies fields by index to keep compilation costs down.
+At startup, `Link` uses schema order to populate sparse tables and checks named
+entries against the schema. Regenerate after any change to field order.
 
 ## What changes for code that uses the generated package
 
@@ -73,6 +79,10 @@ makes about 7% fewer allocations. The generated code is much smaller: the
   `ec.field_Query_hero_args`, the child field contexts such as `ec.childFields_Human`, nor the
   per-object marshalers such as `ec._Human`. The subscription type keeps its function, such as `_Subscription`, and
   the fields of batch resolvers keep theirs, such as `ec.resolveBatch_User_posts`.
+- Debugging a field takes an extra step. There is no longer a separate function
+  to search for or break on. For example, open `_Query_resolve`, find the case
+  for `hero`, and set a conditional breakpoint on `fieldIndex` using that case
+  number. The index may change when the schema changes.
 - The remaining marshalers and unmarshalers take the execution context as a parameter, as with
   `use_function_syntax_for_execution_context`. That option has no effect in table mode, but on
   the marshalers and unmarshalers that plugins call, described next.

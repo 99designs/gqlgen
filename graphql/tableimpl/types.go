@@ -366,7 +366,7 @@ func ListIn[EC, E any](nullable bool, elem Unmarshal[EC, E]) *In[EC] {
 			return ok
 		},
 		zero:    []E(nil),
-		name:    typeString(reflect.TypeFor[[]E]()),
+		goType:  reflect.TypeFor[[]E](),
 		nilable: true,
 	}
 }
@@ -607,7 +607,7 @@ func gqlIn[EC any](nullable bool, t reflect.Type) *In[EC] {
 		},
 		accept:  func(v any) bool { return reflect.TypeOf(v) == t },
 		zero:    zeroValue,
-		name:    typeString(t),
+		goType:  t,
 		nilable: nilable(t),
 	}
 }
@@ -636,7 +636,7 @@ func gqlPtrIn[EC any](nullable bool, pt reflect.Type) *In[EC] {
 		},
 		accept:  func(v any) bool { return reflect.TypeOf(v) == pt },
 		zero:    zero,
-		name:    typeString(pt),
+		goType:  pt,
 		nilable: true,
 	}
 }
@@ -715,7 +715,7 @@ func CastIn[EC any](f func(any) (string, error), zero any) *In[EC] {
 		},
 		accept:  func(v any) bool { return reflect.TypeOf(v) == t },
 		zero:    reflect.Zero(t).Interface(),
-		name:    typeString(t),
+		goType:  t,
 		nilable: false,
 	}
 }
@@ -739,7 +739,7 @@ func CastPtrIn[EC any](nullable bool, f func(any) (string, error), zero any) *In
 		},
 		accept:  func(v any) bool { return reflect.TypeOf(v) == t },
 		zero:    zero,
-		name:    typeString(t),
+		goType:  t,
 		nilable: true,
 	}
 }

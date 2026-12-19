@@ -131,7 +131,8 @@ type field[EC Context] struct {
 	// resolves it.
 	index int
 	// nonNull is set when the schema declares the field non-null.
-	nonNull bool
+	nonNull   bool
+	takesArgs bool
 	// rootValue is set for fields that return a root operation type, which are
 	// marshaled without middleware or null checks.
 	rootValue bool
@@ -322,7 +323,7 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 			fs = append(fs, field[EC]{Field: ov, index: len(fs)})
 		}
 		for extra := range byName {
-			panic(fmt.Sprintf("tableimpl:type %s has no field %s", name, extra))
+			s.mismatch(fmt.Sprintf("tableimpl:type %s has no field %s", name, extra))
 		}
 		o.fields = fs
 		o.index = make(map[string]*field[EC], len(fs))
@@ -344,18 +345,26 @@ func (o *Object[EC]) link(s *Schema[EC], name string) {
 	// The fields of the mutation type run one after the other.
 	sequential := def == s.schema.Mutation
 	for i := range o.fields {
-		f := &o.fields[i]
-		fd := def.Fields.ForName(f.Name)
-		if fd == nil {
-			panic(fmt.Sprintf("tableimpl:type %s has no field %s", name, f.Name))
-		}
-		f.link(s, fd, sequential, o.sparse)
+		s.linkPart(func() {
+			f := &o.fields[i]
+			fd := def.Fields.ForName(f.Name)
+			if fd == nil {
+				panic(fmt.Sprintf("tableimpl:type %s has no field %s", name, f.Name))
+			}
+			f.link(s, fd, sequential, o.sparse)
+			if f.Out == nil {
+				s.mismatch(fmt.Sprintf("tableimpl:no Out for %s.%s", name, f.Name))
+			}
+			if def == s.schema.Subscription && f.Stream == nil {
+				s.mismatch(fmt.Sprintf("tableimpl:no Stream for %s.%s", name, f.Name))
+			}
+		})
 	}
 }
 
 func (f *field[EC]) link(s *Schema[EC], fd *ast.FieldDefinition, sequential, sparse bool) {
 	f.nonNull = fd.Type.NonNull
-	f.IsMethod = f.IsMethod || f.IsResolver
+	f.takesArgs = f.IsMethod || f.IsResolver
 	f.Concurrent = f.Concurrent || (f.IsResolver && !sequential)
 	typ := s.definition(fd.Type.Name())
 	f.rootValue = s.isRoot(typ)
@@ -615,8 +624,8 @@ func (o *Object[EC]) resolve(
 			var args map[string]any
 			// Only the resolvers and the methods take arguments, whose values the
 			// functions mode reads from the field context there. Middleware may have
-			// replaced it. Link sets IsMethod for the resolvers too.
-			if len(f.args) > 0 && f.IsMethod {
+			// replaced it.
+			if len(f.args) > 0 && f.takesArgs {
 				args = graphql.GetFieldContext(rctx).Args
 			}
 			return o.resolver(rctx, ec, obj, f.index, args)
@@ -668,7 +677,7 @@ func (o *Object[EC]) fieldContext(
 	fc = &graphql.FieldContext{
 		Object:     o.Name,
 		Field:      field,
-		IsMethod:   f.IsMethod,
+		IsMethod:   f.IsMethod || f.IsResolver,
 		IsResolver: f.IsResolver,
 		Child:      f.child(ec),
 	}

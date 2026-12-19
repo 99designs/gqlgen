@@ -135,7 +135,7 @@ func TestListCombinators(t *testing.T) {
 	in := ListIn(true, unmarshalInt)
 	require.True(t, in.accept([]int{}))
 	require.False(t, in.accept([]string{}))
-	require.Equal(t, "[]int", in.name)
+	require.Equal(t, "[]int", typeString(in.goType))
 	require.Equal(t, []int(nil), in.zero)
 	require.True(t, in.nilable)
 	list, err := in.unmarshal(ctx, nil, 3)

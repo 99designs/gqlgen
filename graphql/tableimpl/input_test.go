@@ -63,7 +63,7 @@ func pointInput() *Input[*testEC] {
 	return &Input[*testEC]{
 		Name: "Point",
 		Type: reflect.TypeFor[point](),
-		Set: func(it any, field int, v any) {
+		Set: func(it any, field int, v any) error {
 			p := it.(*point)
 			switch field {
 			case 0:
@@ -73,6 +73,7 @@ func pointInput() *Input[*testEC] {
 			case 2:
 				p.Note, _ = v.(*string)
 			}
+			return nil
 		},
 		fields: indexed([]inputField[*testEC]{
 			{InputField: InputField[*testEC]{Name: "x", In: inInt.In}},
@@ -168,7 +169,7 @@ func TestInputIn(t *testing.T) {
 	s.Link()
 
 	require.Equal(t, point{}, res.zero)
-	require.Equal(t, "github.com/99designs/gqlgen/graphql/tableimpl.point", res.name)
+	require.Equal(t, "github.com/99designs/gqlgen/graphql/tableimpl.point", typeString(res.goType))
 	require.False(t, res.nilable)
 	require.True(t, res.accept(point{}))
 	require.False(t, res.accept(&point{}))
@@ -267,7 +268,7 @@ func TestInputMap(t *testing.T) {
 		Name:  "Map",
 		Type:  reflect.TypeFor[map[string]any](),
 		IsMap: true,
-		Set:   func(it any, _ int, v any) { x, _ := v.(int); (*it.(*map[string]any))["x"] = x },
+		Set:   func(it any, _ int, v any) error { x, _ := v.(int); (*it.(*map[string]any))["x"] = x; return nil },
 		fields: indexed([]inputField[*testEC]{
 			{InputField: InputField[*testEC]{Name: "x", In: inInt.In}},
 		}),
@@ -414,4 +415,15 @@ input B {
 	require.Panics(t, func() {
 		InitSparseInputs(s, ins[:1], []SparseInput{{Name: "A"}, {Name: "B"}})
 	})
+}
+
+func TestStoreRejectsWrongType(t *testing.T) {
+	in := pointInput()
+	in.Set = nil
+	p := point{X: 7}
+	set := func(v any) error { return in.store(t.Context(), nil, &in.fields[0], &p, reflect.ValueOf(&p).Elem(), v) }
+	require.EqualError(t, set("bad"), "unexpected type string for Point.x")
+	require.Equal(t, 7, p.X)
+	require.NoError(t, set(nil))
+	require.Zero(t, p.X)
 }

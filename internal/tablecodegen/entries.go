@@ -162,13 +162,18 @@ func (d *Data) TableCaseBody(f *codegen.Field) string {
 // typed call of the functions mode does. A nil stores the zero value.
 func (d *Data) TableSetStmt(f *codegen.Field) string {
 	goType := tableType(f.TypeReference.GO)
+	check := fmt.Sprintf(
+		"x, ok := v.(%s)\nif !ok && v != nil { return fmt.Errorf(%q, v) }\n",
+		goType,
+		"unexpected type %T for "+f.Object.Name+"."+f.Name,
+	)
 	switch {
 	case f.Object.IsMap():
-		return fmt.Sprintf("m[%q], _ = v.(%s)", f.Name, goType)
+		return check + fmt.Sprintf("m[%q] = x", f.Name)
 	case f.TypeReference.IsOmittable:
-		return fmt.Sprintf("x, _ := v.(%s)\np.%s = graphql.OmittableOf(x)", goType, f.GoFieldName)
+		return check + fmt.Sprintf("p.%s = graphql.OmittableOf(x)", f.GoFieldName)
 	default:
-		return fmt.Sprintf("p.%s, _ = v.(%s)", f.GoFieldName, goType)
+		return check + fmt.Sprintf("p.%s = x", f.GoFieldName)
 	}
 }
 

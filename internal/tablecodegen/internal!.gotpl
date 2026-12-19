@@ -1,3 +1,4 @@
+{{/* See codegen/internal!.gotpl. */ -}}
 
 {{ range $directive := .BuiltInDirectives }}
 	var (

@@ -3,6 +3,8 @@
 package table
 
 import (
+	"sync"
+
 	"github.com/vektah/gqlparser/v2/ast"
 
 	"github.com/99designs/gqlgen/codegen/testserver/tablemode/resolvers"
@@ -18,6 +20,15 @@ func (Resolver) Droid() DroidResolver                 { return resolvers.Droid{}
 func (Resolver) Starship() StarshipResolver           { return resolvers.Starship{} }
 func (Resolver) ResolvedInput() ResolvedInputResolver { return resolvers.ResolvedInput{} }
 func (Resolver) Subscription() SubscriptionResolver   { return resolvers.Subscription{} }
+
+// NewColdSchema simulates the first call in a fresh package for the serial
+// startup benchmark. Restore the shared tables before returning.
+func NewColdSchema() graphql.ExecutableSchema {
+	previous := builtTables
+	defer func() { builtTables = previous }()
+	builtTables = sync.OnceValue(func() *tables { return newTables(linkedSchema()) })
+	return NewSchema()
+}
 
 // NewSchema returns the executable schema with the shared resolvers and directives.
 func NewSchema() graphql.ExecutableSchema { return NewSchemaFor(nil) }

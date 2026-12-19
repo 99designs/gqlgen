@@ -1,19 +1,20 @@
 // Package tablecodegen generates the executor of table mode, which the graphql/tableimpl runtime
 // executes from tables, from the data that the codegen package builds for the functions
 // mode. The api package calls Build after codegen.BuildData, and GenerateCode in place of
-// codegen.GenerateCode, when gqlgen is built with the gqlgen_table tag: only the file of
-// the api package with that tag imports this package.
+// codegen.GenerateCode, when exec.mode selects table mode. Only the file of
+// the api package with the gqlgen_table tag imports this package.
 //
-// The generator renders its own templates. Those it shares with the functions mode are
-// copies of the templates of the codegen package, which call the methods of Data where
-// table mode differs, and table_.gotpl defines the parts that differ in them. Some small
-// functions of the codegen package are copied as well. TestCopies fails when an original
-// changes, so that the copy follows it.
+// Table mode shares the API, arguments, directives and generated interfaces with
+// codegen. TestCopies tracks the templates and helpers that still differ.
 package tablecodegen
 
 import (
 	"embed"
+	"fmt"
 	"go/types"
+	"io/fs"
+	"path"
+	"slices"
 
 	"github.com/vektah/gqlparser/v2/ast"
 
@@ -23,14 +24,26 @@ import (
 // The templates of table mode, which differ from those of the functions mode in the files
 // of the objects, the inputs and the fields, and in table_.gotpl.
 
-//go:embed api!.gotpl internal!.gotpl directives_.gotpl table_.gotpl
-var rootTemplateFS embed.FS
+//go:embed internal!.gotpl table_.gotpl
+var rootTemplates embed.FS
 
-//go:embed args.gotpl field_.gotpl field_table.gotpl input_.gotpl input_table.gotpl interface.gotpl object_table.gotpl type.gotpl generated!.gotpl directives_.gotpl table_.gotpl
-var schemaTemplateFS embed.FS
+var rootTemplateFS = executorFS{rootTemplates, []string{"api!.gotpl", "directives_.gotpl"}}
 
-//go:embed api!.gotpl internal!.gotpl args.gotpl field_.gotpl field_table.gotpl input_.gotpl input_table.gotpl interface.gotpl object_table.gotpl type.gotpl generated!.gotpl directives_.gotpl table_.gotpl
-var singleFileTemplateFS embed.FS
+//go:embed field_.gotpl field_table.gotpl input_.gotpl input_table.gotpl interface.gotpl object_table.gotpl type.gotpl table_.gotpl
+var schemaTemplates embed.FS
+
+var schemaTemplateFS = executorFS{
+	schemaTemplates,
+	[]string{"args.gotpl", "generated!.gotpl", "directives_.gotpl"},
+}
+
+//go:embed internal!.gotpl field_.gotpl field_table.gotpl input_.gotpl input_table.gotpl interface.gotpl object_table.gotpl type.gotpl table_.gotpl
+var singleFileTemplates embed.FS
+
+var singleFileTemplateFS = executorFS{
+	singleFileTemplates,
+	[]string{"api!.gotpl", "args.gotpl", "generated!.gotpl", "directives_.gotpl"},
+}
 
 // Data is the data of the code that table mode generates: the codegen.Data of the functions
 // mode, with what table mode derives from it. The templates of table mode execute with a
@@ -92,24 +105,29 @@ func Build(data *codegen.Data) (*Data, error) {
 		},
 	}
 	if err := d.tableCheckDirectives(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("table mode: checking directives: %w", err)
 	}
 	tableFuncNames(cfg.Schema, data.Objects, d.shared.funcs, tableFuncName)
 	tableFuncNames(cfg.Schema, data.Inputs, d.shared.funcs, tableFuncName)
 	tableFuncNames(cfg.Schema, data.Objects, d.shared.complexityFuncs, tableComplexityFuncName)
 	sources, err := codegen.SerializeTransformedSchema(cfg.Schema, cfg.Sources)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("table mode: serializing the schema: %w", err)
 	}
 	skipRuntime := func(name string) bool { return cfg.Directives[name].SkipRuntime }
-	if d.TableLinkedSchema, err = tableLinkedSchema(
-		cfg.Schema,
-		tableSources(sources, data.AugmentedSources, cfg.Exec.Dir()),
-		skipRuntime,
-	); err != nil {
+	embedded, err := readEmbeddedSources(data.AugmentedSources, cfg.Exec.Dir())
+	if err != nil {
 		return nil, err
 	}
-	d.shared.built = d.tableState()
+	sources = tableSources(sources, data.AugmentedSources, embedded)
+	if d.TableLinkedSchema, err = tableLinkedSchema(
+		cfg.Schema,
+		sources,
+		skipRuntime,
+	); err != nil {
+		return nil, fmt.Errorf("table mode: linking the schema: %w", err)
+	}
+	d.shared.built = d.tableState(embedded)
 	return d, nil
 }
 
@@ -277,4 +295,32 @@ func batchImplementors(
 		}
 	}
 	return impls
+}
+
+// executorFS adds selected codegen templates to the local files. Parse the shared
+// blocks first so table_.gotpl can override their bodies.
+type executorFS struct {
+	local  embed.FS
+	shared []string
+}
+
+func (e executorFS) Open(name string) (fs.File, error) {
+	if slices.Contains(e.shared, name) {
+		return codegen.ExecutorTemplates().Open(name)
+	}
+	return e.local.Open(name)
+}
+
+func (e executorFS) Glob(pattern string) ([]string, error) {
+	names, err := fs.Glob(e.local, pattern)
+	if err != nil {
+		return nil, err
+	}
+	var matches []string
+	for _, name := range e.shared {
+		if ok, _ := path.Match(pattern, name); ok {
+			matches = append(matches, name)
+		}
+	}
+	return append(matches, names...), nil
 }

@@ -3,6 +3,7 @@ package graphql
 import (
 	"context"
 	"io"
+	"reflect"
 
 	"github.com/vektah/gqlparser/v2/ast"
 )
@@ -236,6 +237,11 @@ func resolveField[T, R any](
 	if resTmp == nil {
 		return nilResult(ctx, fc, nonNull)
 	}
+	// A nil pointer is not == nil once it is an any, and the marshaler of a
+	// nullable field writes it as null without an error.
+	if fc.NonNull && !nonNull && isNilPointer(resTmp) {
+		return nilResult(ctx, fc, nonNull)
+	}
 	if res, ok := resTmp.(T); ok {
 		fc.Result = res
 		return result(ctx, res)
@@ -309,4 +315,9 @@ func addNilStreamError(ctx context.Context, fc *FieldContext) {
 		name = fc.Object + "." + name
 	}
 	AddErrorf(ctx, "cannot subscribe to field %s: the resolver returned a nil stream", name)
+}
+
+func isNilPointer(v any) bool {
+	rv := reflect.ValueOf(v)
+	return rv.Kind() == reflect.Pointer && rv.IsNil()
 }

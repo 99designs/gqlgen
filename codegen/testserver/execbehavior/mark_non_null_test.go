@@ -40,10 +40,10 @@ func TestMarkNonNull(t *testing.T) {
 		return srv
 	}
 	s := "s"
-	// nilMarked is the error of a nil in the marked field of MarkedChild named field.
-	nilMarked := func(field string) string {
+	// nilMarked is the error of a nil in the marked field of MarkedChild named field, of type typ.
+	nilMarked := func(field, typ string) string {
 		return `{"message":"cannot return null for non-null field MarkedChild.` + field +
-			` (MarkedNode): the field was marked non-null at runtime and resolved to nil",` +
+			` (` + typ + `): the field was marked non-null at runtime and resolved to nil",` +
 			`"path":["markedParent","child","` + field + `"]}`
 	}
 
@@ -82,37 +82,28 @@ func TestMarkNonNull(t *testing.T) {
 			marked: "node",
 			query:  `{ markedParent { name child { node { id } } } }`,
 			want: `{"data":{"markedParent":{"name":"parent","child":null}},"errors":[
-				` + nilMarked("node") + `]}`,
+				` + nilMarked("node", "MarkedNode") + `]}`,
 		},
 		{
 			name:   "marked struct field holding a nil interface nulls its parent",
 			marked: "plainNode",
 			query:  `{ markedParent { name child { plainNode { id } } } }`,
 			want: `{"data":{"markedParent":{"name":"parent","child":null}},"errors":[
-				` + nilMarked("plainNode") + `]}`,
+				` + nilMarked("plainNode", "MarkedNode") + `]}`,
 		},
 		{
-			// KNOWN BUG: a marked field holding or returning a nil pointer is marshaled as
-			// null without an error. The executor only sees a nil interface as nil, and
-			// the pointer reaches it as a non-nil any.
-			// Expected: an error, and the null propagates to the parent, because the
-			// documentation of MarkNonNull says so for a marked field that resolves to nil.
-			// Issue: https://github.com/99designs/gqlgen/issues/4457
-			name:   "marked struct field holding a nil pointer stays null",
+			name:   "marked struct field holding a nil pointer nulls its parent",
 			marked: "value",
 			query:  `{ markedParent { name child { value } } }`,
-			want:   `{"data":{"markedParent":{"name":"parent","child":{"value":null}}}}`,
+			want: `{"data":{"markedParent":{"name":"parent","child":null}},"errors":[
+				` + nilMarked("value", "String") + `]}`,
 		},
 		{
-			// KNOWN BUG: as for the struct field above, a marked resolver that returns a
-			// nil pointer is marshaled as null without an error.
-			// Expected: an error, and the null propagates to the parent, because the
-			// documentation of MarkNonNull says so for a marked field that resolves to nil.
-			// Issue: https://github.com/99designs/gqlgen/issues/4457
-			name:   "marked resolver field returning a nil pointer stays null",
+			name:   "marked resolver field returning a nil pointer nulls its parent",
 			marked: "resolvedValue",
 			query:  `{ markedParent { name child { resolvedValue } } }`,
-			want:   `{"data":{"markedParent":{"name":"parent","child":{"resolvedValue":null}}}}`,
+			want: `{"data":{"markedParent":{"name":"parent","child":null}},"errors":[
+				` + nilMarked("resolvedValue", "String") + `]}`,
 		},
 	}
 	for _, tt := range tests {

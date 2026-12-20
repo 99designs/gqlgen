@@ -22,14 +22,15 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_SkipIncludeTestType_a = graphql.FieldInfo[*executionContext]{Object: "SkipIncludeTestType", Child: childFields_String}
+
 func (ec *executionContext) _SkipIncludeTestType_a(ctx context.Context, field graphql.CollectedField, obj *SkipIncludeTestType) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "SkipIncludeTestType", childFields_String, false, false)
-		},
+		&fieldInfo_SkipIncludeTestType_a,
 		func(ctx context.Context) (any, error) {
 			return obj.A, nil
 		},
@@ -43,14 +44,15 @@ func (ec *executionContext) _SkipIncludeTestType_a(ctx context.Context, field gr
 	)
 }
 
+var fieldInfo_SkipIncludeTestType_b = graphql.FieldInfo[*executionContext]{Object: "SkipIncludeTestType", Child: childFields_String}
+
 func (ec *executionContext) _SkipIncludeTestType_b(ctx context.Context, field graphql.CollectedField, obj *SkipIncludeTestType) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "SkipIncludeTestType", childFields_String, false, false)
-		},
+		&fieldInfo_SkipIncludeTestType_b,
 		func(ctx context.Context) (any, error) {
 			return obj.B, nil
 		},

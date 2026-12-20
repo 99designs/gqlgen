@@ -95,14 +95,15 @@ func (ec *executionContext) field_Query_users_args(ctx context.Context, rawArgs 
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_PageInfo_hasNextPage = graphql.FieldInfo[*executionContext]{Object: "PageInfo", Child: childFields_Boolean}
+
 func (ec *executionContext) _PageInfo_hasNextPage(ctx context.Context, field graphql.CollectedField, obj *models.PageInfo) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PageInfo", childFields_Boolean, false, false)
-		},
+		&fieldInfo_PageInfo_hasNextPage,
 		func(ctx context.Context) (any, error) {
 			return obj.HasNextPage, nil
 		},
@@ -114,14 +115,15 @@ func (ec *executionContext) _PageInfo_hasNextPage(ctx context.Context, field gra
 	)
 }
 
+var fieldInfo_PageInfo_hasPreviousPage = graphql.FieldInfo[*executionContext]{Object: "PageInfo", Child: childFields_Boolean}
+
 func (ec *executionContext) _PageInfo_hasPreviousPage(ctx context.Context, field graphql.CollectedField, obj *models.PageInfo) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PageInfo", childFields_Boolean, false, false)
-		},
+		&fieldInfo_PageInfo_hasPreviousPage,
 		func(ctx context.Context) (any, error) {
 			return obj.HasPreviousPage, nil
 		},
@@ -133,14 +135,15 @@ func (ec *executionContext) _PageInfo_hasPreviousPage(ctx context.Context, field
 	)
 }
 
+var fieldInfo_PageInfo_startCursor = graphql.FieldInfo[*executionContext]{Object: "PageInfo", Child: childFields_String}
+
 func (ec *executionContext) _PageInfo_startCursor(ctx context.Context, field graphql.CollectedField, obj *models.PageInfo) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PageInfo", childFields_String, false, false)
-		},
+		&fieldInfo_PageInfo_startCursor,
 		func(ctx context.Context) (any, error) {
 			return obj.StartCursor, nil
 		},
@@ -152,14 +155,15 @@ func (ec *executionContext) _PageInfo_startCursor(ctx context.Context, field gra
 	)
 }
 
+var fieldInfo_PageInfo_endCursor = graphql.FieldInfo[*executionContext]{Object: "PageInfo", Child: childFields_String}
+
 func (ec *executionContext) _PageInfo_endCursor(ctx context.Context, field graphql.CollectedField, obj *models.PageInfo) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "PageInfo", childFields_String, false, false)
-		},
+		&fieldInfo_PageInfo_endCursor,
 		func(ctx context.Context) (any, error) {
 			return obj.EndCursor, nil
 		},
@@ -171,14 +175,15 @@ func (ec *executionContext) _PageInfo_endCursor(ctx context.Context, field graph
 	)
 }
 
+var fieldInfo_Query_users = graphql.FieldInfo[*executionContext]{Object: "Query", ChildObject: "UserConnection", Args: (*executionContext).field_Query_users_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Query_users(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_users_args, "Query", ec.childFields_UserConnection, true, true, true)
-		},
+		&fieldInfo_Query_users,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.Query().Users(ctx, fc.Args["query"].(*string), fc.Args["first"].(*int), fc.Args["last"].(*int), fc.Args["before"].(*string), fc.Args["after"].(*string), fc.Args["orderBy"].(models.UserOrderBy))
@@ -191,14 +196,15 @@ func (ec *executionContext) _Query_users(ctx context.Context, field graphql.Coll
 	)
 }
 
+var fieldInfo_Query___type = graphql.FieldInfo[*executionContext]{Object: "Query", ChildObject: "__Type", Args: (*executionContext).field_Query___type_args, IsMethod: true}
+
 func (ec *executionContext) _Query___type(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query___type_args, "Query", ec.childFields___Type, true, false, true)
-		},
+		&fieldInfo_Query___type,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.IntrospectType(fc.Args["name"].(string))
@@ -211,14 +217,15 @@ func (ec *executionContext) _Query___type(ctx context.Context, field graphql.Col
 	)
 }
 
+var fieldInfo_Query___schema = graphql.FieldInfo[*executionContext]{Object: "Query", ChildObject: "__Schema", IsMethod: true}
+
 func (ec *executionContext) _Query___schema(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Query", ec.childFields___Schema, true, false)
-		},
+		&fieldInfo_Query___schema,
 		func(ctx context.Context) (any, error) {
 			return ec.IntrospectSchema()
 		},
@@ -230,14 +237,15 @@ func (ec *executionContext) _Query___schema(ctx context.Context, field graphql.C
 	)
 }
 
+var fieldInfo_User_firstName = graphql.FieldInfo[*executionContext]{Object: "User", Child: childFields_String}
+
 func (ec *executionContext) _User_firstName(ctx context.Context, field graphql.CollectedField, obj *models.User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", childFields_String, false, false)
-		},
+		&fieldInfo_User_firstName,
 		func(ctx context.Context) (any, error) {
 			return obj.FirstName, nil
 		},
@@ -249,14 +257,15 @@ func (ec *executionContext) _User_firstName(ctx context.Context, field graphql.C
 	)
 }
 
+var fieldInfo_User_lastName = graphql.FieldInfo[*executionContext]{Object: "User", Child: childFields_String}
+
 func (ec *executionContext) _User_lastName(ctx context.Context, field graphql.CollectedField, obj *models.User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", childFields_String, false, false)
-		},
+		&fieldInfo_User_lastName,
 		func(ctx context.Context) (any, error) {
 			return obj.LastName, nil
 		},
@@ -268,14 +277,15 @@ func (ec *executionContext) _User_lastName(ctx context.Context, field graphql.Co
 	)
 }
 
+var fieldInfo_User_email = graphql.FieldInfo[*executionContext]{Object: "User", Child: childFields_String}
+
 func (ec *executionContext) _User_email(ctx context.Context, field graphql.CollectedField, obj *models.User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", childFields_String, false, false)
-		},
+		&fieldInfo_User_email,
 		func(ctx context.Context) (any, error) {
 			return obj.Email, nil
 		},
@@ -287,14 +297,15 @@ func (ec *executionContext) _User_email(ctx context.Context, field graphql.Colle
 	)
 }
 
+var fieldInfo_UserConnection_edges = graphql.FieldInfo[*executionContext]{Object: "UserConnection", ChildObject: "UserEdge"}
+
 func (ec *executionContext) _UserConnection_edges(ctx context.Context, field graphql.CollectedField, obj *models.UserConnection) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "UserConnection", ec.childFields_UserEdge, false, false)
-		},
+		&fieldInfo_UserConnection_edges,
 		func(ctx context.Context) (any, error) {
 			return obj.Edges, nil
 		},
@@ -306,14 +317,15 @@ func (ec *executionContext) _UserConnection_edges(ctx context.Context, field gra
 	)
 }
 
+var fieldInfo_UserConnection_pageInfo = graphql.FieldInfo[*executionContext]{Object: "UserConnection", ChildObject: "PageInfo"}
+
 func (ec *executionContext) _UserConnection_pageInfo(ctx context.Context, field graphql.CollectedField, obj *models.UserConnection) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "UserConnection", ec.childFields_PageInfo, false, false)
-		},
+		&fieldInfo_UserConnection_pageInfo,
 		func(ctx context.Context) (any, error) {
 			return obj.PageInfo, nil
 		},
@@ -325,14 +337,15 @@ func (ec *executionContext) _UserConnection_pageInfo(ctx context.Context, field 
 	)
 }
 
+var fieldInfo_UserConnection_totalCount = graphql.FieldInfo[*executionContext]{Object: "UserConnection", Child: childFields_Int}
+
 func (ec *executionContext) _UserConnection_totalCount(ctx context.Context, field graphql.CollectedField, obj *models.UserConnection) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "UserConnection", childFields_Int, false, false)
-		},
+		&fieldInfo_UserConnection_totalCount,
 		func(ctx context.Context) (any, error) {
 			return obj.TotalCount, nil
 		},
@@ -344,14 +357,15 @@ func (ec *executionContext) _UserConnection_totalCount(ctx context.Context, fiel
 	)
 }
 
+var fieldInfo_UserEdge_cursor = graphql.FieldInfo[*executionContext]{Object: "UserEdge", Child: childFields_String}
+
 func (ec *executionContext) _UserEdge_cursor(ctx context.Context, field graphql.CollectedField, obj *models.UserEdge) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "UserEdge", childFields_String, false, false)
-		},
+		&fieldInfo_UserEdge_cursor,
 		func(ctx context.Context) (any, error) {
 			return obj.Cursor, nil
 		},
@@ -363,14 +377,15 @@ func (ec *executionContext) _UserEdge_cursor(ctx context.Context, field graphql.
 	)
 }
 
+var fieldInfo_UserEdge_node = graphql.FieldInfo[*executionContext]{Object: "UserEdge", ChildObject: "User"}
+
 func (ec *executionContext) _UserEdge_node(ctx context.Context, field graphql.CollectedField, obj *models.UserEdge) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "UserEdge", ec.childFields_User, false, false)
-		},
+		&fieldInfo_UserEdge_node,
 		func(ctx context.Context) (any, error) {
 			return obj.Node, nil
 		},

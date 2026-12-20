@@ -22,14 +22,15 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_AIt_id = graphql.FieldInfo[*executionContext]{Object: "AIt", Child: childFields_ID}
+
 func (ec *executionContext) _AIt_id(ctx context.Context, field graphql.CollectedField, obj *AIt) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "AIt", childFields_ID, false, false)
-		},
+		&fieldInfo_AIt_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
@@ -42,15 +43,16 @@ func (ec *executionContext) _AIt_id(ctx context.Context, field graphql.Collected
 		true,
 	)
 }
+
+var fieldInfo_AbIt_id = graphql.FieldInfo[*executionContext]{Object: "AbIt", Child: childFields_ID}
 
 func (ec *executionContext) _AbIt_id(ctx context.Context, field graphql.CollectedField, obj *AbIt) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "AbIt", childFields_ID, false, false)
-		},
+		&fieldInfo_AbIt_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
@@ -63,15 +65,16 @@ func (ec *executionContext) _AbIt_id(ctx context.Context, field graphql.Collecte
 		true,
 	)
 }
+
+var fieldInfo_XXIt_id = graphql.FieldInfo[*executionContext]{Object: "XXIt", Child: childFields_ID}
 
 func (ec *executionContext) _XXIt_id(ctx context.Context, field graphql.CollectedField, obj *XXIt) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "XXIt", childFields_ID, false, false)
-		},
+		&fieldInfo_XXIt_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
@@ -84,15 +87,16 @@ func (ec *executionContext) _XXIt_id(ctx context.Context, field graphql.Collecte
 		true,
 	)
 }
+
+var fieldInfo_XxIt_id = graphql.FieldInfo[*executionContext]{Object: "XxIt", Child: childFields_ID}
 
 func (ec *executionContext) _XxIt_id(ctx context.Context, field graphql.CollectedField, obj *XxIt) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "XxIt", childFields_ID, false, false)
-		},
+		&fieldInfo_XxIt_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
@@ -105,15 +109,16 @@ func (ec *executionContext) _XxIt_id(ctx context.Context, field graphql.Collecte
 		true,
 	)
 }
+
+var fieldInfo_asdfIt_id = graphql.FieldInfo[*executionContext]{Object: "asdfIt", Child: childFields_ID}
 
 func (ec *executionContext) _asdfIt_id(ctx context.Context, field graphql.CollectedField, obj *AsdfIt) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "asdfIt", childFields_ID, false, false)
-		},
+		&fieldInfo_asdfIt_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
@@ -127,14 +132,15 @@ func (ec *executionContext) _asdfIt_id(ctx context.Context, field graphql.Collec
 	)
 }
 
+var fieldInfo_iIt_id = graphql.FieldInfo[*executionContext]{Object: "iIt", Child: childFields_ID}
+
 func (ec *executionContext) _iIt_id(ctx context.Context, field graphql.CollectedField, obj *IIt) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "iIt", childFields_ID, false, false)
-		},
+		&fieldInfo_iIt_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},

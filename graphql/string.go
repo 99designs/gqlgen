@@ -13,7 +13,10 @@ const encodeHex = "0123456789ABCDEF"
 //
 // It is kept out of the inliner: generated code calls it from every object
 // marshaler, for __typename, and each inlined copy compiles a copy of its
-// closure. See NewScalarFieldContext for what that costs.
+// closure. On a schema with 8,000 fields, keeping this and the scalar field
+// context constructor of the time out of the inliner took the memory to compile
+// the generated package from 8.0 to 7.1 GB, while a full introspection query on
+// that schema got about 2% slower and a typical query no slower.
 //
 //go:noinline
 func MarshalString(s string) Marshaler {

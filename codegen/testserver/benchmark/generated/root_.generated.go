@@ -5,7 +5,7 @@ package generated
 import (
 	"bytes"
 	"context"
-	"fmt"
+	"errors"
 	"sync/atomic"
 
 	"github.com/99designs/gqlgen/codegen/testserver/benchmark/generated/models"
@@ -318,174 +318,164 @@ type Query {
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
-// childFields_* are the FieldContext.Child values, one per type that fields return rather
-// than one per field: a shared value for scalars, enums, interfaces and unions, and a
-// dispatcher over the type's fields for objects.
-var childFields_Boolean = graphql.NoChildFields("Boolean")
-var childFields_Int = graphql.NoChildFields("Int")
+// childFields_* are the FieldContext.Child of fields whose type has no fields to select,
+// one per type, shared by every field returning it. Fields returning an object get theirs
+// from graphql.NewFieldContext, which finds the child fields through LookupFieldInfo.
 
-func (ec *executionContext) childFields_PageInfo(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "hasNextPage":
-		return graphql.NewChildFieldContext(field, "PageInfo", childFields_Boolean, false, false)
-	case "hasPreviousPage":
-		return graphql.NewChildFieldContext(field, "PageInfo", childFields_Boolean, false, false)
-	case "startCursor":
-		return graphql.NewChildFieldContext(field, "PageInfo", childFields_String, false, false)
-	case "endCursor":
-		return graphql.NewChildFieldContext(field, "PageInfo", childFields_String, false, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type PageInfo", field.Name)
+func childFields_Boolean(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type Boolean does not have child fields")
 }
 
-var childFields_String = graphql.NoChildFields("String")
-
-func (ec *executionContext) childFields_User(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "firstName":
-		return graphql.NewChildFieldContext(field, "User", childFields_String, false, false)
-	case "lastName":
-		return graphql.NewChildFieldContext(field, "User", childFields_String, false, false)
-	case "email":
-		return graphql.NewChildFieldContext(field, "User", childFields_String, false, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type User", field.Name)
+func childFields_Int(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type Int does not have child fields")
 }
 
-func (ec *executionContext) childFields_UserConnection(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "edges":
-		return graphql.NewChildFieldContext(field, "UserConnection", ec.childFields_UserEdge, false, false)
-	case "pageInfo":
-		return graphql.NewChildFieldContext(field, "UserConnection", ec.childFields_PageInfo, false, false)
-	case "totalCount":
-		return graphql.NewChildFieldContext(field, "UserConnection", childFields_Int, false, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type UserConnection", field.Name)
+func childFields_String(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type String does not have child fields")
 }
 
-func (ec *executionContext) childFields_UserEdge(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "cursor":
-		return graphql.NewChildFieldContext(field, "UserEdge", childFields_String, false, false)
-	case "node":
-		return graphql.NewChildFieldContext(field, "UserEdge", ec.childFields_User, false, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type UserEdge", field.Name)
+func childFields___DirectiveLocation(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type __DirectiveLocation does not have child fields")
 }
 
-func (ec *executionContext) childFields___Directive(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "name":
-		return graphql.NewChildFieldContext(field, "__Directive", childFields_String, false, false)
-	case "description":
-		return graphql.NewChildFieldContext(field, "__Directive", childFields_String, true, false)
-	case "isRepeatable":
-		return graphql.NewChildFieldContext(field, "__Directive", childFields_Boolean, false, false)
-	case "locations":
-		return graphql.NewChildFieldContext(field, "__Directive", childFields___DirectiveLocation, false, false)
-	case "args":
-		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Directive_args_args, "__Directive", ec.childFields___InputValue, true, false, true)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type __Directive", field.Name)
+func childFields___TypeKind(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type __TypeKind does not have child fields")
 }
 
-var childFields___DirectiveLocation = graphql.NoChildFields("__DirectiveLocation")
-
-func (ec *executionContext) childFields___EnumValue(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "name":
-		return graphql.NewChildFieldContext(field, "__EnumValue", childFields_String, false, false)
-	case "description":
-		return graphql.NewChildFieldContext(field, "__EnumValue", childFields_String, true, false)
-	case "isDeprecated":
-		return graphql.NewChildFieldContext(field, "__EnumValue", childFields_Boolean, true, false)
-	case "deprecationReason":
-		return graphql.NewChildFieldContext(field, "__EnumValue", childFields_String, true, false)
+// LookupFieldInfo implements graphql.FieldInfoLookup. It looks fields up by name because
+// the fieldInfo_* variables cannot refer to it: it refers to all of them.
+func (ec *executionContext) LookupFieldInfo(object, field string) *graphql.FieldInfo[*executionContext] {
+	switch object {
+	case "PageInfo":
+		switch field {
+		case "hasNextPage":
+			return &fieldInfo_PageInfo_hasNextPage
+		case "hasPreviousPage":
+			return &fieldInfo_PageInfo_hasPreviousPage
+		case "startCursor":
+			return &fieldInfo_PageInfo_startCursor
+		case "endCursor":
+			return &fieldInfo_PageInfo_endCursor
+		}
+	case "User":
+		switch field {
+		case "firstName":
+			return &fieldInfo_User_firstName
+		case "lastName":
+			return &fieldInfo_User_lastName
+		case "email":
+			return &fieldInfo_User_email
+		}
+	case "UserConnection":
+		switch field {
+		case "edges":
+			return &fieldInfo_UserConnection_edges
+		case "pageInfo":
+			return &fieldInfo_UserConnection_pageInfo
+		case "totalCount":
+			return &fieldInfo_UserConnection_totalCount
+		}
+	case "UserEdge":
+		switch field {
+		case "cursor":
+			return &fieldInfo_UserEdge_cursor
+		case "node":
+			return &fieldInfo_UserEdge_node
+		}
+	case "__Directive":
+		switch field {
+		case "name":
+			return &fieldInfo___Directive_name
+		case "description":
+			return &fieldInfo___Directive_description
+		case "isRepeatable":
+			return &fieldInfo___Directive_isRepeatable
+		case "locations":
+			return &fieldInfo___Directive_locations
+		case "args":
+			return &fieldInfo___Directive_args
+		}
+	case "__EnumValue":
+		switch field {
+		case "name":
+			return &fieldInfo___EnumValue_name
+		case "description":
+			return &fieldInfo___EnumValue_description
+		case "isDeprecated":
+			return &fieldInfo___EnumValue_isDeprecated
+		case "deprecationReason":
+			return &fieldInfo___EnumValue_deprecationReason
+		}
+	case "__Field":
+		switch field {
+		case "name":
+			return &fieldInfo___Field_name
+		case "description":
+			return &fieldInfo___Field_description
+		case "args":
+			return &fieldInfo___Field_args
+		case "type":
+			return &fieldInfo___Field_type
+		case "isDeprecated":
+			return &fieldInfo___Field_isDeprecated
+		case "deprecationReason":
+			return &fieldInfo___Field_deprecationReason
+		}
+	case "__InputValue":
+		switch field {
+		case "name":
+			return &fieldInfo___InputValue_name
+		case "description":
+			return &fieldInfo___InputValue_description
+		case "type":
+			return &fieldInfo___InputValue_type
+		case "defaultValue":
+			return &fieldInfo___InputValue_defaultValue
+		case "isDeprecated":
+			return &fieldInfo___InputValue_isDeprecated
+		case "deprecationReason":
+			return &fieldInfo___InputValue_deprecationReason
+		}
+	case "__Schema":
+		switch field {
+		case "description":
+			return &fieldInfo___Schema_description
+		case "types":
+			return &fieldInfo___Schema_types
+		case "queryType":
+			return &fieldInfo___Schema_queryType
+		case "mutationType":
+			return &fieldInfo___Schema_mutationType
+		case "subscriptionType":
+			return &fieldInfo___Schema_subscriptionType
+		case "directives":
+			return &fieldInfo___Schema_directives
+		}
+	case "__Type":
+		switch field {
+		case "kind":
+			return &fieldInfo___Type_kind
+		case "name":
+			return &fieldInfo___Type_name
+		case "description":
+			return &fieldInfo___Type_description
+		case "specifiedByURL":
+			return &fieldInfo___Type_specifiedByURL
+		case "fields":
+			return &fieldInfo___Type_fields
+		case "interfaces":
+			return &fieldInfo___Type_interfaces
+		case "possibleTypes":
+			return &fieldInfo___Type_possibleTypes
+		case "enumValues":
+			return &fieldInfo___Type_enumValues
+		case "inputFields":
+			return &fieldInfo___Type_inputFields
+		case "ofType":
+			return &fieldInfo___Type_ofType
+		case "isOneOf":
+			return &fieldInfo___Type_isOneOf
+		}
 	}
-	return nil, fmt.Errorf("no field named %q was found under type __EnumValue", field.Name)
+	return nil
 }
-
-func (ec *executionContext) childFields___Field(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "name":
-		return graphql.NewChildFieldContext(field, "__Field", childFields_String, false, false)
-	case "description":
-		return graphql.NewChildFieldContext(field, "__Field", childFields_String, true, false)
-	case "args":
-		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Field_args_args, "__Field", ec.childFields___InputValue, true, false, true)
-	case "type":
-		return graphql.NewChildFieldContext(field, "__Field", ec.childFields___Type, false, false)
-	case "isDeprecated":
-		return graphql.NewChildFieldContext(field, "__Field", childFields_Boolean, true, false)
-	case "deprecationReason":
-		return graphql.NewChildFieldContext(field, "__Field", childFields_String, true, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type __Field", field.Name)
-}
-
-func (ec *executionContext) childFields___InputValue(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "name":
-		return graphql.NewChildFieldContext(field, "__InputValue", childFields_String, false, false)
-	case "description":
-		return graphql.NewChildFieldContext(field, "__InputValue", childFields_String, true, false)
-	case "type":
-		return graphql.NewChildFieldContext(field, "__InputValue", ec.childFields___Type, false, false)
-	case "defaultValue":
-		return graphql.NewChildFieldContext(field, "__InputValue", childFields_String, false, false)
-	case "isDeprecated":
-		return graphql.NewChildFieldContext(field, "__InputValue", childFields_Boolean, true, false)
-	case "deprecationReason":
-		return graphql.NewChildFieldContext(field, "__InputValue", childFields_String, true, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type __InputValue", field.Name)
-}
-
-func (ec *executionContext) childFields___Schema(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "description":
-		return graphql.NewChildFieldContext(field, "__Schema", childFields_String, true, false)
-	case "types":
-		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Type, true, false)
-	case "queryType":
-		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Type, true, false)
-	case "mutationType":
-		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Type, true, false)
-	case "subscriptionType":
-		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Type, true, false)
-	case "directives":
-		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Directive, true, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type __Schema", field.Name)
-}
-
-func (ec *executionContext) childFields___Type(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "kind":
-		return graphql.NewChildFieldContext(field, "__Type", childFields___TypeKind, true, false)
-	case "name":
-		return graphql.NewChildFieldContext(field, "__Type", childFields_String, true, false)
-	case "description":
-		return graphql.NewChildFieldContext(field, "__Type", childFields_String, true, false)
-	case "specifiedByURL":
-		return graphql.NewChildFieldContext(field, "__Type", childFields_String, true, false)
-	case "fields":
-		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_fields_args, "__Type", ec.childFields___Field, true, false, true)
-	case "interfaces":
-		return graphql.NewChildFieldContext(field, "__Type", ec.childFields___Type, true, false)
-	case "possibleTypes":
-		return graphql.NewChildFieldContext(field, "__Type", ec.childFields___Type, true, false)
-	case "enumValues":
-		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_enumValues_args, "__Type", ec.childFields___EnumValue, true, false, true)
-	case "inputFields":
-		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_inputFields_args, "__Type", ec.childFields___InputValue, true, false, true)
-	case "ofType":
-		return graphql.NewChildFieldContext(field, "__Type", ec.childFields___Type, true, false)
-	case "isOneOf":
-		return graphql.NewChildFieldContext(field, "__Type", childFields_Boolean, true, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type __Type", field.Name)
-}
-
-var childFields___TypeKind = graphql.NoChildFields("__TypeKind")

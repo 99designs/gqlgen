@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -580,211 +581,206 @@ var sources = []*ast.Source{
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 
-// childFields_* are the FieldContext.Child values, one per type that fields return rather
-// than one per field: a shared value for scalars, enums, interfaces and unions, and a
-// dispatcher over the type's fields for objects.
-var childFields_Animal = graphql.AbstractChildFields("INTERFACE")
-var childFields_Boolean = graphql.NoChildFields("Boolean")
-var childFields_ID = graphql.NoChildFields("ID")
+// childFields_* are the FieldContext.Child of fields whose type has no fields to select,
+// one per type, shared by every field returning it. Fields returning an object get theirs
+// from graphql.NewFieldContext, which finds the child fields through LookupFieldInfo.
 
-func (ec *executionContext) childFields_Image(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "url":
-		return graphql.NewChildFieldContext(field, "Image", childFields_String, false, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type Image", field.Name)
+func childFields_Animal(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("FieldContext.Child cannot be called on type INTERFACE")
 }
 
-var childFields_Int = graphql.NoChildFields("Int")
-var childFields_Pet = graphql.AbstractChildFields("INTERFACE")
-
-func (ec *executionContext) childFields_Profile(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "id":
-		return graphql.NewChildFieldContext(field, "Profile", childFields_ID, false, false)
-	case "coverBatch":
-		return graphql.NewChildFieldContext(field, "Profile", ec.childFields_Image, true, true)
-	case "coverNonBatch":
-		return graphql.NewChildFieldContext(field, "Profile", ec.childFields_Image, true, true)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type Profile", field.Name)
+func childFields_Boolean(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type Boolean does not have child fields")
 }
 
-func (ec *executionContext) childFields_ProfileEdge(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "node":
-		return graphql.NewChildFieldContext(field, "ProfileEdge", ec.childFields_Profile, true, true)
-	case "cursor":
-		return graphql.NewChildFieldContext(field, "ProfileEdge", childFields_ID, false, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type ProfileEdge", field.Name)
+func childFields_ID(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type ID does not have child fields")
 }
 
-func (ec *executionContext) childFields_ProfilesConnection(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "edges":
-		return graphql.NewChildFieldContext(field, "ProfilesConnection", ec.childFields_ProfileEdge, false, false)
-	case "totalCount":
-		return graphql.NewChildFieldContext(field, "ProfilesConnection", childFields_Int, false, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type ProfilesConnection", field.Name)
+func childFields_Int(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type Int does not have child fields")
 }
 
-var childFields_String = graphql.NoChildFields("String")
-
-func (ec *executionContext) childFields_User(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "nullableBatch":
-		return graphql.NewChildFieldContext(field, "User", ec.childFields_Profile, true, true)
-	case "nullableNonBatch":
-		return graphql.NewChildFieldContext(field, "User", ec.childFields_Profile, true, true)
-	case "nullableBatchWithArg":
-		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_User_nullableBatchWithArg_args, "User", ec.childFields_Profile, true, true, true)
-	case "nullableNonBatchWithArg":
-		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_User_nullableNonBatchWithArg_args, "User", ec.childFields_Profile, true, true, true)
-	case "nonNullableBatch":
-		return graphql.NewChildFieldContext(field, "User", ec.childFields_Profile, true, true)
-	case "nonNullableNonBatch":
-		return graphql.NewChildFieldContext(field, "User", ec.childFields_Profile, true, true)
-	case "directiveNullableBatch":
-		return graphql.NewChildFieldContext(field, "User", ec.childFields_Profile, true, true)
-	case "directiveNullableNonBatch":
-		return graphql.NewChildFieldContext(field, "User", ec.childFields_Profile, true, true)
-	case "directiveNullableBatchWithArg":
-		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_User_directiveNullableBatchWithArg_args, "User", ec.childFields_Profile, true, true, true)
-	case "directiveNullableNonBatchWithArg":
-		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_User_directiveNullableNonBatchWithArg_args, "User", ec.childFields_Profile, true, true, true)
-	case "directiveNonNullableBatch":
-		return graphql.NewChildFieldContext(field, "User", ec.childFields_Profile, true, true)
-	case "directiveNonNullableNonBatch":
-		return graphql.NewChildFieldContext(field, "User", ec.childFields_Profile, true, true)
-	case "profileBatch":
-		return graphql.NewChildFieldContext(field, "User", ec.childFields_Profile, true, true)
-	case "profileNonBatch":
-		return graphql.NewChildFieldContext(field, "User", ec.childFields_Profile, true, true)
-	case "profileConnectionBatch":
-		return graphql.NewChildFieldContext(field, "User", ec.childFields_ProfilesConnection, true, true)
-	case "profileConnectionNonBatch":
-		return graphql.NewChildFieldContext(field, "User", ec.childFields_ProfilesConnection, true, true)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type User", field.Name)
+func childFields_Pet(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("FieldContext.Child cannot be called on type INTERFACE")
 }
 
-func (ec *executionContext) childFields___Directive(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "name":
-		return graphql.NewChildFieldContext(field, "__Directive", childFields_String, false, false)
-	case "description":
-		return graphql.NewChildFieldContext(field, "__Directive", childFields_String, true, false)
-	case "isRepeatable":
-		return graphql.NewChildFieldContext(field, "__Directive", childFields_Boolean, false, false)
-	case "locations":
-		return graphql.NewChildFieldContext(field, "__Directive", childFields___DirectiveLocation, false, false)
-	case "args":
-		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Directive_args_args, "__Directive", ec.childFields___InputValue, true, false, true)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type __Directive", field.Name)
+func childFields_String(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type String does not have child fields")
 }
 
-var childFields___DirectiveLocation = graphql.NoChildFields("__DirectiveLocation")
-
-func (ec *executionContext) childFields___EnumValue(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "name":
-		return graphql.NewChildFieldContext(field, "__EnumValue", childFields_String, false, false)
-	case "description":
-		return graphql.NewChildFieldContext(field, "__EnumValue", childFields_String, true, false)
-	case "isDeprecated":
-		return graphql.NewChildFieldContext(field, "__EnumValue", childFields_Boolean, true, false)
-	case "deprecationReason":
-		return graphql.NewChildFieldContext(field, "__EnumValue", childFields_String, true, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type __EnumValue", field.Name)
+func childFields___DirectiveLocation(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type __DirectiveLocation does not have child fields")
 }
 
-func (ec *executionContext) childFields___Field(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "name":
-		return graphql.NewChildFieldContext(field, "__Field", childFields_String, false, false)
-	case "description":
-		return graphql.NewChildFieldContext(field, "__Field", childFields_String, true, false)
-	case "args":
-		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Field_args_args, "__Field", ec.childFields___InputValue, true, false, true)
-	case "type":
-		return graphql.NewChildFieldContext(field, "__Field", ec.childFields___Type, false, false)
-	case "isDeprecated":
-		return graphql.NewChildFieldContext(field, "__Field", childFields_Boolean, true, false)
-	case "deprecationReason":
-		return graphql.NewChildFieldContext(field, "__Field", childFields_String, true, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type __Field", field.Name)
+func childFields___TypeKind(context.Context, graphql.CollectedField) (*graphql.FieldContext, error) {
+	return nil, errors.New("field of type __TypeKind does not have child fields")
 }
 
-func (ec *executionContext) childFields___InputValue(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "name":
-		return graphql.NewChildFieldContext(field, "__InputValue", childFields_String, false, false)
-	case "description":
-		return graphql.NewChildFieldContext(field, "__InputValue", childFields_String, true, false)
-	case "type":
-		return graphql.NewChildFieldContext(field, "__InputValue", ec.childFields___Type, false, false)
-	case "defaultValue":
-		return graphql.NewChildFieldContext(field, "__InputValue", childFields_String, false, false)
-	case "isDeprecated":
-		return graphql.NewChildFieldContext(field, "__InputValue", childFields_Boolean, true, false)
-	case "deprecationReason":
-		return graphql.NewChildFieldContext(field, "__InputValue", childFields_String, true, false)
+// LookupFieldInfo implements graphql.FieldInfoLookup. It looks fields up by name because
+// the fieldInfo_* variables cannot refer to it: it refers to all of them.
+func (ec *executionContext) LookupFieldInfo(object, field string) *graphql.FieldInfo[*executionContext] {
+	switch object {
+	case "Image":
+		switch field {
+		case "url":
+			return &fieldInfo_Image_url
+		}
+	case "Profile":
+		switch field {
+		case "id":
+			return &fieldInfo_Profile_id
+		case "coverBatch":
+			return &fieldInfo_Profile_coverBatch
+		case "coverNonBatch":
+			return &fieldInfo_Profile_coverNonBatch
+		}
+	case "ProfileEdge":
+		switch field {
+		case "node":
+			return &fieldInfo_ProfileEdge_node
+		case "cursor":
+			return &fieldInfo_ProfileEdge_cursor
+		}
+	case "ProfilesConnection":
+		switch field {
+		case "edges":
+			return &fieldInfo_ProfilesConnection_edges
+		case "totalCount":
+			return &fieldInfo_ProfilesConnection_totalCount
+		}
+	case "User":
+		switch field {
+		case "nullableBatch":
+			return &fieldInfo_User_nullableBatch
+		case "nullableNonBatch":
+			return &fieldInfo_User_nullableNonBatch
+		case "nullableBatchWithArg":
+			return &fieldInfo_User_nullableBatchWithArg
+		case "nullableNonBatchWithArg":
+			return &fieldInfo_User_nullableNonBatchWithArg
+		case "nonNullableBatch":
+			return &fieldInfo_User_nonNullableBatch
+		case "nonNullableNonBatch":
+			return &fieldInfo_User_nonNullableNonBatch
+		case "directiveNullableBatch":
+			return &fieldInfo_User_directiveNullableBatch
+		case "directiveNullableNonBatch":
+			return &fieldInfo_User_directiveNullableNonBatch
+		case "directiveNullableBatchWithArg":
+			return &fieldInfo_User_directiveNullableBatchWithArg
+		case "directiveNullableNonBatchWithArg":
+			return &fieldInfo_User_directiveNullableNonBatchWithArg
+		case "directiveNonNullableBatch":
+			return &fieldInfo_User_directiveNonNullableBatch
+		case "directiveNonNullableNonBatch":
+			return &fieldInfo_User_directiveNonNullableNonBatch
+		case "profileBatch":
+			return &fieldInfo_User_profileBatch
+		case "profileNonBatch":
+			return &fieldInfo_User_profileNonBatch
+		case "profileConnectionBatch":
+			return &fieldInfo_User_profileConnectionBatch
+		case "profileConnectionNonBatch":
+			return &fieldInfo_User_profileConnectionNonBatch
+		}
+	case "__Directive":
+		switch field {
+		case "name":
+			return &fieldInfo___Directive_name
+		case "description":
+			return &fieldInfo___Directive_description
+		case "isRepeatable":
+			return &fieldInfo___Directive_isRepeatable
+		case "locations":
+			return &fieldInfo___Directive_locations
+		case "args":
+			return &fieldInfo___Directive_args
+		}
+	case "__EnumValue":
+		switch field {
+		case "name":
+			return &fieldInfo___EnumValue_name
+		case "description":
+			return &fieldInfo___EnumValue_description
+		case "isDeprecated":
+			return &fieldInfo___EnumValue_isDeprecated
+		case "deprecationReason":
+			return &fieldInfo___EnumValue_deprecationReason
+		}
+	case "__Field":
+		switch field {
+		case "name":
+			return &fieldInfo___Field_name
+		case "description":
+			return &fieldInfo___Field_description
+		case "args":
+			return &fieldInfo___Field_args
+		case "type":
+			return &fieldInfo___Field_type
+		case "isDeprecated":
+			return &fieldInfo___Field_isDeprecated
+		case "deprecationReason":
+			return &fieldInfo___Field_deprecationReason
+		}
+	case "__InputValue":
+		switch field {
+		case "name":
+			return &fieldInfo___InputValue_name
+		case "description":
+			return &fieldInfo___InputValue_description
+		case "type":
+			return &fieldInfo___InputValue_type
+		case "defaultValue":
+			return &fieldInfo___InputValue_defaultValue
+		case "isDeprecated":
+			return &fieldInfo___InputValue_isDeprecated
+		case "deprecationReason":
+			return &fieldInfo___InputValue_deprecationReason
+		}
+	case "__Schema":
+		switch field {
+		case "description":
+			return &fieldInfo___Schema_description
+		case "types":
+			return &fieldInfo___Schema_types
+		case "queryType":
+			return &fieldInfo___Schema_queryType
+		case "mutationType":
+			return &fieldInfo___Schema_mutationType
+		case "subscriptionType":
+			return &fieldInfo___Schema_subscriptionType
+		case "directives":
+			return &fieldInfo___Schema_directives
+		}
+	case "__Type":
+		switch field {
+		case "kind":
+			return &fieldInfo___Type_kind
+		case "name":
+			return &fieldInfo___Type_name
+		case "description":
+			return &fieldInfo___Type_description
+		case "specifiedByURL":
+			return &fieldInfo___Type_specifiedByURL
+		case "fields":
+			return &fieldInfo___Type_fields
+		case "interfaces":
+			return &fieldInfo___Type_interfaces
+		case "possibleTypes":
+			return &fieldInfo___Type_possibleTypes
+		case "enumValues":
+			return &fieldInfo___Type_enumValues
+		case "inputFields":
+			return &fieldInfo___Type_inputFields
+		case "ofType":
+			return &fieldInfo___Type_ofType
+		case "isOneOf":
+			return &fieldInfo___Type_isOneOf
+		}
 	}
-	return nil, fmt.Errorf("no field named %q was found under type __InputValue", field.Name)
+	return nil
 }
-
-func (ec *executionContext) childFields___Schema(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "description":
-		return graphql.NewChildFieldContext(field, "__Schema", childFields_String, true, false)
-	case "types":
-		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Type, true, false)
-	case "queryType":
-		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Type, true, false)
-	case "mutationType":
-		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Type, true, false)
-	case "subscriptionType":
-		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Type, true, false)
-	case "directives":
-		return graphql.NewChildFieldContext(field, "__Schema", ec.childFields___Directive, true, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type __Schema", field.Name)
-}
-
-func (ec *executionContext) childFields___Type(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "kind":
-		return graphql.NewChildFieldContext(field, "__Type", childFields___TypeKind, true, false)
-	case "name":
-		return graphql.NewChildFieldContext(field, "__Type", childFields_String, true, false)
-	case "description":
-		return graphql.NewChildFieldContext(field, "__Type", childFields_String, true, false)
-	case "specifiedByURL":
-		return graphql.NewChildFieldContext(field, "__Type", childFields_String, true, false)
-	case "fields":
-		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_fields_args, "__Type", ec.childFields___Field, true, false, true)
-	case "interfaces":
-		return graphql.NewChildFieldContext(field, "__Type", ec.childFields___Type, true, false)
-	case "possibleTypes":
-		return graphql.NewChildFieldContext(field, "__Type", ec.childFields___Type, true, false)
-	case "enumValues":
-		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_enumValues_args, "__Type", ec.childFields___EnumValue, true, false, true)
-	case "inputFields":
-		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_inputFields_args, "__Type", ec.childFields___InputValue, true, false, true)
-	case "ofType":
-		return graphql.NewChildFieldContext(field, "__Type", ec.childFields___Type, true, false)
-	case "isOneOf":
-		return graphql.NewChildFieldContext(field, "__Type", childFields_Boolean, true, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type __Type", field.Name)
-}
-
-var childFields___TypeKind = graphql.NoChildFields("__TypeKind")
 
 // endregion ************************** internal!.gotpl ***************************
 
@@ -934,14 +930,15 @@ func (ec *executionContext) field___Type_inputFields_args(ctx context.Context, r
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_Cat_id = graphql.FieldInfo[*executionContext]{Object: "Cat", Child: childFields_ID}
+
 func (ec *executionContext) _Cat_id(ctx context.Context, field graphql.CollectedField, obj *Cat) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Cat", childFields_ID, false, false)
-		},
+		&fieldInfo_Cat_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
@@ -953,14 +950,15 @@ func (ec *executionContext) _Cat_id(ctx context.Context, field graphql.Collected
 	)
 }
 
+var fieldInfo_Cat_batchProp = graphql.FieldInfo[*executionContext]{Object: "Cat", Child: childFields_String, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Cat_batchProp(ctx context.Context, field graphql.CollectedField, obj *Cat) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Cat", childFields_String, true, true)
-		},
+		&fieldInfo_Cat_batchProp,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_Cat_batchProp(ctx, field, obj)
 		},
@@ -995,14 +993,15 @@ func (ec *executionContext) resolveBatch_Cat_batchProp(ctx context.Context, fiel
 	)
 }
 
+var fieldInfo_Dog_id = graphql.FieldInfo[*executionContext]{Object: "Dog", Child: childFields_ID}
+
 func (ec *executionContext) _Dog_id(ctx context.Context, field graphql.CollectedField, obj *Dog) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Dog", childFields_ID, false, false)
-		},
+		&fieldInfo_Dog_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
@@ -1014,14 +1013,15 @@ func (ec *executionContext) _Dog_id(ctx context.Context, field graphql.Collected
 	)
 }
 
+var fieldInfo_Dog_batchProp = graphql.FieldInfo[*executionContext]{Object: "Dog", Child: childFields_String, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Dog_batchProp(ctx context.Context, field graphql.CollectedField, obj *Dog) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Dog", childFields_String, true, true)
-		},
+		&fieldInfo_Dog_batchProp,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_Dog_batchProp(ctx, field, obj)
 		},
@@ -1056,14 +1056,15 @@ func (ec *executionContext) resolveBatch_Dog_batchProp(ctx context.Context, fiel
 	)
 }
 
+var fieldInfo_DomesticCat_id = graphql.FieldInfo[*executionContext]{Object: "DomesticCat", Child: childFields_ID}
+
 func (ec *executionContext) _DomesticCat_id(ctx context.Context, field graphql.CollectedField, obj *DomesticCat) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "DomesticCat", childFields_ID, false, false)
-		},
+		&fieldInfo_DomesticCat_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
@@ -1075,14 +1076,15 @@ func (ec *executionContext) _DomesticCat_id(ctx context.Context, field graphql.C
 	)
 }
 
+var fieldInfo_DomesticCat_batchProp = graphql.FieldInfo[*executionContext]{Object: "DomesticCat", Child: childFields_String, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _DomesticCat_batchProp(ctx context.Context, field graphql.CollectedField, obj *DomesticCat) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "DomesticCat", childFields_String, true, true)
-		},
+		&fieldInfo_DomesticCat_batchProp,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_DomesticCat_batchProp(ctx, field, obj)
 		},
@@ -1117,14 +1119,15 @@ func (ec *executionContext) resolveBatch_DomesticCat_batchProp(ctx context.Conte
 	)
 }
 
+var fieldInfo_DomesticCat_name = graphql.FieldInfo[*executionContext]{Object: "DomesticCat", Child: childFields_String}
+
 func (ec *executionContext) _DomesticCat_name(ctx context.Context, field graphql.CollectedField, obj *DomesticCat) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "DomesticCat", childFields_String, false, false)
-		},
+		&fieldInfo_DomesticCat_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
@@ -1136,14 +1139,15 @@ func (ec *executionContext) _DomesticCat_name(ctx context.Context, field graphql
 	)
 }
 
+var fieldInfo_DomesticCat_batchName = graphql.FieldInfo[*executionContext]{Object: "DomesticCat", Child: childFields_String, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _DomesticCat_batchName(ctx context.Context, field graphql.CollectedField, obj *DomesticCat) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "DomesticCat", childFields_String, true, true)
-		},
+		&fieldInfo_DomesticCat_batchName,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_DomesticCat_batchName(ctx, field, obj)
 		},
@@ -1178,14 +1182,15 @@ func (ec *executionContext) resolveBatch_DomesticCat_batchName(ctx context.Conte
 	)
 }
 
+var fieldInfo_Image_url = graphql.FieldInfo[*executionContext]{Object: "Image", Child: childFields_String}
+
 func (ec *executionContext) _Image_url(ctx context.Context, field graphql.CollectedField, obj *Image) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Image", childFields_String, false, false)
-		},
+		&fieldInfo_Image_url,
 		func(ctx context.Context) (any, error) {
 			return obj.URL, nil
 		},
@@ -1197,14 +1202,15 @@ func (ec *executionContext) _Image_url(ctx context.Context, field graphql.Collec
 	)
 }
 
+var fieldInfo_Pig_id = graphql.FieldInfo[*executionContext]{Object: "Pig", Child: childFields_ID}
+
 func (ec *executionContext) _Pig_id(ctx context.Context, field graphql.CollectedField, obj *Pig) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Pig", childFields_ID, false, false)
-		},
+		&fieldInfo_Pig_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
@@ -1216,14 +1222,15 @@ func (ec *executionContext) _Pig_id(ctx context.Context, field graphql.Collected
 	)
 }
 
+var fieldInfo_Pig_batchProp = graphql.FieldInfo[*executionContext]{Object: "Pig", Child: childFields_String, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Pig_batchProp(ctx context.Context, field graphql.CollectedField, obj *Pig) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Pig", childFields_String, true, true)
-		},
+		&fieldInfo_Pig_batchProp,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_Pig_batchProp(ctx, field, obj)
 		},
@@ -1258,14 +1265,15 @@ func (ec *executionContext) resolveBatch_Pig_batchProp(ctx context.Context, fiel
 	)
 }
 
+var fieldInfo_Profile_id = graphql.FieldInfo[*executionContext]{Object: "Profile", Child: childFields_ID}
+
 func (ec *executionContext) _Profile_id(ctx context.Context, field graphql.CollectedField, obj *Profile) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Profile", childFields_ID, false, false)
-		},
+		&fieldInfo_Profile_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
@@ -1277,14 +1285,15 @@ func (ec *executionContext) _Profile_id(ctx context.Context, field graphql.Colle
 	)
 }
 
+var fieldInfo_Profile_coverBatch = graphql.FieldInfo[*executionContext]{Object: "Profile", ChildObject: "Image", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Profile_coverBatch(ctx context.Context, field graphql.CollectedField, obj *Profile) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Profile", ec.childFields_Image, true, true)
-		},
+		&fieldInfo_Profile_coverBatch,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_Profile_coverBatch(ctx, field, obj)
 		},
@@ -1319,14 +1328,15 @@ func (ec *executionContext) resolveBatch_Profile_coverBatch(ctx context.Context,
 	)
 }
 
+var fieldInfo_Profile_coverNonBatch = graphql.FieldInfo[*executionContext]{Object: "Profile", ChildObject: "Image", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Profile_coverNonBatch(ctx context.Context, field graphql.CollectedField, obj *Profile) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Profile", ec.childFields_Image, true, true)
-		},
+		&fieldInfo_Profile_coverNonBatch,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Profile().CoverNonBatch(ctx, obj)
 		},
@@ -1338,14 +1348,15 @@ func (ec *executionContext) _Profile_coverNonBatch(ctx context.Context, field gr
 	)
 }
 
+var fieldInfo_ProfileEdge_node = graphql.FieldInfo[*executionContext]{Object: "ProfileEdge", ChildObject: "Profile", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _ProfileEdge_node(ctx context.Context, field graphql.CollectedField, obj *ProfileEdge) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ProfileEdge", ec.childFields_Profile, true, true)
-		},
+		&fieldInfo_ProfileEdge_node,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_ProfileEdge_node(ctx, field, obj)
 		},
@@ -1380,14 +1391,15 @@ func (ec *executionContext) resolveBatch_ProfileEdge_node(ctx context.Context, f
 	)
 }
 
+var fieldInfo_ProfileEdge_cursor = graphql.FieldInfo[*executionContext]{Object: "ProfileEdge", Child: childFields_ID}
+
 func (ec *executionContext) _ProfileEdge_cursor(ctx context.Context, field graphql.CollectedField, obj *ProfileEdge) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ProfileEdge", childFields_ID, false, false)
-		},
+		&fieldInfo_ProfileEdge_cursor,
 		func(ctx context.Context) (any, error) {
 			return obj.Cursor, nil
 		},
@@ -1399,14 +1411,15 @@ func (ec *executionContext) _ProfileEdge_cursor(ctx context.Context, field graph
 	)
 }
 
+var fieldInfo_ProfilesConnection_edges = graphql.FieldInfo[*executionContext]{Object: "ProfilesConnection", ChildObject: "ProfileEdge"}
+
 func (ec *executionContext) _ProfilesConnection_edges(ctx context.Context, field graphql.CollectedField, obj *ProfilesConnection) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ProfilesConnection", ec.childFields_ProfileEdge, false, false)
-		},
+		&fieldInfo_ProfilesConnection_edges,
 		func(ctx context.Context) (any, error) {
 			return obj.Edges, nil
 		},
@@ -1418,14 +1431,15 @@ func (ec *executionContext) _ProfilesConnection_edges(ctx context.Context, field
 	)
 }
 
+var fieldInfo_ProfilesConnection_totalCount = graphql.FieldInfo[*executionContext]{Object: "ProfilesConnection", Child: childFields_Int}
+
 func (ec *executionContext) _ProfilesConnection_totalCount(ctx context.Context, field graphql.CollectedField, obj *ProfilesConnection) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "ProfilesConnection", childFields_Int, false, false)
-		},
+		&fieldInfo_ProfilesConnection_totalCount,
 		func(ctx context.Context) (any, error) {
 			return obj.TotalCount, nil
 		},
@@ -1437,14 +1451,15 @@ func (ec *executionContext) _ProfilesConnection_totalCount(ctx context.Context, 
 	)
 }
 
+var fieldInfo_Query_users = graphql.FieldInfo[*executionContext]{Object: "Query", ChildObject: "User", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Query_users(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Query", ec.childFields_User, true, true)
-		},
+		&fieldInfo_Query_users,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Users(ctx)
 		},
@@ -1456,14 +1471,15 @@ func (ec *executionContext) _Query_users(ctx context.Context, field graphql.Coll
 	)
 }
 
+var fieldInfo_Query_animals = graphql.FieldInfo[*executionContext]{Object: "Query", Child: childFields_Animal, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Query_animals(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Query", childFields_Animal, true, true)
-		},
+		&fieldInfo_Query_animals,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Animals(ctx)
 		},
@@ -1475,14 +1491,15 @@ func (ec *executionContext) _Query_animals(ctx context.Context, field graphql.Co
 	)
 }
 
+var fieldInfo_Query_pets = graphql.FieldInfo[*executionContext]{Object: "Query", Child: childFields_Pet, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _Query_pets(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Query", childFields_Pet, true, true)
-		},
+		&fieldInfo_Query_pets,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.Query().Pets(ctx)
 		},
@@ -1494,14 +1511,15 @@ func (ec *executionContext) _Query_pets(ctx context.Context, field graphql.Colle
 	)
 }
 
+var fieldInfo_Query___type = graphql.FieldInfo[*executionContext]{Object: "Query", ChildObject: "__Type", Args: (*executionContext).field_Query___type_args, IsMethod: true}
+
 func (ec *executionContext) _Query___type(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query___type_args, "Query", ec.childFields___Type, true, false, true)
-		},
+		&fieldInfo_Query___type,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.IntrospectType(fc.Args["name"].(string))
@@ -1514,14 +1532,15 @@ func (ec *executionContext) _Query___type(ctx context.Context, field graphql.Col
 	)
 }
 
+var fieldInfo_Query___schema = graphql.FieldInfo[*executionContext]{Object: "Query", ChildObject: "__Schema", IsMethod: true}
+
 func (ec *executionContext) _Query___schema(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Query", ec.childFields___Schema, true, false)
-		},
+		&fieldInfo_Query___schema,
 		func(ctx context.Context) (any, error) {
 			return ec.IntrospectSchema()
 		},
@@ -1533,14 +1552,15 @@ func (ec *executionContext) _Query___schema(ctx context.Context, field graphql.C
 	)
 }
 
+var fieldInfo_User_nullableBatch = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "Profile", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_nullableBatch(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", ec.childFields_Profile, true, true)
-		},
+		&fieldInfo_User_nullableBatch,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_User_nullableBatch(ctx, field, obj)
 		},
@@ -1575,14 +1595,15 @@ func (ec *executionContext) resolveBatch_User_nullableBatch(ctx context.Context,
 	)
 }
 
+var fieldInfo_User_nullableNonBatch = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "Profile", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_nullableNonBatch(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", ec.childFields_Profile, true, true)
-		},
+		&fieldInfo_User_nullableNonBatch,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.User().NullableNonBatch(ctx, obj)
 		},
@@ -1594,14 +1615,15 @@ func (ec *executionContext) _User_nullableNonBatch(ctx context.Context, field gr
 	)
 }
 
+var fieldInfo_User_nullableBatchWithArg = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "Profile", Args: (*executionContext).field_User_nullableBatchWithArg_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_nullableBatchWithArg(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_User_nullableBatchWithArg_args, "User", ec.childFields_Profile, true, true, true)
-		},
+		&fieldInfo_User_nullableBatchWithArg,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_User_nullableBatchWithArg(ctx, field, obj)
 		},
@@ -1637,14 +1659,15 @@ func (ec *executionContext) resolveBatch_User_nullableBatchWithArg(ctx context.C
 	)
 }
 
+var fieldInfo_User_nullableNonBatchWithArg = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "Profile", Args: (*executionContext).field_User_nullableNonBatchWithArg_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_nullableNonBatchWithArg(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_User_nullableNonBatchWithArg_args, "User", ec.childFields_Profile, true, true, true)
-		},
+		&fieldInfo_User_nullableNonBatchWithArg,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.User().NullableNonBatchWithArg(ctx, obj, fc.Args["offset"].(int))
@@ -1657,14 +1680,15 @@ func (ec *executionContext) _User_nullableNonBatchWithArg(ctx context.Context, f
 	)
 }
 
+var fieldInfo_User_nonNullableBatch = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "Profile", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_nonNullableBatch(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", ec.childFields_Profile, true, true)
-		},
+		&fieldInfo_User_nonNullableBatch,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_User_nonNullableBatch(ctx, field, obj)
 		},
@@ -1699,14 +1723,15 @@ func (ec *executionContext) resolveBatch_User_nonNullableBatch(ctx context.Conte
 	)
 }
 
+var fieldInfo_User_nonNullableNonBatch = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "Profile", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_nonNullableNonBatch(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", ec.childFields_Profile, true, true)
-		},
+		&fieldInfo_User_nonNullableNonBatch,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.User().NonNullableNonBatch(ctx, obj)
 		},
@@ -1718,14 +1743,15 @@ func (ec *executionContext) _User_nonNullableNonBatch(ctx context.Context, field
 	)
 }
 
+var fieldInfo_User_directiveNullableBatch = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "Profile", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_directiveNullableBatch(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", ec.childFields_Profile, true, true)
-		},
+		&fieldInfo_User_directiveNullableBatch,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_User_directiveNullableBatch(ctx, field, obj)
 		},
@@ -1760,14 +1786,15 @@ func (ec *executionContext) resolveBatch_User_directiveNullableBatch(ctx context
 	)
 }
 
+var fieldInfo_User_directiveNullableNonBatch = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "Profile", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_directiveNullableNonBatch(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", ec.childFields_Profile, true, true)
-		},
+		&fieldInfo_User_directiveNullableNonBatch,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.User().DirectiveNullableNonBatch(ctx, obj)
 		},
@@ -1779,14 +1806,15 @@ func (ec *executionContext) _User_directiveNullableNonBatch(ctx context.Context,
 	)
 }
 
+var fieldInfo_User_directiveNullableBatchWithArg = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "Profile", Args: (*executionContext).field_User_directiveNullableBatchWithArg_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_directiveNullableBatchWithArg(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_User_directiveNullableBatchWithArg_args, "User", ec.childFields_Profile, true, true, true)
-		},
+		&fieldInfo_User_directiveNullableBatchWithArg,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_User_directiveNullableBatchWithArg(ctx, field, obj)
 		},
@@ -1822,14 +1850,15 @@ func (ec *executionContext) resolveBatch_User_directiveNullableBatchWithArg(ctx 
 	)
 }
 
+var fieldInfo_User_directiveNullableNonBatchWithArg = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "Profile", Args: (*executionContext).field_User_directiveNullableNonBatchWithArg_args, IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_directiveNullableNonBatchWithArg(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_User_directiveNullableNonBatchWithArg_args, "User", ec.childFields_Profile, true, true, true)
-		},
+		&fieldInfo_User_directiveNullableNonBatchWithArg,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return ec.Resolvers.User().DirectiveNullableNonBatchWithArg(ctx, obj, fc.Args["offset"].(int))
@@ -1842,14 +1871,15 @@ func (ec *executionContext) _User_directiveNullableNonBatchWithArg(ctx context.C
 	)
 }
 
+var fieldInfo_User_directiveNonNullableBatch = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "Profile", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_directiveNonNullableBatch(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", ec.childFields_Profile, true, true)
-		},
+		&fieldInfo_User_directiveNonNullableBatch,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_User_directiveNonNullableBatch(ctx, field, obj)
 		},
@@ -1884,14 +1914,15 @@ func (ec *executionContext) resolveBatch_User_directiveNonNullableBatch(ctx cont
 	)
 }
 
+var fieldInfo_User_directiveNonNullableNonBatch = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "Profile", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_directiveNonNullableNonBatch(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", ec.childFields_Profile, true, true)
-		},
+		&fieldInfo_User_directiveNonNullableNonBatch,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.User().DirectiveNonNullableNonBatch(ctx, obj)
 		},
@@ -1903,14 +1934,15 @@ func (ec *executionContext) _User_directiveNonNullableNonBatch(ctx context.Conte
 	)
 }
 
+var fieldInfo_User_profileBatch = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "Profile", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_profileBatch(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", ec.childFields_Profile, true, true)
-		},
+		&fieldInfo_User_profileBatch,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_User_profileBatch(ctx, field, obj)
 		},
@@ -1945,14 +1977,15 @@ func (ec *executionContext) resolveBatch_User_profileBatch(ctx context.Context, 
 	)
 }
 
+var fieldInfo_User_profileNonBatch = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "Profile", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_profileNonBatch(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", ec.childFields_Profile, true, true)
-		},
+		&fieldInfo_User_profileNonBatch,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.User().ProfileNonBatch(ctx, obj)
 		},
@@ -1964,14 +1997,15 @@ func (ec *executionContext) _User_profileNonBatch(ctx context.Context, field gra
 	)
 }
 
+var fieldInfo_User_profileConnectionBatch = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "ProfilesConnection", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_profileConnectionBatch(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", ec.childFields_ProfilesConnection, true, true)
-		},
+		&fieldInfo_User_profileConnectionBatch,
 		func(ctx context.Context) (any, error) {
 			return ec.resolveBatch_User_profileConnectionBatch(ctx, field, obj)
 		},
@@ -2006,14 +2040,15 @@ func (ec *executionContext) resolveBatch_User_profileConnectionBatch(ctx context
 	)
 }
 
+var fieldInfo_User_profileConnectionNonBatch = graphql.FieldInfo[*executionContext]{Object: "User", ChildObject: "ProfilesConnection", IsMethod: true, IsResolver: true}
+
 func (ec *executionContext) _User_profileConnectionNonBatch(ctx context.Context, field graphql.CollectedField, obj *User) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "User", ec.childFields_ProfilesConnection, true, true)
-		},
+		&fieldInfo_User_profileConnectionNonBatch,
 		func(ctx context.Context) (any, error) {
 			return ec.Resolvers.User().ProfileConnectionNonBatch(ctx, obj)
 		},
@@ -2025,14 +2060,15 @@ func (ec *executionContext) _User_profileConnectionNonBatch(ctx context.Context,
 	)
 }
 
+var fieldInfo___Directive_name = graphql.FieldInfo[*executionContext]{Object: "__Directive", Child: childFields_String}
+
 func (ec *executionContext) ___Directive_name(ctx context.Context, field graphql.CollectedField, obj *introspection.Directive) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Directive", childFields_String, false, false)
-		},
+		&fieldInfo___Directive_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
@@ -2044,14 +2080,15 @@ func (ec *executionContext) ___Directive_name(ctx context.Context, field graphql
 	)
 }
 
+var fieldInfo___Directive_description = graphql.FieldInfo[*executionContext]{Object: "__Directive", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) ___Directive_description(ctx context.Context, field graphql.CollectedField, obj *introspection.Directive) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Directive", childFields_String, true, false)
-		},
+		&fieldInfo___Directive_description,
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
 		},
@@ -2063,14 +2100,15 @@ func (ec *executionContext) ___Directive_description(ctx context.Context, field 
 	)
 }
 
+var fieldInfo___Directive_isRepeatable = graphql.FieldInfo[*executionContext]{Object: "__Directive", Child: childFields_Boolean}
+
 func (ec *executionContext) ___Directive_isRepeatable(ctx context.Context, field graphql.CollectedField, obj *introspection.Directive) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Directive", childFields_Boolean, false, false)
-		},
+		&fieldInfo___Directive_isRepeatable,
 		func(ctx context.Context) (any, error) {
 			return obj.IsRepeatable, nil
 		},
@@ -2082,14 +2120,15 @@ func (ec *executionContext) ___Directive_isRepeatable(ctx context.Context, field
 	)
 }
 
+var fieldInfo___Directive_locations = graphql.FieldInfo[*executionContext]{Object: "__Directive", Child: childFields___DirectiveLocation}
+
 func (ec *executionContext) ___Directive_locations(ctx context.Context, field graphql.CollectedField, obj *introspection.Directive) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Directive", childFields___DirectiveLocation, false, false)
-		},
+		&fieldInfo___Directive_locations,
 		func(ctx context.Context) (any, error) {
 			return obj.Locations, nil
 		},
@@ -2101,14 +2140,15 @@ func (ec *executionContext) ___Directive_locations(ctx context.Context, field gr
 	)
 }
 
+var fieldInfo___Directive_args = graphql.FieldInfo[*executionContext]{Object: "__Directive", ChildObject: "__InputValue", Args: (*executionContext).field___Directive_args_args, IsMethod: true}
+
 func (ec *executionContext) ___Directive_args(ctx context.Context, field graphql.CollectedField, obj *introspection.Directive) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Directive_args_args, "__Directive", ec.childFields___InputValue, true, false, true)
-		},
+		&fieldInfo___Directive_args,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return obj.VisibleArgs(fc.Args["includeDeprecated"].(bool)), nil
@@ -2120,15 +2160,16 @@ func (ec *executionContext) ___Directive_args(ctx context.Context, field graphql
 		true,
 	)
 }
+
+var fieldInfo___EnumValue_name = graphql.FieldInfo[*executionContext]{Object: "__EnumValue", Child: childFields_String}
 
 func (ec *executionContext) ___EnumValue_name(ctx context.Context, field graphql.CollectedField, obj *introspection.EnumValue) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__EnumValue", childFields_String, false, false)
-		},
+		&fieldInfo___EnumValue_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
@@ -2140,14 +2181,15 @@ func (ec *executionContext) ___EnumValue_name(ctx context.Context, field graphql
 	)
 }
 
+var fieldInfo___EnumValue_description = graphql.FieldInfo[*executionContext]{Object: "__EnumValue", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) ___EnumValue_description(ctx context.Context, field graphql.CollectedField, obj *introspection.EnumValue) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__EnumValue", childFields_String, true, false)
-		},
+		&fieldInfo___EnumValue_description,
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
 		},
@@ -2159,14 +2201,15 @@ func (ec *executionContext) ___EnumValue_description(ctx context.Context, field 
 	)
 }
 
+var fieldInfo___EnumValue_isDeprecated = graphql.FieldInfo[*executionContext]{Object: "__EnumValue", Child: childFields_Boolean, IsMethod: true}
+
 func (ec *executionContext) ___EnumValue_isDeprecated(ctx context.Context, field graphql.CollectedField, obj *introspection.EnumValue) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__EnumValue", childFields_Boolean, true, false)
-		},
+		&fieldInfo___EnumValue_isDeprecated,
 		func(ctx context.Context) (any, error) {
 			return obj.IsDeprecated(), nil
 		},
@@ -2178,14 +2221,15 @@ func (ec *executionContext) ___EnumValue_isDeprecated(ctx context.Context, field
 	)
 }
 
+var fieldInfo___EnumValue_deprecationReason = graphql.FieldInfo[*executionContext]{Object: "__EnumValue", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) ___EnumValue_deprecationReason(ctx context.Context, field graphql.CollectedField, obj *introspection.EnumValue) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__EnumValue", childFields_String, true, false)
-		},
+		&fieldInfo___EnumValue_deprecationReason,
 		func(ctx context.Context) (any, error) {
 			return obj.DeprecationReason(), nil
 		},
@@ -2197,14 +2241,15 @@ func (ec *executionContext) ___EnumValue_deprecationReason(ctx context.Context, 
 	)
 }
 
+var fieldInfo___Field_name = graphql.FieldInfo[*executionContext]{Object: "__Field", Child: childFields_String}
+
 func (ec *executionContext) ___Field_name(ctx context.Context, field graphql.CollectedField, obj *introspection.Field) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Field", childFields_String, false, false)
-		},
+		&fieldInfo___Field_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
@@ -2216,14 +2261,15 @@ func (ec *executionContext) ___Field_name(ctx context.Context, field graphql.Col
 	)
 }
 
+var fieldInfo___Field_description = graphql.FieldInfo[*executionContext]{Object: "__Field", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) ___Field_description(ctx context.Context, field graphql.CollectedField, obj *introspection.Field) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Field", childFields_String, true, false)
-		},
+		&fieldInfo___Field_description,
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
 		},
@@ -2235,14 +2281,15 @@ func (ec *executionContext) ___Field_description(ctx context.Context, field grap
 	)
 }
 
+var fieldInfo___Field_args = graphql.FieldInfo[*executionContext]{Object: "__Field", ChildObject: "__InputValue", Args: (*executionContext).field___Field_args_args, IsMethod: true}
+
 func (ec *executionContext) ___Field_args(ctx context.Context, field graphql.CollectedField, obj *introspection.Field) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Field_args_args, "__Field", ec.childFields___InputValue, true, false, true)
-		},
+		&fieldInfo___Field_args,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return obj.VisibleArgs(fc.Args["includeDeprecated"].(bool)), nil
@@ -2255,14 +2302,15 @@ func (ec *executionContext) ___Field_args(ctx context.Context, field graphql.Col
 	)
 }
 
+var fieldInfo___Field_type = graphql.FieldInfo[*executionContext]{Object: "__Field", ChildObject: "__Type"}
+
 func (ec *executionContext) ___Field_type(ctx context.Context, field graphql.CollectedField, obj *introspection.Field) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Field", ec.childFields___Type, false, false)
-		},
+		&fieldInfo___Field_type,
 		func(ctx context.Context) (any, error) {
 			return obj.Type, nil
 		},
@@ -2274,14 +2322,15 @@ func (ec *executionContext) ___Field_type(ctx context.Context, field graphql.Col
 	)
 }
 
+var fieldInfo___Field_isDeprecated = graphql.FieldInfo[*executionContext]{Object: "__Field", Child: childFields_Boolean, IsMethod: true}
+
 func (ec *executionContext) ___Field_isDeprecated(ctx context.Context, field graphql.CollectedField, obj *introspection.Field) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Field", childFields_Boolean, true, false)
-		},
+		&fieldInfo___Field_isDeprecated,
 		func(ctx context.Context) (any, error) {
 			return obj.IsDeprecated(), nil
 		},
@@ -2293,14 +2342,15 @@ func (ec *executionContext) ___Field_isDeprecated(ctx context.Context, field gra
 	)
 }
 
+var fieldInfo___Field_deprecationReason = graphql.FieldInfo[*executionContext]{Object: "__Field", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) ___Field_deprecationReason(ctx context.Context, field graphql.CollectedField, obj *introspection.Field) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Field", childFields_String, true, false)
-		},
+		&fieldInfo___Field_deprecationReason,
 		func(ctx context.Context) (any, error) {
 			return obj.DeprecationReason(), nil
 		},
@@ -2312,14 +2362,15 @@ func (ec *executionContext) ___Field_deprecationReason(ctx context.Context, fiel
 	)
 }
 
+var fieldInfo___InputValue_name = graphql.FieldInfo[*executionContext]{Object: "__InputValue", Child: childFields_String}
+
 func (ec *executionContext) ___InputValue_name(ctx context.Context, field graphql.CollectedField, obj *introspection.InputValue) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__InputValue", childFields_String, false, false)
-		},
+		&fieldInfo___InputValue_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name, nil
 		},
@@ -2331,14 +2382,15 @@ func (ec *executionContext) ___InputValue_name(ctx context.Context, field graphq
 	)
 }
 
+var fieldInfo___InputValue_description = graphql.FieldInfo[*executionContext]{Object: "__InputValue", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) ___InputValue_description(ctx context.Context, field graphql.CollectedField, obj *introspection.InputValue) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__InputValue", childFields_String, true, false)
-		},
+		&fieldInfo___InputValue_description,
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
 		},
@@ -2350,14 +2402,15 @@ func (ec *executionContext) ___InputValue_description(ctx context.Context, field
 	)
 }
 
+var fieldInfo___InputValue_type = graphql.FieldInfo[*executionContext]{Object: "__InputValue", ChildObject: "__Type"}
+
 func (ec *executionContext) ___InputValue_type(ctx context.Context, field graphql.CollectedField, obj *introspection.InputValue) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__InputValue", ec.childFields___Type, false, false)
-		},
+		&fieldInfo___InputValue_type,
 		func(ctx context.Context) (any, error) {
 			return obj.Type, nil
 		},
@@ -2369,14 +2422,15 @@ func (ec *executionContext) ___InputValue_type(ctx context.Context, field graphq
 	)
 }
 
+var fieldInfo___InputValue_defaultValue = graphql.FieldInfo[*executionContext]{Object: "__InputValue", Child: childFields_String}
+
 func (ec *executionContext) ___InputValue_defaultValue(ctx context.Context, field graphql.CollectedField, obj *introspection.InputValue) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__InputValue", childFields_String, false, false)
-		},
+		&fieldInfo___InputValue_defaultValue,
 		func(ctx context.Context) (any, error) {
 			return obj.DefaultValue, nil
 		},
@@ -2388,14 +2442,15 @@ func (ec *executionContext) ___InputValue_defaultValue(ctx context.Context, fiel
 	)
 }
 
+var fieldInfo___InputValue_isDeprecated = graphql.FieldInfo[*executionContext]{Object: "__InputValue", Child: childFields_Boolean, IsMethod: true}
+
 func (ec *executionContext) ___InputValue_isDeprecated(ctx context.Context, field graphql.CollectedField, obj *introspection.InputValue) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__InputValue", childFields_Boolean, true, false)
-		},
+		&fieldInfo___InputValue_isDeprecated,
 		func(ctx context.Context) (any, error) {
 			return obj.IsDeprecated(), nil
 		},
@@ -2407,14 +2462,15 @@ func (ec *executionContext) ___InputValue_isDeprecated(ctx context.Context, fiel
 	)
 }
 
+var fieldInfo___InputValue_deprecationReason = graphql.FieldInfo[*executionContext]{Object: "__InputValue", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) ___InputValue_deprecationReason(ctx context.Context, field graphql.CollectedField, obj *introspection.InputValue) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__InputValue", childFields_String, true, false)
-		},
+		&fieldInfo___InputValue_deprecationReason,
 		func(ctx context.Context) (any, error) {
 			return obj.DeprecationReason(), nil
 		},
@@ -2426,14 +2482,15 @@ func (ec *executionContext) ___InputValue_deprecationReason(ctx context.Context,
 	)
 }
 
+var fieldInfo___Schema_description = graphql.FieldInfo[*executionContext]{Object: "__Schema", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) ___Schema_description(ctx context.Context, field graphql.CollectedField, obj *introspection.Schema) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Schema", childFields_String, true, false)
-		},
+		&fieldInfo___Schema_description,
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
 		},
@@ -2445,14 +2502,15 @@ func (ec *executionContext) ___Schema_description(ctx context.Context, field gra
 	)
 }
 
+var fieldInfo___Schema_types = graphql.FieldInfo[*executionContext]{Object: "__Schema", ChildObject: "__Type", IsMethod: true}
+
 func (ec *executionContext) ___Schema_types(ctx context.Context, field graphql.CollectedField, obj *introspection.Schema) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Schema", ec.childFields___Type, true, false)
-		},
+		&fieldInfo___Schema_types,
 		func(ctx context.Context) (any, error) {
 			return obj.Types(), nil
 		},
@@ -2464,14 +2522,15 @@ func (ec *executionContext) ___Schema_types(ctx context.Context, field graphql.C
 	)
 }
 
+var fieldInfo___Schema_queryType = graphql.FieldInfo[*executionContext]{Object: "__Schema", ChildObject: "__Type", IsMethod: true}
+
 func (ec *executionContext) ___Schema_queryType(ctx context.Context, field graphql.CollectedField, obj *introspection.Schema) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Schema", ec.childFields___Type, true, false)
-		},
+		&fieldInfo___Schema_queryType,
 		func(ctx context.Context) (any, error) {
 			return obj.QueryType(), nil
 		},
@@ -2483,14 +2542,15 @@ func (ec *executionContext) ___Schema_queryType(ctx context.Context, field graph
 	)
 }
 
+var fieldInfo___Schema_mutationType = graphql.FieldInfo[*executionContext]{Object: "__Schema", ChildObject: "__Type", IsMethod: true}
+
 func (ec *executionContext) ___Schema_mutationType(ctx context.Context, field graphql.CollectedField, obj *introspection.Schema) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Schema", ec.childFields___Type, true, false)
-		},
+		&fieldInfo___Schema_mutationType,
 		func(ctx context.Context) (any, error) {
 			return obj.MutationType(), nil
 		},
@@ -2502,14 +2562,15 @@ func (ec *executionContext) ___Schema_mutationType(ctx context.Context, field gr
 	)
 }
 
+var fieldInfo___Schema_subscriptionType = graphql.FieldInfo[*executionContext]{Object: "__Schema", ChildObject: "__Type", IsMethod: true}
+
 func (ec *executionContext) ___Schema_subscriptionType(ctx context.Context, field graphql.CollectedField, obj *introspection.Schema) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Schema", ec.childFields___Type, true, false)
-		},
+		&fieldInfo___Schema_subscriptionType,
 		func(ctx context.Context) (any, error) {
 			return obj.SubscriptionType(), nil
 		},
@@ -2521,14 +2582,15 @@ func (ec *executionContext) ___Schema_subscriptionType(ctx context.Context, fiel
 	)
 }
 
+var fieldInfo___Schema_directives = graphql.FieldInfo[*executionContext]{Object: "__Schema", ChildObject: "__Directive", IsMethod: true}
+
 func (ec *executionContext) ___Schema_directives(ctx context.Context, field graphql.CollectedField, obj *introspection.Schema) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Schema", ec.childFields___Directive, true, false)
-		},
+		&fieldInfo___Schema_directives,
 		func(ctx context.Context) (any, error) {
 			return obj.Directives(), nil
 		},
@@ -2540,14 +2602,15 @@ func (ec *executionContext) ___Schema_directives(ctx context.Context, field grap
 	)
 }
 
+var fieldInfo___Type_kind = graphql.FieldInfo[*executionContext]{Object: "__Type", Child: childFields___TypeKind, IsMethod: true}
+
 func (ec *executionContext) ___Type_kind(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Type", childFields___TypeKind, true, false)
-		},
+		&fieldInfo___Type_kind,
 		func(ctx context.Context) (any, error) {
 			return obj.Kind(), nil
 		},
@@ -2559,14 +2622,15 @@ func (ec *executionContext) ___Type_kind(ctx context.Context, field graphql.Coll
 	)
 }
 
+var fieldInfo___Type_name = graphql.FieldInfo[*executionContext]{Object: "__Type", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) ___Type_name(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Type", childFields_String, true, false)
-		},
+		&fieldInfo___Type_name,
 		func(ctx context.Context) (any, error) {
 			return obj.Name(), nil
 		},
@@ -2578,14 +2642,15 @@ func (ec *executionContext) ___Type_name(ctx context.Context, field graphql.Coll
 	)
 }
 
+var fieldInfo___Type_description = graphql.FieldInfo[*executionContext]{Object: "__Type", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) ___Type_description(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Type", childFields_String, true, false)
-		},
+		&fieldInfo___Type_description,
 		func(ctx context.Context) (any, error) {
 			return obj.Description(), nil
 		},
@@ -2597,14 +2662,15 @@ func (ec *executionContext) ___Type_description(ctx context.Context, field graph
 	)
 }
 
+var fieldInfo___Type_specifiedByURL = graphql.FieldInfo[*executionContext]{Object: "__Type", Child: childFields_String, IsMethod: true}
+
 func (ec *executionContext) ___Type_specifiedByURL(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Type", childFields_String, true, false)
-		},
+		&fieldInfo___Type_specifiedByURL,
 		func(ctx context.Context) (any, error) {
 			return obj.SpecifiedByURL(), nil
 		},
@@ -2616,14 +2682,15 @@ func (ec *executionContext) ___Type_specifiedByURL(ctx context.Context, field gr
 	)
 }
 
+var fieldInfo___Type_fields = graphql.FieldInfo[*executionContext]{Object: "__Type", ChildObject: "__Field", Args: (*executionContext).field___Type_fields_args, IsMethod: true}
+
 func (ec *executionContext) ___Type_fields(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_fields_args, "__Type", ec.childFields___Field, true, false, true)
-		},
+		&fieldInfo___Type_fields,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return obj.Fields(fc.Args["includeDeprecated"].(bool)), nil
@@ -2636,14 +2703,15 @@ func (ec *executionContext) ___Type_fields(ctx context.Context, field graphql.Co
 	)
 }
 
+var fieldInfo___Type_interfaces = graphql.FieldInfo[*executionContext]{Object: "__Type", ChildObject: "__Type", IsMethod: true}
+
 func (ec *executionContext) ___Type_interfaces(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Type", ec.childFields___Type, true, false)
-		},
+		&fieldInfo___Type_interfaces,
 		func(ctx context.Context) (any, error) {
 			return obj.Interfaces(), nil
 		},
@@ -2655,14 +2723,15 @@ func (ec *executionContext) ___Type_interfaces(ctx context.Context, field graphq
 	)
 }
 
+var fieldInfo___Type_possibleTypes = graphql.FieldInfo[*executionContext]{Object: "__Type", ChildObject: "__Type", IsMethod: true}
+
 func (ec *executionContext) ___Type_possibleTypes(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Type", ec.childFields___Type, true, false)
-		},
+		&fieldInfo___Type_possibleTypes,
 		func(ctx context.Context) (any, error) {
 			return obj.PossibleTypes(), nil
 		},
@@ -2674,14 +2743,15 @@ func (ec *executionContext) ___Type_possibleTypes(ctx context.Context, field gra
 	)
 }
 
+var fieldInfo___Type_enumValues = graphql.FieldInfo[*executionContext]{Object: "__Type", ChildObject: "__EnumValue", Args: (*executionContext).field___Type_enumValues_args, IsMethod: true}
+
 func (ec *executionContext) ___Type_enumValues(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_enumValues_args, "__Type", ec.childFields___EnumValue, true, false, true)
-		},
+		&fieldInfo___Type_enumValues,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return obj.EnumValues(fc.Args["includeDeprecated"].(bool)), nil
@@ -2694,14 +2764,15 @@ func (ec *executionContext) ___Type_enumValues(ctx context.Context, field graphq
 	)
 }
 
+var fieldInfo___Type_inputFields = graphql.FieldInfo[*executionContext]{Object: "__Type", ChildObject: "__InputValue", Args: (*executionContext).field___Type_inputFields_args, IsMethod: true}
+
 func (ec *executionContext) ___Type_inputFields(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field___Type_inputFields_args, "__Type", ec.childFields___InputValue, true, false, true)
-		},
+		&fieldInfo___Type_inputFields,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
 			return obj.VisibleInputFields(fc.Args["includeDeprecated"].(bool)), nil
@@ -2714,14 +2785,15 @@ func (ec *executionContext) ___Type_inputFields(ctx context.Context, field graph
 	)
 }
 
+var fieldInfo___Type_ofType = graphql.FieldInfo[*executionContext]{Object: "__Type", ChildObject: "__Type", IsMethod: true}
+
 func (ec *executionContext) ___Type_ofType(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Type", ec.childFields___Type, true, false)
-		},
+		&fieldInfo___Type_ofType,
 		func(ctx context.Context) (any, error) {
 			return obj.OfType(), nil
 		},
@@ -2733,14 +2805,15 @@ func (ec *executionContext) ___Type_ofType(ctx context.Context, field graphql.Co
 	)
 }
 
+var fieldInfo___Type_isOneOf = graphql.FieldInfo[*executionContext]{Object: "__Type", Child: childFields_Boolean, IsMethod: true}
+
 func (ec *executionContext) ___Type_isOneOf(ctx context.Context, field graphql.CollectedField, obj *introspection.Type) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "__Type", childFields_Boolean, true, false)
-		},
+		&fieldInfo___Type_isOneOf,
 		func(ctx context.Context) (any, error) {
 			return obj.IsOneOf(), nil
 		},

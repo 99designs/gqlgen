@@ -26,14 +26,15 @@ type FieldsOrderInputResolver interface {
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_FieldsOrderPayload_firstFieldValue = graphql.FieldInfo[*executionContext]{Object: "FieldsOrderPayload", Child: childFields_String}
+
 func (ec *executionContext) _FieldsOrderPayload_firstFieldValue(ctx context.Context, field graphql.CollectedField, obj *FieldsOrderPayload) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "FieldsOrderPayload", childFields_String, false, false)
-		},
+		&fieldInfo_FieldsOrderPayload_firstFieldValue,
 		func(ctx context.Context) (any, error) {
 			return obj.FirstFieldValue, nil
 		},

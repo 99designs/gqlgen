@@ -23,14 +23,15 @@ import (
 
 // region    **************************** field.gotpl *****************************
 
+var fieldInfo_A_id = graphql.FieldInfo[*executionContext]{Object: "A", Child: childFields_ID}
+
 func (ec *executionContext) _A_id(ctx context.Context, field graphql.CollectedField, obj *A) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "A", childFields_ID, false, false)
-		},
+		&fieldInfo_A_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},
@@ -44,14 +45,15 @@ func (ec *executionContext) _A_id(ctx context.Context, field graphql.CollectedFi
 	)
 }
 
+var fieldInfo_B_id = graphql.FieldInfo[*executionContext]{Object: "B", Child: childFields_ID}
+
 func (ec *executionContext) _B_id(ctx context.Context, field graphql.CollectedField, obj *B) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
+		ec,
 		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "B", childFields_ID, false, false)
-		},
+		&fieldInfo_B_id,
 		func(ctx context.Context) (any, error) {
 			return obj.ID, nil
 		},

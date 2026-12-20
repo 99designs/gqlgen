@@ -23,11 +23,15 @@ func UnmarshalMaybe(v any) (string, error) {
 }
 
 // MarshalCtxMaybe marshals v with the name of the field, and the empty string as null.
+// It fails for "err" when it writes, which is after the field has been resolved.
 func MarshalCtxMaybe(v string) graphql.ContextMarshaler {
 	if v == "" {
 		return graphql.Null
 	}
 	return graphql.ContextWriterFunc(func(ctx context.Context, w io.Writer) error {
+		if v == "err" {
+			return errors.New("err CtxMaybe")
+		}
 		_, err := io.WriteString(w, strconv.Quote(graphql.GetFieldContext(ctx).Field.Name+":"+v))
 		return err
 	})

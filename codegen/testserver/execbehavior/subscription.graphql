@@ -31,4 +31,5 @@ type Subscription {
   silentEvents: Int @subscriptionContext
   nilAnimal: Animal!
   nullableNilAnimal: Animal
+  nilAnimalEvents: Animal! @subscriptionContext
 }

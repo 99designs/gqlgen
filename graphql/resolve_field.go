@@ -69,8 +69,9 @@ func ResolveFieldStream[T any](
 		endedStream,
 		nilStreamResult,
 		func(ctx context.Context, res <-chan T) func(context.Context) Marshaler {
+			fc := GetFieldContext(ctx)
 			if res == nil {
-				return nilStreamResult(ctx, GetFieldContext(ctx), nonNull)
+				return nilStreamResult(ctx, fc, nonNull)
 			}
 			return func(ctx context.Context) Marshaler {
 				select {
@@ -78,13 +79,7 @@ func ResolveFieldStream[T any](
 					if !ok {
 						return nil
 					}
-					return WriterFunc(func(w io.Writer) {
-						w.Write([]byte{'{'})
-						MarshalString(field.Alias).MarshalGQL(w)
-						w.Write([]byte{':'})
-						marshal(ctx, field.Selections, v).MarshalGQL(w)
-						w.Write([]byte{'}'})
-					})
+					return marshalEvent(withEventFieldContext(ctx, fc), field, nonNull, marshal, v)
 				case <-ctx.Done():
 					return nil
 				}
@@ -125,8 +120,9 @@ func ResolveFieldStreamWithEventContext[T any](
 		endedEventStream,
 		nilEventStreamResult,
 		func(ctx context.Context, res <-chan Event[T]) func(context.Context) (context.Context, Marshaler) {
+			fc := GetFieldContext(ctx)
 			if res == nil {
-				return nilEventStreamResult(ctx, GetFieldContext(ctx), nonNull)
+				return nilEventStreamResult(ctx, fc, nonNull)
 			}
 			return func(ctx context.Context) (context.Context, Marshaler) {
 				select {
@@ -138,19 +134,45 @@ func ResolveFieldStreamWithEventContext[T any](
 					if eventCtx == nil {
 						eventCtx = ctx
 					}
-					return eventCtx, WriterFunc(func(w io.Writer) {
-						w.Write([]byte{'{'})
-						MarshalString(field.Alias).MarshalGQL(w)
-						w.Write([]byte{':'})
-						marshal(ctx, field.Selections, ev.Value).MarshalGQL(w)
-						w.Write([]byte{'}'})
-					})
+					ctx = withEventFieldContext(ctx, fc)
+					return eventCtx, marshalEvent(ctx, field, nonNull, marshal, ev.Value)
 				case <-ctx.Done():
 					return ctx, nil
 				}
 			}
 		},
 	)
+}
+
+// withEventFieldContext puts the field context of a subscription field on the
+// context of one of its events. The executor builds that context for each event,
+// so without this the errors of the event have no path. WithFieldContext is not
+// used because it would reset fc.Parent.
+func withEventFieldContext(ctx context.Context, fc *FieldContext) context.Context {
+	return context.WithValue(ctx, resolverCtx, fc)
+}
+
+// marshalEvent marshals one event of a subscription field as the data of its
+// response. A null in a non-null field makes that data null, as it would for a
+// non-null field of a query.
+func marshalEvent[T any](
+	ctx context.Context,
+	field CollectedField,
+	nonNull bool,
+	marshal func(ctx context.Context, sel ast.SelectionSet, v T) Marshaler,
+	v T,
+) Marshaler {
+	value := marshal(ctx, field.Selections, v)
+	if nonNull && value == Null {
+		return Null
+	}
+	return WriterFunc(func(w io.Writer) {
+		w.Write([]byte{'{'})
+		MarshalString(field.Alias).MarshalGQL(w)
+		w.Write([]byte{':'})
+		value.MarshalGQL(w)
+		w.Write([]byte{'}'})
+	})
 }
 
 func resolveField[T, R any](

@@ -106,6 +106,7 @@ type Stub struct {
 		SilentEvents             func(ctx context.Context) (<-chan graphql.Event[*int], error)
 		NilAnimal                func(ctx context.Context) (<-chan Animal, error)
 		NullableNilAnimal        func(ctx context.Context) (<-chan Animal, error)
+		NilAnimalEvents          func(ctx context.Context) (<-chan graphql.Event[Animal], error)
 	}
 
 	ResolvedInputResolver struct {
@@ -411,6 +412,9 @@ func (r *stubSubscription) NilAnimal(ctx context.Context) (<-chan Animal, error)
 }
 func (r *stubSubscription) NullableNilAnimal(ctx context.Context) (<-chan Animal, error) {
 	return r.SubscriptionResolver.NullableNilAnimal(ctx)
+}
+func (r *stubSubscription) NilAnimalEvents(ctx context.Context) (<-chan graphql.Event[Animal], error) {
+	return r.SubscriptionResolver.NilAnimalEvents(ctx)
 }
 
 type stubResolvedInput struct{ *Stub }

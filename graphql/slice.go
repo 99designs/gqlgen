@@ -2,6 +2,7 @@ package graphql
 
 import (
 	"context"
+	"slices"
 	"sync"
 
 	"golang.org/x/sync/semaphore"
@@ -107,44 +108,20 @@ func MarshalSliceConcurrently(
 	return ret
 }
 
-// scalarElementContext keeps the index, field metadata and context value in
-// one allocation. The index adds a response path component without hiding the
-// original field and arguments from scalar marshalers.
-type scalarElementContext struct {
-	context.Context
-	field FieldContext
-	index int
-}
-
-func (c *scalarElementContext) Value(key any) any {
-	if key == resolverCtx {
-		return &c.field
-	}
-	return c.Context.Value(key)
-}
-
-func (c *scalarElementContext) init(ctx context.Context, parent *FieldContext, index int) {
-	c.Context = ctx
-	if parent != nil {
-		c.field = *parent
-	}
-	c.field.Parent = parent
-	c.index = index
-	c.field.Index = &c.index
-}
-
-// MarshalSliceInOrder marshals the elements of a scalar list in order on the
-// calling goroutine. The callback sees the same field metadata with the index
-// of the element appended to its response path.
+// MarshalSliceInOrder marshals the elements of a list of scalars one after
+// another on the calling goroutine. marshalElement receives a context whose
+// FieldContext is the list field's with the index of the element added, so an
+// error recorded for an element, such as a null in a list of non-null scalars,
+// ends its path with the index, and a context-aware scalar still sees its field.
 //
-// Set retainsContext whenever a callback reads context outside the immediate
-// call, including when marshaling a nested list of context-aware scalars. In
-// that case each element gets independent context storage. Only synchronous
-// context consumers may reuse an element context across callbacks.
+// That FieldContext is only built when something asks for it, which on the normal
+// path nothing does, so a list costs one allocation more than a plain loop. The
+// context passed to marshalElement is only valid during that call: a Marshaler
+// made by [WrapContextMarshaler], and a nested list, are given a fixed copy, while
+// a context kept in any other way reports the list's position after the loop.
 func MarshalSliceInOrder(
 	ctx context.Context,
 	length int,
-	retainsContext bool,
 	marshalElement func(ctx context.Context, i int) Marshaler,
 ) Array {
 	ret := make(Array, length)
@@ -152,21 +129,83 @@ func MarshalSliceInOrder(
 		return ret
 	}
 
-	parent := GetFieldContext(ctx)
-	if retainsContext {
-		elements := make([]scalarElementContext, length)
-		for i := range length {
-			elements[i].init(ctx, parent, i)
-			ret[i] = marshalElement(&elements[i], i)
-		}
-		return ret
+	// A nested list is an element of its outer list, so fix that position first.
+	if outer, ok := ctx.(*listElementContext); ok && !outer.done {
+		ctx = outer.detach()
 	}
 
-	var element scalarElementContext
-	element.init(ctx, parent, 0)
+	elements := &listElementContext{Context: ctx, list: GetFieldContext(ctx)}
 	for i := range length {
-		element.index = i
-		ret[i] = marshalElement(&element, i)
+		elements.index, elements.element = i, nil
+		ret[i] = marshalElement(elements, i)
+
+		// A context marshaler writes, and may report an error, after the loop.
+		if m, ok := ret[i].(contextMarshalerAdapter); ok && m.Context == context.Context(elements) {
+			m.Context = elements.detach()
+			ret[i] = m
+		}
 	}
+	elements.done = true
 	return ret
+}
+
+// listElementContext is the context MarshalSliceInOrder passes to each element of
+// one list. It stands for the element at index, and answers a request for the
+// FieldContext with that element's, built on the first request. Once the loop is
+// done it answers with the list field's own, so a context kept past its element
+// can report the list's position but never another element's.
+//
+// It is not safe for concurrent use. MarshalSliceInOrder alone moves index and sets
+// done, and element is built from index on demand and dropped when index moves.
+type listElementContext struct {
+	context.Context
+
+	list    *FieldContext // the list field's, nil outside a field
+	index   int
+	element *FieldContext // the element's, built on demand
+	done    bool
+}
+
+func (c *listElementContext) Value(key any) any {
+	if key != resolverCtx {
+		return c.Context.Value(key)
+	}
+	if c.done {
+		return c.list
+	}
+	return c.fieldContext()
+}
+
+// fieldContext returns the FieldContext of the element at index: a copy of the
+// list field's, so that a context-aware scalar sees what it would see for the
+// field, with Parent and Index set so that its path ends with the index.
+func (c *listElementContext) fieldContext() *FieldContext {
+	if c.element == nil {
+		var fc FieldContext
+		if c.list != nil {
+			fc = *c.list
+		}
+		index := c.index
+		fc.Parent, fc.Index = c.list, &index
+		c.element = &fc
+	}
+	return c.element
+}
+
+// detach returns a context fixed at the current element, for one that outlives
+// the call to marshalElement.
+func (c *listElementContext) detach() context.Context {
+	// Not WithFieldContext, which would set Parent on the shared FieldContext.
+	return context.WithValue(c.Context, resolverCtx, c.fieldContext())
+}
+
+// NullIfAnyNull returns Null when an element of list is Null, and list otherwise.
+// Generated code calls it for a list whose elements are non-null, so that a null
+// element nulls the list, as the spec propagates a null to the nearest nullable
+// position. The element has already reported the error that explains the null.
+func NullIfAnyNull(list Array) Marshaler {
+	if slices.Contains(list, Marshaler(Null)) {
+		return Null
+	}
+	return list
 }

@@ -157,18 +157,15 @@
 						return {{$.ECDot}}{{ $type.Elem.MarshalFunc }}(ctx, {{$.ECArg}}sel, v[i])
 					})
 				{{- else }}
-					ret := graphql.MarshalSliceInOrder(ctx, len(v), {{ $type.IsContext }}, func(ctx context.Context, i int) graphql.Marshaler {
+					ret := graphql.MarshalSliceInOrder(ctx, len(v), func(ctx context.Context, i int) graphql.Marshaler {
 						return {{$.ECDot}}{{ $type.Elem.MarshalFunc }}(ctx, {{$.ECArg}}sel, v[i])
 					})
 				{{- end }}
-				{{ if $type.Elem.GQL.NonNull }}
-					for _, e := range ret {
-						if e == graphql.Null {
-							return {{- if $eventCtx }} ctx,{{- end}} graphql.Null
-						}
-					}
-				{{ end }}
-				return ret
+				{{- if $type.Elem.GQL.NonNull }}
+					return {{- if $eventCtx }} ctx,{{- end}} graphql.NullIfAnyNull(ret)
+				{{- else }}
+					return {{- if $eventCtx }} ctx,{{- end}} ret
+				{{- end }}
 			{{- else if and $type.IsPtrToPtr (not $type.Unmarshaler) (not $type.IsMarshaler) }}
 				if v == nil {
 					return {{- if $eventCtx }} ctx,{{- end}} graphql.Null

@@ -197,10 +197,12 @@ func newInvalidNullError(
 		Path:         fc.Path(),
 	}
 
-	// Find the context naming the field. A list element carries an index
-	// and may inherit the field name or leave it on an ancestor. Only an index counts: object.gotpl
-	// pushes a context carrying just an Object for root types, and walking past
-	// that says nothing about lists.
+	// Find the context naming the field. A list element's context carries an
+	// index, and either copies the field's name, for a scalar element, or leaves
+	// it to an ancestor, for an object element, so the index is checked before
+	// the name: either way, passing an index is what marks this null as an
+	// element. Only an index counts: object.gotpl pushes a context carrying just
+	// an Object for root types, and walking past that says nothing about lists.
 	var (
 		named   *FieldContext
 		name    string

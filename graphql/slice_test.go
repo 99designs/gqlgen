@@ -263,19 +263,16 @@ func TestMarshalSliceInOrder(t *testing.T) {
 	}
 
 	t.Run("empty slice", func(t *testing.T) {
-		for _, retainsContext := range []bool{false, true} {
-			ret := MarshalSliceInOrder(listCtx(), 0, retainsContext,
-				func(ctx context.Context, i int) Marshaler {
-					t.Fatal("should not be called")
-					return Null
-				})
-			assert.Empty(t, ret)
-		}
+		ret := MarshalSliceInOrder(listCtx(), 0, func(ctx context.Context, i int) Marshaler {
+			t.Fatal("should not be called")
+			return Null
+		})
+		assert.Empty(t, ret)
 	})
 
 	t.Run("an error of an element has the index of the element", func(t *testing.T) {
 		ctx := listCtx()
-		ret := MarshalSliceInOrder(ctx, 4, false, func(ctx context.Context, i int) Marshaler {
+		ret := MarshalSliceInOrder(ctx, 4, func(ctx context.Context, i int) Marshaler {
 			assert.Equal(t, i, *GetFieldContext(ctx).Index)
 			if i%2 == 1 {
 				AddErrorf(ctx, "element %d", i)
@@ -291,8 +288,8 @@ func TestMarshalSliceInOrder(t *testing.T) {
 
 	t.Run("nested lists have the index of each list", func(t *testing.T) {
 		ctx := listCtx()
-		MarshalSliceInOrder(ctx, 2, false, func(ctx context.Context, i int) Marshaler {
-			return MarshalSliceInOrder(ctx, 2, false, func(ctx context.Context, j int) Marshaler {
+		MarshalSliceInOrder(ctx, 2, func(ctx context.Context, i int) Marshaler {
+			return MarshalSliceInOrder(ctx, 2, func(ctx context.Context, j int) Marshaler {
 				if i == 1 && j == 0 {
 					AddErrorf(ctx, "element")
 				}
@@ -302,36 +299,54 @@ func TestMarshalSliceInOrder(t *testing.T) {
 		assert.Equal(t, []string{"list[1][0]"}, errorPaths(ctx))
 	})
 
-	t.Run("retained element contexts preserve field metadata", func(t *testing.T) {
+	t.Run("an element sees the field of the list", func(t *testing.T) {
 		ctx := listCtx()
 		parent := GetFieldContext(ctx)
 		parent.Object = "Query"
 		parent.Field.Name = "numbers"
 		parent.Args = map[string]any{"limit": 2}
 
-		var retained []context.Context
-		MarshalSliceInOrder(ctx, 2, true, func(ctx context.Context, i int) Marshaler {
-			retained = append(retained, ctx)
-			return MarshalInt(i)
-		})
-
-		for i, ctx := range retained {
+		MarshalSliceInOrder(ctx, 2, func(ctx context.Context, i int) Marshaler {
 			fc := GetFieldContext(ctx)
 			assert.NotSame(t, parent, fc)
+			assert.Same(t, parent, fc.Parent)
 			assert.Equal(t, "Query", fc.Object)
 			assert.Equal(t, "numbers", fc.Field.Name)
 			assert.Equal(t, 2, fc.Args["limit"])
 			assert.Equal(t, i, *fc.Index)
-		}
-		assert.NotSame(t, GetFieldContext(retained[0]), GetFieldContext(retained[1]))
+			assert.Same(t, fc, GetFieldContext(ctx), "the element has one FieldContext")
+			return MarshalInt(i)
+		})
 		assert.Nil(t, parent.Index)
+	})
+
+	t.Run("a context kept past its element has the position of the list", func(t *testing.T) {
+		ctx := listCtx()
+		var kept []context.Context
+		MarshalSliceInOrder(ctx, 2, func(ctx context.Context, i int) Marshaler {
+			kept = append(kept, ctx)
+			return MarshalInt(i)
+		})
+		for _, k := range kept {
+			assert.Same(t, GetFieldContext(ctx), GetFieldContext(k))
+		}
+
+		// Nor does a list marshaled later with it take the last element's index.
+		MarshalSliceInOrder(kept[0], 1, func(ctx context.Context, i int) Marshaler {
+			AddErrorf(ctx, "element")
+			return Null
+		})
+		assert.Equal(t, []string{"list[0]"}, errorPaths(ctx))
 	})
 
 	t.Run("a marshaler that keeps the context has its own index", func(t *testing.T) {
 		ctx := listCtx()
-		ret := MarshalSliceInOrder(ctx, 3, true, func(ctx context.Context, i int) Marshaler {
+		ret := MarshalSliceInOrder(ctx, 3, func(ctx context.Context, i int) Marshaler {
 			return WrapContextMarshaler(ctx, ContextWriterFunc(
 				func(ctx context.Context, w io.Writer) error {
+					fc := GetFieldContext(ctx)
+					assert.Equal(t, "list", fc.Field.Alias)
+					assert.Equal(t, i, *fc.Index)
 					if i == 1 {
 						return errors.New("element")
 					}
@@ -344,4 +359,48 @@ func TestMarshalSliceInOrder(t *testing.T) {
 		assert.Equal(t, `[0,null,2]`, b.String())
 		assert.Equal(t, []string{"list[1]"}, errorPaths(ctx))
 	})
+
+	t.Run("a nested marshaler that keeps the context has both indices", func(t *testing.T) {
+		ctx := listCtx()
+		ret := MarshalSliceInOrder(ctx, 2, func(ctx context.Context, i int) Marshaler {
+			return MarshalSliceInOrder(ctx, 2, func(ctx context.Context, j int) Marshaler {
+				return WrapContextMarshaler(ctx, ContextWriterFunc(
+					func(ctx context.Context, w io.Writer) error {
+						if i == 1 && j == 0 {
+							return errors.New("element")
+						}
+						MarshalInt(10*i + j).MarshalGQL(w)
+						return nil
+					}))
+			})
+		})
+		var b bytes.Buffer
+		ret.MarshalGQL(&b)
+		assert.Equal(t, `[[0,1],[null,11]]`, b.String())
+		assert.Equal(t, []string{"list[1][0]"}, errorPaths(ctx))
+	})
+}
+
+func TestNullIfAnyNull(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		list Array
+		want Marshaler
+	}{
+		{name: "empty list", list: Array{}, want: Array{}},
+		{name: "no null element", list: Array{True, False}, want: Array{True, False}},
+		{name: "one null element", list: Array{True, Null}, want: Null},
+		{name: "every element null", list: Array{Null, Null}, want: Null},
+		{
+			// Only Null counts: RequiredNull is how resolveField marks a field that was
+			// made non-null at runtime, and an element marshaler never returns it.
+			name: "required null element",
+			list: Array{RequiredNull},
+			want: Array{RequiredNull},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, NullIfAnyNull(tc.list))
+		})
+	}
 }

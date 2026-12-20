@@ -107,19 +107,40 @@ func MarshalSliceConcurrently(
 	return ret
 }
 
-// MarshalSliceInOrder marshals the elements of a list one after another on the
-// calling goroutine, for elements that are cheap to marshal, such as scalars and
-// enums. marshalElement receives a context whose FieldContext carries the index
-// of the element, so an error recorded for an element, such as a null element of
-// a list of non-null scalars, has the index of the element at the end of its
-// path.
+// scalarElementContext keeps the index, field metadata and context value in
+// one allocation. The index adds a response path component without hiding the
+// original field and arguments from scalar marshalers.
+type scalarElementContext struct {
+	context.Context
+	field FieldContext
+	index int
+}
+
+func (c *scalarElementContext) Value(key any) any {
+	if key == resolverCtx {
+		return &c.field
+	}
+	return c.Context.Value(key)
+}
+
+func (c *scalarElementContext) init(ctx context.Context, parent *FieldContext, index int) {
+	c.Context = ctx
+	if parent != nil {
+		c.field = *parent
+	}
+	c.field.Parent = parent
+	c.index = index
+	c.field.Index = &c.index
+}
+
+// MarshalSliceInOrder marshals the elements of a scalar list in order on the
+// calling goroutine. The callback sees the same field metadata with the index
+// of the element appended to its response path.
 //
-// The elements share one FieldContext whose index moves on from element to
-// element, so marking the index costs a few allocations per list rather than per
-// element. That is only correct when marshalElement records its errors before it
-// returns. Set retainsContext when the returned Marshaler keeps the context to
-// record errors later, as one made by [WrapContextMarshaler] does: every element
-// then gets a FieldContext of its own.
+// Set retainsContext whenever a callback reads context outside the immediate
+// call, including when marshaling a nested list of context-aware scalars. In
+// that case each element gets independent context storage. Only synchronous
+// context consumers may reuse an element context across callbacks.
 func MarshalSliceInOrder(
 	ctx context.Context,
 	length int,
@@ -131,18 +152,21 @@ func MarshalSliceInOrder(
 		return ret
 	}
 
+	parent := GetFieldContext(ctx)
 	if retainsContext {
+		elements := make([]scalarElementContext, length)
 		for i := range length {
-			ret[i] = marshalElement(WithFieldContext(ctx, &FieldContext{Index: &i}), i)
+			elements[i].init(ctx, parent, i)
+			ret[i] = marshalElement(&elements[i], i)
 		}
 		return ret
 	}
 
-	var index int
-	childCtx := WithFieldContext(ctx, &FieldContext{Index: &index})
+	var element scalarElementContext
+	element.init(ctx, parent, 0)
 	for i := range length {
-		index = i
-		ret[i] = marshalElement(childCtx, i)
+		element.index = i
+		ret[i] = marshalElement(&element, i)
 	}
 	return ret
 }

@@ -302,6 +302,31 @@ func TestMarshalSliceInOrder(t *testing.T) {
 		assert.Equal(t, []string{"list[1][0]"}, errorPaths(ctx))
 	})
 
+	t.Run("retained element contexts preserve field metadata", func(t *testing.T) {
+		ctx := listCtx()
+		parent := GetFieldContext(ctx)
+		parent.Object = "Query"
+		parent.Field.Name = "numbers"
+		parent.Args = map[string]any{"limit": 2}
+
+		var retained []context.Context
+		MarshalSliceInOrder(ctx, 2, true, func(ctx context.Context, i int) Marshaler {
+			retained = append(retained, ctx)
+			return MarshalInt(i)
+		})
+
+		for i, ctx := range retained {
+			fc := GetFieldContext(ctx)
+			assert.NotSame(t, parent, fc)
+			assert.Equal(t, "Query", fc.Object)
+			assert.Equal(t, "numbers", fc.Field.Name)
+			assert.Equal(t, 2, fc.Args["limit"])
+			assert.Equal(t, i, *fc.Index)
+		}
+		assert.NotSame(t, GetFieldContext(retained[0]), GetFieldContext(retained[1]))
+		assert.Nil(t, parent.Index)
+	})
+
 	t.Run("a marshaler that keeps the context has its own index", func(t *testing.T) {
 		ctx := listCtx()
 		ret := MarshalSliceInOrder(ctx, 3, true, func(ctx context.Context, i int) Marshaler {

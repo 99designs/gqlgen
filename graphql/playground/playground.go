@@ -151,6 +151,11 @@ var page = template.Must(template.New("graphiql").Parse(`<!DOCTYPE html>
 {{- else}}
       const uiHeaders = undefined;
 {{- end}}
+{{- if .DefaultQuery}}
+      const defaultQuery = {{.DefaultQuery}};
+{{- else}}
+      const defaultQuery = undefined;
+{{- end}}
 
       let plugins = [];
 {{- if .EnablePluginExplorer}}
@@ -223,6 +228,7 @@ var page = template.Must(template.New("graphiql").Parse(`<!DOCTYPE html>
 {{- else }}
           headers: JSON.stringify(uiHeaders, null, 2),
 {{- end }}
+          defaultQuery: defaultQuery,
           plugins: plugins,
           storage: new PrefixedStorage('{{.StoragePrefix}}'),
           inputValueDeprecation: true
@@ -240,6 +246,7 @@ type GraphiqlConfig struct {
 	Endpoint             string
 	FetcherHeaders       map[string]string
 	UiHeaders            map[string]string
+	DefaultQuery         string
 	EndpointIsAbsolute   bool
 	SubscriptionEndpoint string
 	PersistStateInURL    bool
@@ -268,6 +275,14 @@ func WithGraphiqlFetcherHeaders(headers map[string]string) GraphiqlConfigOption 
 func WithGraphiqlUiHeaders(headers map[string]string) GraphiqlConfigOption {
 	return func(config *GraphiqlConfig) {
 		config.UiHeaders = headers
+	}
+}
+
+// WithGraphiqlDefaultQuery sets the query shown in the editor when there is no
+// saved query yet, in place of GraphiQL's built-in welcome text.
+func WithGraphiqlDefaultQuery(query string) GraphiqlConfigOption {
+	return func(config *GraphiqlConfig) {
+		config.DefaultQuery = query
 	}
 }
 

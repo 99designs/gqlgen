@@ -198,11 +198,18 @@
 						{{- $v = "*v" }}
 					{{- end }}
 					{{- if $type.HasEnumValues }}
-						{{- $v = printf "%v[%v]" ($type.EnumMarshalVar $.Config.UseFunctionSyntaxForExecutionContext) $v }}
+						enumValue, ok := {{ $type.EnumMarshalVar $.Config.UseFunctionSyntaxForExecutionContext }}[{{ $v }}]
+						if !ok {
+							graphql.AddErrorf(ctx, {{ printf "%s cannot represent value: %%v" $type.GQL.Name | quote }}, {{ $v }})
+							return {{- if $eventCtx }} ctx,{{- end }} graphql.Null
+						}
+						res := {{ $type.Marshaler | call }}(enumValue)
 					{{- else if $type.CastType }}
 						{{- $v = printf "%v(%v)" ($type.CastType | ref) $v}}
+						res := {{ $type.Marshaler | call }}({{ $v }})
+					{{- else }}
+						res := {{ $type.Marshaler | call }}({{ $v }})
 					{{- end }}
-					res := {{ $type.Marshaler | call }}({{ $v }})
 					{{- if $type.GQL.NonNull }}
 						if res == graphql.Null {
 							graphql.AddInvalidNullFromMarshaler(ctx, {{ $type.GQL.String | quote }})

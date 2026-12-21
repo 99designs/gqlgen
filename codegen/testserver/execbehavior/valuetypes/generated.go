@@ -2163,7 +2163,12 @@ func (ec *executionContext) unmarshalNLevel2githubᚗcomᚋ99designsᚋgqlgenᚋ
 
 func (ec *executionContext) marshalNLevel2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚋvaluetypesᚐLevel(ctx context.Context, sel ast.SelectionSet, v Level) graphql.Marshaler {
 	_ = sel
-	res := graphql.MarshalString(marshalNLevel2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚋvaluetypesᚐLevel[v])
+	enumValue, ok := marshalNLevel2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚋvaluetypesᚐLevel[v]
+	if !ok {
+		graphql.AddErrorf(ctx, "Level cannot represent value: %v", v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	if res == graphql.Null {
 		graphql.AddInvalidNullFromMarshaler(ctx, "Level!")
 	}
@@ -2388,7 +2393,12 @@ func (ec *executionContext) marshalOLevel2ᚖgithubᚗcomᚋ99designsᚋgqlgen�
 	}
 	_ = sel
 	_ = ctx
-	res := graphql.MarshalString(marshalOLevel2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚋvaluetypesᚐLevel[*v])
+	enumValue, ok := marshalOLevel2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚋvaluetypesᚐLevel[*v]
+	if !ok {
+		graphql.AddErrorf(ctx, "Level cannot represent value: %v", *v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	return res
 }
 

@@ -95,14 +95,14 @@ func TestValueTypes(t *testing.T) {
 			want:  `{"data":{"levels":["LOW","HIGH","HIGH"]}}`,
 		},
 		{
-			// KNOWN BUG: a Go value that enum_values does not map is written as an empty
-			// string, without an error.
-			// Expected: a field error, because the spec asks a service to return one of
-			// the values of the enum, and to raise a field error when it cannot.
+			// A Go value that enum_values does not map must produce a field error and
+			// propagate null, because the spec asks a service to return one of the
+			// values of the enum and to raise a field error when it cannot.
 			// Issue: https://github.com/99designs/gqlgen/issues/4463
 			name:  "enum value without a GraphQL value",
 			query: `{ item(name: "bad") { name level } }`,
-			want:  `{"data":{"item":{"name":"bad","level":""}}}`,
+			want: `{"data":{"item":null},"errors":[{"message":"Level cannot represent value: 99",` +
+				`"path":["item","level"]}]}`,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

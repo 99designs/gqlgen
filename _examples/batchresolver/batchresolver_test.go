@@ -533,16 +533,11 @@ func TestBatchResolver_Nested_CallCount(t *testing.T) {
 		resolver.profileBatchCalls.Load(),
 		"profileBatch should be called once for all users",
 	)
-	// TODO: coverBatch is called once per profile (not batched) because profiles
-	// are resolved as individual values, not as a list. The batch parent context
-	// for "Profile" is only set when marshalling a [Profile] list field.
-	// Nested batching should propagate the batch parent context from batch
-	// resolver results so coverBatchCalls == 1 here.
 	require.Equal(
 		t,
-		int32(n),
+		int32(1),
 		resolver.coverBatchCalls.Load(),
-		"coverBatch called once per profile (no list parent context)",
+		"coverBatch should be called once for all profiles",
 	)
 
 	// --- Non-batch path ---
@@ -579,6 +574,179 @@ func TestBatchResolver_Nested_CallCount(t *testing.T) {
 		marshalJSON(t, nonBatchResp),
 		"batch and non-batch should return identical data",
 	)
+}
+
+// postNested runs query and returns its data and its errors in a form that compares equal
+// between the batch and non-batch paths.
+func postNested(t *testing.T, c *client.Client, query string) (string, string) {
+	t.Helper()
+	var resp map[string]any
+	err := c.Post(query, &resp)
+	errs := ""
+	if err != nil {
+		errs = normalizeErrorJSON(t, err.Error())
+	}
+	return marshalJSON(t, resp), errs
+}
+
+func TestBatchResolver_Nested_Parity_NilAndErrors(t *testing.T) {
+	shared := &Profile{ID: "p0"}
+	resolver := &Resolver{
+		users: []*User{{}, {}, {}, {}, {}},
+		// User 1 shares user 0's profile, user 2 has none, user 3 gets a profile with an
+		// error, and the cover of user 4's profile fails.
+		profiles: []*Profile{shared, shared, nil, {ID: "p3"}, {ID: "p4"}},
+		images: []*Image{
+			{URL: "https://img/0"},
+			{URL: "https://img/1"},
+			{URL: "https://img/2"},
+			{URL: "https://img/3"},
+			{URL: "https://img/4"},
+		},
+		profileErrIdx:           -1,
+		profileErrWithValueIdxs: map[int]struct{}{3: {}},
+		imageErrIdxs:            map[int]struct{}{4: {}},
+	}
+	c := newTestClient(resolver)
+
+	batchData, batchErrs := postNested(t, c, `query {
+		users { profile: nullableBatch { id cover: coverBatch { url } } }
+	}`)
+	nonBatchData, nonBatchErrs := postNested(t, c, `query {
+		users { profile: nullableNonBatch { id cover: coverNonBatch { url } } }
+	}`)
+
+	require.JSONEq(t, `{"users":[
+		{"profile":{"id":"p0","cover":{"url":"https://img/0"}}},
+		{"profile":{"id":"p0","cover":{"url":"https://img/0"}}},
+		{"profile":null},
+		{"profile":null},
+		{"profile":{"id":"p4","cover":null}}
+	]}`, batchData)
+	require.Equal(t, normalizeErrorJSON(t, `[
+		{"message":"profile error with value at index 3","path":["users",3,"profile"]},
+		{"message":"image error at index 4","path":["users",4,"profile","cover"]}
+	]`), batchErrs)
+	require.Equal(t, nonBatchData, batchData)
+	require.Equal(t, nonBatchErrs, batchErrs)
+
+	require.Equal(t, int32(1), resolver.coverBatchCalls.Load())
+	// The nil profile and the profile with an error are not parents of coverBatch.
+	require.Equal(t, int32(3), resolver.coverBatchSize.Load())
+}
+
+func TestBatchResolver_Nested_Chain_CallCount(t *testing.T) {
+	const n = 10
+	users := make([]*User, n)
+	profiles := make([]*Profile, n)
+	images := make([]*Image, n)
+	for i := range n {
+		users[i] = &User{}
+		profiles[i] = &Profile{ID: fmt.Sprintf("p%d", i)}
+		images[i] = &Image{URL: fmt.Sprintf("https://img/%d", i)}
+	}
+	resolver := &Resolver{
+		users:         users,
+		profiles:      profiles,
+		images:        images,
+		profileErrIdx: -1,
+	}
+	c := newTestClient(resolver)
+
+	batchData, batchErrs := postNested(t, c, `query {
+		users { profile: profileBatch { friend: friendBatch { id cover: coverBatch { url } } } }
+	}`)
+	nonBatchData, nonBatchErrs := postNested(t, c, `query {
+		users { profile: profileNonBatch { friend: friendNonBatch { id cover: coverNonBatch { url } } } }
+	}`)
+
+	require.Empty(t, batchErrs)
+	require.Equal(t, nonBatchErrs, batchErrs)
+	require.Equal(t, nonBatchData, batchData)
+	require.Equal(t, int32(1), resolver.profileBatchCalls.Load())
+	require.Equal(t, int32(1), resolver.friendBatchCalls.Load())
+	require.Equal(t, int32(1), resolver.coverBatchCalls.Load())
+}
+
+func TestBatchResolver_Nested_NonBatchIntermediate_Parity(t *testing.T) {
+	resolver := &Resolver{
+		users:    []*User{{}, {}, {}},
+		profiles: []*Profile{{ID: "p0"}, {ID: "p1"}, {ID: "p2"}},
+		images: []*Image{
+			{URL: "https://img/0"},
+			{URL: "https://img/1"},
+			{URL: "https://img/2"},
+		},
+		profileErrIdx: -1,
+	}
+	c := newTestClient(resolver)
+
+	// The friend is not a batch result, so its cover must not be taken from the batch of
+	// profiles that the friend's parent belongs to.
+	batchData, batchErrs := postNested(t, c, `query {
+		users { profile: profileBatch { friend: friendNonBatch { id cover: coverBatch { url } } } }
+	}`)
+	nonBatchData, nonBatchErrs := postNested(t, c, `query {
+		users { profile: profileNonBatch { friend: friendNonBatch { id cover: coverNonBatch { url } } } }
+	}`)
+
+	require.JSONEq(t, `{"users":[
+		{"profile":{"friend":{"id":"p1","cover":{"url":"https://img/1"}}}},
+		{"profile":{"friend":{"id":"p2","cover":{"url":"https://img/2"}}}},
+		{"profile":{"friend":{"id":"p0","cover":{"url":"https://img/0"}}}}
+	]}`, batchData)
+	require.Empty(t, batchErrs)
+	require.Equal(t, nonBatchErrs, batchErrs)
+	require.Equal(t, nonBatchData, batchData)
+}
+
+func TestBatchResolver_Nested_SameTypeFromTwoFields_CallCount(t *testing.T) {
+	resolver := &Resolver{
+		users:    []*User{{}, {}},
+		profiles: []*Profile{{ID: "p0"}, {ID: "p1"}, {ID: "p2"}},
+		images: []*Image{
+			{URL: "https://img/0"},
+			{URL: "https://img/1"},
+			{URL: "https://img/2"},
+		},
+		profileErrIdx: -1,
+	}
+	c := newTestClient(resolver)
+
+	// Both fields return profiles of the same users, so a shared group would hand one
+	// field's covers to the other.
+	batchData, batchErrs := postNested(t, c, `query {
+		users {
+			own: profileBatch { id cover: coverBatch { url } }
+			same: profileBatch { id cover: coverBatch { url } }
+			next: nullableBatchWithArg(offset: 1) { id cover: coverBatch { url } }
+		}
+	}`)
+	nonBatchData, nonBatchErrs := postNested(t, c, `query {
+		users {
+			own: profileNonBatch { id cover: coverNonBatch { url } }
+			same: profileNonBatch { id cover: coverNonBatch { url } }
+			next: nullableNonBatchWithArg(offset: 1) { id cover: coverNonBatch { url } }
+		}
+	}`)
+
+	require.JSONEq(t, `{"users":[
+		{
+			"own":{"id":"p0","cover":{"url":"https://img/0"}},
+			"same":{"id":"p0","cover":{"url":"https://img/0"}},
+			"next":{"id":"p1","cover":{"url":"https://img/1"}}
+		},
+		{
+			"own":{"id":"p1","cover":{"url":"https://img/1"}},
+			"same":{"id":"p1","cover":{"url":"https://img/1"}},
+			"next":{"id":"p2","cover":{"url":"https://img/2"}}
+		}
+	]}`, batchData)
+	require.Empty(t, batchErrs)
+	require.Equal(t, nonBatchErrs, batchErrs)
+	require.Equal(t, nonBatchData, batchData)
+	// One call for each response key that returns profiles.
+	require.Equal(t, int32(3), resolver.coverBatchCalls.Load())
 }
 
 func TestBatchResolver_ValueSliceParents_CallCount(t *testing.T) {
@@ -687,14 +855,14 @@ func TestBatchResolver_Nested_Connection_CallCount(t *testing.T) {
 		resolver.profileConnectionBatchCalls.Load(),
 		"profileConnectionBatch should be called once for all users",
 	)
-	// TODO: coverBatch is not batched because the immediate parent (Profile)
-	// and its edge are not batched — only the connection is. This should be 1
-	// once nested batching propagates through non-batched intermediate types.
+	// TODO: coverBatch is called once per connection because the edges of each
+	// connection are batched separately. This should be 1 once nested batching
+	// propagates through non-batched intermediate types.
 	require.Equal(
 		t,
 		int32(n),
 		resolver.coverBatchCalls.Load(),
-		"coverBatch called once per profile (immediate parent not batched)",
+		"coverBatch called once per connection (edges not batched across connections)",
 	)
 
 	// --- Non-batch path ---

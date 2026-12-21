@@ -68,6 +68,8 @@ type Profile {
     id: ID!
     coverBatch: Image
     coverNonBatch: Image
+    friendBatch: Profile
+    friendNonBatch: Profile
 }
 
 

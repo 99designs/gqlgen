@@ -226,6 +226,47 @@ models:
 If a ```struct_tags``` config exists, then struct tag binding has the highest priority over all other types of binding.
 In all other cases, the first Go struct field found that matches the graphQL type field will be the field that is bound.
 
+## Pass arguments to a nested field
+
+Declare the arguments on the field in your GraphQL schema. The
+`resolver: true` setting in `gqlgen.yml` (or `@goField(forceResolver: true)`
+on the field) tells gqlgen to generate a resolver; it does not define the field's arguments.
+
+```graphql
+type User {
+    name: String!
+    todos(completed: Boolean): [Todo!]! @goField(forceResolver: true)
+}
+
+type Todo {
+    text: String!
+    completed: Boolean!
+}
+```
+
+After regenerating, the `User.todos` resolver receives the parent user
+and a `completed` argument. With the default Go mappings, the nullable
+Boolean argument is a `*bool`: `nil` means no filter, and `false` is a
+distinct value. Apply the filter when loading or selecting that user's
+todos; gqlgen passes the argument but does not filter the data itself.
+
+For example, if the schema has a `user` query field:
+
+```graphql
+query {
+    user {
+        name
+        todos(completed: false) {
+            text
+        }
+    }
+}
+```
+
+This filters the nested `todos` list, not the parent `user` field. To filter
+which users a `users` query returns, define and handle that argument on
+`Query.users` instead.
+
 ## Batch resolvers
 
 A field marked with `@goField(batch: true)` — or every resolver field, when

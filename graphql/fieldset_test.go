@@ -119,3 +119,34 @@ func TestFieldSetView(t *testing.T) {
 		)
 	})
 }
+
+// A view's indices are positions in its field set, and need not match it one
+// to one: an index can repeat, as it does when a field carries the same defer
+// label twice, or point past the fields. Either way the view writes each
+// field it holds once, and nothing for an index it does not hold.
+func TestFieldSetView_MarshalGQL(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]struct {
+		indices []int
+		want    string
+	}{
+		"writes a repeated index once":   {indices: []int{0, 0}, want: `{"name":"bob"}`},
+		"skips an index past the fields": {indices: []int{0, 1}, want: `{"name":"bob"}`},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			fieldSet := NewFieldSet([]CollectedField{{Field: &ast.Field{Alias: "name"}}})
+			fieldSet.Values[0] = MarshalString("bob")
+			view := fieldSet.NewView()
+			view.AddIndices(tc.indices...)
+
+			var b bytes.Buffer
+			view.MarshalGQL(&b)
+
+			assert.JSONEq(t, tc.want, b.String())
+		})
+	}
+}

@@ -3,7 +3,6 @@ package graphql
 import (
 	"context"
 	"io"
-	"iter"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -84,28 +83,21 @@ func (v *FieldSetView) AddIndices(indices ...int) {
 // indices select. It must not be called before every index has been resolved —
 // in normal use that means waiting for the onComplete callback registered via
 // SetOnComplete.
+//
+// The values are taken out of the underlying [FieldSet] via
+// [FieldSet.takeValues], so a second call from this view — or from any other
+// view sharing an index — writes nothing for the consumed indices.
 func (v *FieldSetView) MarshalGQL(writer io.Writer) {
-	marshalFieldSet(writer, v.consumeFieldValues())
-}
-
-// consumeFieldValues yields each (field, value) pair for the view's indices
-// and nils the corresponding entries on the underlying [FieldSet] via
-// [FieldSet.takeValues]. A second call from this view — or from any other
-// view sharing the same index — yields nothing for the consumed indices.
-func (v *FieldSetView) consumeFieldValues() iter.Seq2[*CollectedField, Marshaler] {
-	return func(yield func(*CollectedField, Marshaler) bool) {
-		values := v.fieldSet.takeValues(v.indices)
-		for i, value := range values {
-			if value == nil {
-				continue
-			}
-
-			field := &v.fieldSet.fields[v.indices[i]]
-			if !yield(field, value) {
-				return
-			}
+	values := v.fieldSet.takeValues(v.indices)
+	writer.Write(openBrace)
+	written := make(map[string]struct{}, len(values))
+	for i, value := range values {
+		if value == nil {
+			continue
 		}
+		writeField(writer, written, v.fieldSet.fields[v.indices[i]].Alias, value)
 	}
+	writer.Write(closeBrace)
 }
 
 type FieldSet struct {
@@ -217,37 +209,31 @@ func (m *FieldSet) executeDelayed(ctx context.Context, delayed *delayedResult) {
 }
 
 func (m *FieldSet) MarshalGQL(writer io.Writer) {
-	marshalFieldSet(writer, m.allFieldValues())
-}
-
-func (m *FieldSet) allFieldValues() iter.Seq2[*CollectedField, Marshaler] {
-	return func(yield func(*CollectedField, Marshaler) bool) {
-		for i, field := range m.fields {
-			if !yield(&field, m.Values[i]) {
-				return
-			}
-		}
-	}
-}
-
-func marshalFieldSet(writer io.Writer, fieldValues iter.Seq2[*CollectedField, Marshaler]) {
 	writer.Write(openBrace)
-	writtenFields := make(map[string]struct{})
-	isFirst := true
-	for field, marshaler := range fieldValues {
-		if _, ok := writtenFields[field.Alias]; ok {
-			continue
-		}
-		if !isFirst {
-			writer.Write(comma)
-		} else {
-			isFirst = false
-		}
-
-		writeQuotedString(writer, field.Alias)
-		writer.Write(colon)
-		marshaler.MarshalGQL(writer)
-		writtenFields[field.Alias] = struct{}{}
+	written := make(map[string]struct{}, len(m.fields))
+	for i := range m.fields {
+		writeField(writer, written, m.fields[i].Alias, m.Values[i])
 	}
 	writer.Write(closeBrace)
+}
+
+// writeField writes one "alias":value member of a JSON object, unless alias is
+// already in written, and records it there. A comma goes before every member
+// but the first, which is the one written into an empty written.
+//
+// FieldSet.MarshalGQL and FieldSetView.MarshalGQL each loop over their own
+// slices and share only this. A loop shared through an iterator would move
+// written to the heap for every object, and one shared through a flag that
+// picks how to index the fields lets either mode index the other's slice.
+func writeField(writer io.Writer, written map[string]struct{}, alias string, value Marshaler) {
+	if _, ok := written[alias]; ok {
+		return
+	}
+	if len(written) > 0 {
+		writer.Write(comma)
+	}
+	writeQuotedString(writer, alias)
+	writer.Write(colon)
+	value.MarshalGQL(writer)
+	written[alias] = struct{}{}
 }

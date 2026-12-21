@@ -27,6 +27,26 @@ func TestFunctionScalars(t *testing.T) {
 	resolvers.QueryResolver.CtxMaybeNonNull = func(ctx context.Context, v string) (string, error) {
 		return v, nil
 	}
+	resolvers.QueryResolver.MaybeList = func(ctx context.Context, v []string) ([]string, error) {
+		return v, nil
+	}
+	resolvers.QueryResolver.CtxMaybeList = func(ctx context.Context, v []string) ([]*string, error) {
+		ret := make([]*string, len(v))
+		for i := range v {
+			ret[i] = &v[i]
+		}
+		return ret, nil
+	}
+	resolvers.QueryResolver.CtxMaybeNested = func(ctx context.Context, v [][]string) ([][]*string, error) {
+		ret := make([][]*string, len(v))
+		for i := range v {
+			ret[i] = make([]*string, len(v[i]))
+			for j := range v[i] {
+				ret[i][j] = &v[i][j]
+			}
+		}
+		return ret, nil
+	}
 	srv := newServer(resolvers, DirectiveRoot{})
 
 	// nullError is the error of a marshaler that returned null for the non-null field of
@@ -57,6 +77,30 @@ func TestFunctionScalars(t *testing.T) {
 			`{ ctxMaybeNonNull(v: "") }`,
 			`{"data":{"ctxMaybeNonNull":null},` + nullError("ctxMaybeNonNull", "CtxMaybe!") +
 				`"path":["ctxMaybeNonNull"]}]}`,
+		},
+		{
+			"marshaler returns null for a non-null element",
+			`{ maybeList(v: ["a", ""]) }`,
+			`{"data":{"maybeList":null},"errors":[{"message":"cannot return null for ` +
+				`non-null element of field Query.maybeList (Maybe!): the marshaler returned ` +
+				`null for a non-nil value","path":["maybeList",1]}]}`,
+		},
+		{
+			"context marshaler sees the field of a list",
+			`{ ctxMaybeList(v: ["a", "b"]) }`,
+			`{"data":{"ctxMaybeList":["ctxMaybeList:a","ctxMaybeList:b"]}}`,
+		},
+		{
+			"context marshaler fails when writing an element",
+			`{ ctxMaybeList(v: ["a", "err"]) }`,
+			`{"data":{"ctxMaybeList":["ctxMaybeList:a",null]},` +
+				`"errors":[{"message":"err CtxMaybe","path":["ctxMaybeList",1]}]}`,
+		},
+		{
+			"context marshaler fails when writing an element of a nested list",
+			`{ ctxMaybeNested(v: [["a"], ["err", "b"]]) }`,
+			`{"data":{"ctxMaybeNested":[["ctxMaybeNested:a"],[null,"ctxMaybeNested:b"]]},` +
+				`"errors":[{"message":"err CtxMaybe","path":["ctxMaybeNested",1,0]}]}`,
 		},
 		{
 			"context unmarshaler fails",

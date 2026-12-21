@@ -2,9 +2,7 @@ package api
 
 import (
 	"fmt"
-	"path/filepath"
 	"regexp"
-	"strings"
 	"syscall"
 
 	"golang.org/x/tools/imports"
@@ -208,13 +206,33 @@ func generate(
 	return nil
 }
 
+// validate compiles every package that generate wrote (exec, model and resolver) with the
+// configured go_build_tags, so that output which does not build fails generation.
+//
+// Each package is named by its import path rather than matched by a "..." pattern. The go
+// command skips testdata directories when it expands an import path pattern, and refuses a
+// file path pattern outside the main module, but it builds a named package wherever the module
+// graph puts it: beneath testdata, or in a replaced, nested or go.work module. Import paths are
+// slash separated on every OS, so no file system path reaches the go command, and go build is
+// the only thing that evaluates build constraints.
+//
+// Packages beneath the output directories are not built: they are not gqlgen's output.
 func validate(cfg *config.Config) error {
-	roots := []string{buildPattern(cfg.Exec.Dir())}
+	dirs := []string{cfg.Exec.Dir()}
 	if cfg.Model.IsDefined() {
-		roots = append(roots, buildPattern(cfg.Model.Dir()))
+		dirs = append(dirs, cfg.Model.Dir())
 	}
 	if cfg.Resolver.IsDefined() {
-		roots = append(roots, buildPattern(cfg.Resolver.Dir()))
+		dirs = append(dirs, cfg.Resolver.Dir())
+	}
+	roots := make([]string, 0, len(dirs))
+	for _, dir := range dirs {
+		importPath := code.ImportPathForDir(dir)
+		// go build treats "" as the working directory, so it would build the wrong package.
+		if importPath == "" {
+			return fmt.Errorf("%s is in neither a Go module nor GOPATH", dir)
+		}
+		roots = append(roots, importPath)
 	}
 
 	// Use go build for validation instead of packages.Load with NeedTypes.
@@ -225,49 +243,4 @@ func validate(cfg *config.Config) error {
 	// FastValidation uses -gcflags="-N -l" to disable compiler
 	// optimizations, making cold cache validation ~2x faster.
 	return code.ValidateWithBuild(cfg.GetFastValidation(), cfg.GoBuildTags, roots...)
-}
-
-// subpackagesWildcard is the Go tooling pattern for "this package and all subpackages".
-// Used by go build, go test, etc. (e.g., "go build ./...")
-const subpackagesWildcard = "/..."
-
-// buildPattern returns a go build pattern matching dir and every package beneath it.
-//
-// The pattern is expressed as a file path rather than an import path on purpose. When
-// expanding "..." in an import path the go command skips directories named testdata, so
-// an import path pattern silently matches no packages for output written beneath one and
-// validation then succeeds having compiled nothing.
-//
-// PackageConfig.Dir is normally absolute and slash separated already, because the config
-// runs filenames through filepath.Abs and ToSlash when it loads them.
-func buildPattern(dir string) string {
-	pattern := filepath.ToSlash(dir)
-	if pattern == "" {
-		pattern = "."
-	}
-	// "./" is what marks the pattern as a file path; paths that are already relative to
-	// the current or parent directory, or rooted, are unambiguous without it.
-	if !strings.HasPrefix(pattern, ".") && !isRootedSlashPath(pattern) {
-		pattern = "./" + pattern
-	}
-	return pattern + subpackagesWildcard
-}
-
-// isRootedSlashPath reports whether the slash separated path p is absolute.
-//
-// It recognises Windows drive letters and UNC paths on every OS rather than deferring to
-// filepath.IsAbs, which only understands the host's own convention. A Windows path
-// therefore has to be classified correctly when the tests run on Linux or macOS,
-// otherwise "D:/x" gains a "./" prefix and the go command rejects "./D:/x/...".
-func isRootedSlashPath(p string) bool {
-	// A POSIX root, and also a UNC share once ToSlash has rewritten the separators.
-	if strings.HasPrefix(p, "/") {
-		return true
-	}
-	// A drive letter, such as "D:/a/b".
-	if len(p) < 2 || p[1] != ':' {
-		return false
-	}
-	c := p[0]
-	return 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
 }

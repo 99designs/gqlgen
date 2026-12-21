@@ -140,6 +140,10 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 	if len(dg.Defers) == 0 {
 		return
 	}
+	path := dg.Path
+	if path == nil {
+		path = GetPath(dg.Context)
+	}
 
 	groupCtx, stop := dg.Context, func() {}
 	var q *deferQueue
@@ -166,7 +170,7 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 			errorsMu.Unlock()
 
 			ds := DeferredResult{
-				Path:   dg.Path,
+				Path:   path,
 				Label:  label,
 				Result: view,
 				Errors: errs,

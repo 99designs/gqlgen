@@ -31,7 +31,6 @@ type (
 	}
 
 	sseConnection struct {
-		ctx             context.Context
 		mu              sync.Mutex
 		f               http.Flusher
 		keepAliveTicker *time.Ticker
@@ -59,10 +58,7 @@ func (t SSE) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecut
 		return
 	}
 
-	c := &sseConnection{
-		ctx: ctx,
-		f:   flusher,
-	}
+	c := &sseConnection{f: flusher}
 
 	defer c.flush()
 
@@ -106,7 +102,6 @@ func (t SSE) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecut
 
 	rc, opErr := exec.CreateOperationContext(ctx, params)
 	ctx = graphql.WithOperationContext(ctx, rc)
-	c.ctx = ctx
 
 	w.Header().Set("Content-Type", "text/event-stream")
 	c.writeAndFlush(w, func(w io.Writer) {
@@ -130,7 +125,17 @@ func (t SSE) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecut
 		c.keepAliveTicker = time.NewTicker(t.KeepAlivePingInterval)
 		c.mu.Unlock()
 
-		go c.keepAlive(w)
+		// The ResponseWriter must not be used once Do has returned, so stop the pings and wait for
+		// one that is already in progress. Being deferred, this also runs if the operation panics.
+		keepAliveCtx, stopKeepAlive := context.WithCancel(ctx)
+		var wg sync.WaitGroup
+		wg.Go(func() {
+			c.keepAlive(keepAliveCtx, w)
+		})
+		defer func() {
+			stopKeepAlive()
+			wg.Wait()
+		}()
 	}
 
 	if opErr != nil {
@@ -196,10 +201,10 @@ func (c *sseConnection) resetTicker(interval time.Duration) {
 	}
 }
 
-func (c *sseConnection) keepAlive(w io.Writer) {
+func (c *sseConnection) keepAlive(ctx context.Context, w io.Writer) {
 	for {
 		select {
-		case <-c.ctx.Done():
+		case <-ctx.Done():
 			c.keepAliveTicker.Stop()
 			return
 		case <-c.keepAliveTicker.C:
@@ -218,9 +223,10 @@ func (c *sseConnection) flush() {
 
 func (c *sseConnection) writeAndFlush(w io.Writer, write func(io.Writer)) {
 	c.mu.Lock()
+	// write can panic, and Do needs the lock again while it unwinds.
+	defer c.mu.Unlock()
 	write(w)
 	c.f.Flush()
-	c.mu.Unlock()
 }
 
 func writeJsonWithSSE(w io.Writer, response *graphql.Response) {

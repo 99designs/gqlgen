@@ -69,13 +69,9 @@ func TestFunctionScalars(t *testing.T) {
 		{"absent argument", `{ ctxMaybe }`, `{"data":{"ctxMaybe":null}}`},
 		{"context marshaler returns null", `{ ctxMaybe(v: "") }`, `{"data":{"ctxMaybe":null}}`},
 		{
-			// KNOWN BUG: the error is reported, but the null does not propagate.
-			// Expected: data is null, because the spec propagates a null in a non-null
-			// field to the nearest nullable parent.
-			// Issue: https://github.com/99designs/gqlgen/issues/4462
 			"context marshaler returns null for a non-null field",
 			`{ ctxMaybeNonNull(v: "") }`,
-			`{"data":{"ctxMaybeNonNull":null},` + nullError("ctxMaybeNonNull", "CtxMaybe!") +
+			`{"data":null,` + nullError("ctxMaybeNonNull", "CtxMaybe!") +
 				`"path":["ctxMaybeNonNull"]}]}`,
 		},
 		{

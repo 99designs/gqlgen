@@ -57,6 +57,9 @@ type contextMarshalerAdapter struct {
 }
 
 func WrapContextMarshaler(ctx context.Context, m ContextMarshaler) Marshaler {
+	if m == Null {
+		return Null
+	}
 	return contextMarshalerAdapter{Context: ctx, ContextMarshaler: m}
 }
 

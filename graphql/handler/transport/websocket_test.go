@@ -165,6 +165,22 @@ func TestWebsocket(t *testing.T) {
 	})
 }
 
+func TestWebsocketUpgradeErrorResponseIsNotOverwritten(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, "http://example.com/graphql", nil)
+	req.Header.Set("Connection", "Upgrade")
+	req.Header.Set("Upgrade", "websocket")
+
+	rec := httptest.NewRecorder()
+	transport.Websocket{}.Do(rec, req, nil)
+
+	assert.Equal(t, http.StatusMethodNotAllowed, rec.Code)
+	assert.Equal(
+		t,
+		"WebSocket protocol violation: handshake request method is not GET but \"POST\"\n",
+		rec.Body.String(),
+	)
+}
+
 func TestWebsocketWithKeepAlive(t *testing.T) {
 	h := testserver.New()
 	h.AddTransport(transport.Websocket{

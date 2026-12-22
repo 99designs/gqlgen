@@ -18,6 +18,7 @@ type WebsocketAcceptOptions struct {
 }
 
 // WebsocketImplementation accepts an HTTP request as a websocket connection.
+// Implementations must write an HTTP error response before returning an error.
 type WebsocketImplementation interface {
 	Accept(
 		w http.ResponseWriter,

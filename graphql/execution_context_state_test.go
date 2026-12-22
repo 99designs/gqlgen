@@ -257,56 +257,249 @@ func TestExecutionContextState_ProcessDeferredGroup_NullsOnlyTheInvalidLabel(t *
 	assert.JSONEq(t, `{"valid":"ok"}`, b.String(), "the valid label's payload is delivered")
 }
 
-func TestExecutionContextState_ProcessDeferredGroup_ErrorsFollowTheirFields(t *testing.T) {
+// The labels of a group share one field set, so these cases pin which payload
+// carries each field's value and errors. They follow graphql-js 17: a field's
+// errors go with its value, and a label nulled by an invalid field reports the
+// errors that nulled it but leaves its other shared fields to the labels still
+// pending. Every case delivers label b first: label a holds a late field, which
+// reports its error at once but resolves only after b is taken, so an error
+// sent with the next label to complete would land on b.
+func TestExecutionContextState_ProcessDeferredGroup_DeliversErrorsWithTheirFields(t *testing.T) {
+	t.Parallel()
+
+	type field struct {
+		alias   string
+		labels  []string
+		nonNull bool
+		err     string // reported by the resolver unless empty
+		value   string // resolved unless empty; null otherwise
+		late    bool   // resolves after the first payload is taken
+	}
+	type payload struct {
+		label  string
+		data   string
+		errors []string
+	}
+	cases := []struct {
+		name   string
+		fields []field
+		want   []payload
+	}{
+		{
+			name: "errors follow their fields",
+			fields: []field{
+				{alias: "slow", labels: []string{"a"}, err: "slow failed", late: true},
+				{alias: "shared", labels: []string{"a", "b"}, err: "shared failed"},
+			},
+			want: []payload{
+				{label: "b", data: `{"shared":null}`, errors: []string{"shared failed"}},
+				{label: "a", data: `{"slow":null}`, errors: []string{"slow failed"}},
+			},
+		},
+		{
+			name: "a nulled label leaves a shared field to the other label",
+			fields: []field{
+				{alias: "bad", labels: []string{"b"}, nonNull: true, err: "bad failed"},
+				{alias: "shared", labels: []string{"a", "b"}, err: "shared failed"},
+				{alias: "slow", labels: []string{"a"}, value: "slow", late: true},
+			},
+			want: []payload{
+				{label: "b", data: `null`, errors: []string{"bad failed"}},
+				{
+					label:  "a",
+					data:   `{"shared":null,"slow":"slow"}`,
+					errors: []string{"shared failed"},
+				},
+			},
+		},
+		{
+			name: "an invalid shared field nulls each of its labels",
+			fields: []field{
+				{alias: "shared", labels: []string{"a", "b"}, nonNull: true, err: "shared failed"},
+				{alias: "slow", labels: []string{"a"}, value: "slow", late: true},
+			},
+			want: []payload{
+				{label: "b", data: `null`, errors: []string{"shared failed"}},
+				{label: "a", data: `null`, errors: []string{"shared failed"}},
+			},
+		},
+		{
+			name: "a shared field whose labels are all nulled is dropped",
+			fields: []field{
+				{alias: "badA", labels: []string{"a"}, nonNull: true, err: "a failed", late: true},
+				{alias: "badB", labels: []string{"b"}, nonNull: true, err: "b failed"},
+				{alias: "shared", labels: []string{"a", "b"}, err: "shared failed"},
+			},
+			want: []payload{
+				{label: "b", data: `null`, errors: []string{"b failed"}},
+				{label: "a", data: `null`, errors: []string{"a failed"}},
+			},
+		},
+		{
+			name: "a nulled label reports the errors of the fields only it holds",
+			fields: []field{
+				{alias: "bad", labels: []string{"b"}, nonNull: true, err: "bad failed"},
+				{alias: "own", labels: []string{"b"}, err: "own failed"},
+				{alias: "slow", labels: []string{"a"}, value: "slow", late: true},
+			},
+			want: []payload{
+				{label: "b", data: `null`, errors: []string{"bad failed", "own failed"}},
+				{label: "a", data: `{"slow":"slow"}`},
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			synctest.Test(t, func(t *testing.T) {
+				ctx, oc := newResolveConcurrentlyTestContext()
+				ec := newTestExecutionContextState(oc, nil, makeSchemaWithType("Foo"), nil)
+				ec.BindDeferred(t.Context())
+				collected := make([]CollectedField, len(tc.fields))
+				for i, f := range tc.fields {
+					collected[i] = collectedField(f.alias, f.labels...)
+				}
+				out := NewFieldSet(collected)
+				deferred := NewDeferredGroup(ctx)
+
+				// Late fields report their errors before any other field
+				// resolves, and resolve only once release is closed.
+				var reported sync.WaitGroup
+				release := make(chan struct{})
+				for i, f := range tc.fields {
+					if f.late {
+						reported.Add(1)
+					}
+					out.ResolveConcurrently(oc, &deferred, i, true, f.nonNull,
+						func(ctx context.Context) Marshaler {
+							if !f.late {
+								reported.Wait()
+							}
+							if f.err != "" {
+								AddError(ctx, errors.New(f.err))
+							}
+							if f.late {
+								reported.Done()
+								<-release
+							}
+							if f.value == "" {
+								return Null
+							}
+							return MarshalString(f.value)
+						})
+				}
+				ec.ProcessDeferredGroup(deferred)
+
+				for i, want := range tc.want {
+					got, ok := ec.NextDeferredResult(t.Context())
+					require.True(t, ok)
+					if i == 0 {
+						close(release)
+					}
+					require.Equal(t, want.label, got.Label)
+					var b bytes.Buffer
+					got.Result.MarshalGQL(&b)
+					assert.JSONEq(t, want.data, b.String(), "label %s", want.label)
+					var messages []string
+					for _, err := range got.Errors {
+						messages = append(messages, err.Message)
+					}
+					assert.Equal(t, want.errors, messages, "label %s", want.label)
+				}
+			})
+		})
+	}
+}
+
+// Code generated before v0.17.96 schedules @defer fields with Concurrently,
+// builds the views itself and reads results from DeferredResults. Its errors
+// must follow their fields too.
+func TestExecutionContextState_ProcessDeferredGroup_LegacyErrorsFollowTheirFields(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
-		ctx, oc := newResolveConcurrentlyTestContext()
-		ec := newTestExecutionContextState(oc, nil, makeSchemaWithType("Foo"), nil)
-		ec.BindDeferred(t.Context())
-		out := NewFieldSet([]CollectedField{
-			collectedField("slow", "a"),
-			collectedField("shared", "a", "b"),
-		})
-		deferred := NewDeferredGroup(ctx)
+		ctx := WithResponseContext(context.Background(), DefaultErrorPresenter, DefaultRecover)
+		deferredResults := make(chan DeferredResult, 2)
+		ec := newTestExecutionContextState(nil, nil, makeSchemaWithType("Foo"), deferredResults)
 
-		// Report slow's error first, but keep its label pending until b delivers
-		// the shared field. Neither error may appear with the other field.
+		// failing reports its error, then waits until b has been taken.
 		reported := make(chan struct{})
 		release := make(chan struct{})
-		out.ResolveConcurrently(oc, &deferred, 0, true, false, func(ctx context.Context) Marshaler {
-			AddError(ctx, errors.New("slow failed"))
+		fieldSet := NewFieldSet(nil)
+		fieldSet.AddField(collectedField("failing"))
+		fieldSet.Concurrently(0, func(ctx context.Context) Marshaler {
+			AddError(ctx, errors.New("failing failed"))
 			close(reported)
 			<-release
 			return Null
 		})
-		out.ResolveConcurrently(oc, &deferred, 1, true, false, func(ctx context.Context) Marshaler {
+		fieldSet.AddField(collectedField("fast"))
+		fieldSet.Concurrently(1, func(context.Context) Marshaler {
 			<-reported
-			AddError(ctx, errors.New("shared failed"))
-			return Null
+			return MarshalString("fast")
 		})
-		ec.ProcessDeferredGroup(deferred)
+		viewA := fieldSet.NewView()
+		viewA.AddIndices(0)
+		viewB := fieldSet.NewView()
+		viewB.AddIndices(1)
+		ec.ProcessDeferredGroup(DeferredGroup{
+			FieldSet: fieldSet,
+			Defers:   map[string]*FieldSetView{"a": viewA, "b": viewB},
+			Context:  ctx,
+		})
 
-		first, ok := ec.NextDeferredResult(t.Context())
+		first := receiveDeferredResult(t, deferredResults)
 		close(release)
-		require.True(t, ok)
-		second, ok := ec.NextDeferredResult(t.Context())
-		require.True(t, ok)
+		second := receiveDeferredResult(t, deferredResults)
 
-		var b bytes.Buffer
-		require.Equal(t, "b", first.Label)
-		first.Result.MarshalGQL(&b)
-		assert.JSONEq(t, `{"shared":null}`, b.String())
-		require.Len(t, first.Errors, 1)
-		assert.Equal(t, "shared failed", first.Errors[0].Message)
-
-		b.Reset()
-		require.Equal(t, "a", second.Label)
-		second.Result.MarshalGQL(&b)
-		assert.JSONEq(t, `{"slow":null}`, b.String())
+		assert.Equal(t, "b", first.Label)
+		assert.Empty(t, first.Errors)
+		assert.Equal(t, "a", second.Label)
 		require.Len(t, second.Errors, 1)
-		assert.Equal(t, "slow failed", second.Errors[0].Message)
+		assert.Equal(t, "failing failed", second.Errors[0].Message)
 	})
+}
+
+// A task scheduled with Concurrently counts its own invalid result, so which
+// field nulled the group is unknown, and every label is nulled. The error of
+// an invalid field the labels share must still be reported, once.
+// Remove with the compatibility fallback in FieldSetView.payloadInvalid.
+func TestExecutionContextState_ProcessDeferredGroup_LegacyInvalidSharedFieldReportsItsError(
+	t *testing.T,
+) {
+	t.Parallel()
+
+	ctx := WithResponseContext(context.Background(), DefaultErrorPresenter, DefaultRecover)
+	deferredResults := make(chan DeferredResult, 2)
+	ec := newTestExecutionContextState(nil, nil, makeSchemaWithType("Foo"), deferredResults)
+
+	fieldSet := NewFieldSet(nil)
+	fieldSet.AddField(collectedField("shared"))
+	fieldSet.Concurrently(0, func(ctx context.Context) Marshaler {
+		AddError(ctx, errors.New("shared failed"))
+		atomic.AddUint32(&fieldSet.Invalids, 1)
+		return Null
+	})
+	viewA := fieldSet.NewView()
+	viewA.AddIndices(0)
+	viewB := fieldSet.NewView()
+	viewB.AddIndices(0)
+	ec.ProcessDeferredGroup(DeferredGroup{
+		FieldSet: fieldSet,
+		Defers:   map[string]*FieldSetView{"a": viewA, "b": viewB},
+		Context:  ctx,
+	})
+
+	var messages []string
+	for range 2 {
+		result := receiveDeferredResult(t, deferredResults)
+		assert.Same(t, Null, result.Result, "label %s", result.Label)
+		for _, err := range result.Errors {
+			messages = append(messages, err.Message)
+		}
+	}
+	assert.Equal(t, []string{"shared failed"}, messages)
 }
 
 func TestExecutionContextState_NextDeferredResult_ReturnsFalseWhenNonePending(t *testing.T) {

@@ -95,6 +95,51 @@ func TestDefer(t *testing.T) {
 	// as null.
 	// Expected: the first response leaves them out, for the same reason.
 	// Issue: https://github.com/99designs/gqlgen/issues/4458
+	//
+	// As in graphql-js 17, the label nulled by nonNullFailing reports only its own
+	// error, and failing goes with its error in label a, whichever label completes
+	// first.
+	t.Run("a nulled label leaves a shared field to the other label", func(t *testing.T) {
+		got := execute(t, es, `{ deferItem {
+			id
+			... @defer(label: "a") { slow failing }
+			... @defer(label: "b") { failing nonNullFailing }
+		} }`)
+		require.JSONEq(t, `[
+			{"data":{"deferItem":{"id":1,"slow":null,"failing":null,"nonNullFailing":null}},
+			 "hasNext":true},
+			{"data":{"slow":"slow","failing":null},"label":"a","path":["deferItem"],
+			 "errors":[{"message":"failing field failed","path":["deferItem","failing"]}]},
+			{"data":null,"label":"b","path":["deferItem"],
+			 "errors":[{"message":"non-null field failed","path":["deferItem","nonNullFailing"]}]}
+		]`, got)
+	})
+
+	// KNOWN BUG: as in "deferred field", the first response holds the deferred fields
+	// as null.
+	// Expected: the first response leaves them out, for the same reason.
+	// Issue: https://github.com/99designs/gqlgen/issues/4458
+	//
+	// As in graphql-js 17, every label nulled by the shared field reports its error.
+	t.Run("a null shared non-null field nulls each of its labels", func(t *testing.T) {
+		got := execute(t, es, `{ deferItem {
+			id
+			... @defer(label: "a") { slow nonNullFailing }
+			... @defer(label: "b") { nonNullFailing }
+		} }`)
+		require.JSONEq(t, `[
+			{"data":{"deferItem":{"id":1,"slow":null,"nonNullFailing":null}},"hasNext":true},
+			{"data":null,"label":"a","path":["deferItem"],
+			 "errors":[{"message":"non-null field failed","path":["deferItem","nonNullFailing"]}]},
+			{"data":null,"label":"b","path":["deferItem"],
+			 "errors":[{"message":"non-null field failed","path":["deferItem","nonNullFailing"]}]}
+		]`, got)
+	})
+
+	// KNOWN BUG: as in "deferred field", the first response holds the deferred fields
+	// as null.
+	// Expected: the first response leaves them out, for the same reason.
+	// Issue: https://github.com/99designs/gqlgen/issues/4458
 	t.Run("deferred fields of list elements", func(t *testing.T) {
 		got := execute(t, es, `{ deferItems { id ... @defer(label: "later") { slow } } }`)
 		require.JSONEq(t, `[

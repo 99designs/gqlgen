@@ -126,7 +126,7 @@ There is a backwards compatibility layer that keeps most of the original interfa
 ## New resolver layout
 
 0.11 also added a new way to generate and layout resolvers on disk. We used to only generate resolver implementations
-whenever the file didnt exist. This behaviour is still there for those that are already used to it, However there is a
+whenever the file didn't exist. This behaviour is still there for those that are already used to it, However there is a
 new mode you can turn on in config:
 
 ```yaml

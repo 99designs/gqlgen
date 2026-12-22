@@ -283,7 +283,7 @@ call_argument_directives_with_null: true
 ```
 
 Once you do this, if you have `@requires` declared anywhere on your schema, you'll see updates to the
-genrated resolver functions that include a new argument, `federationRequires`, that will contain the
+generated resolver functions that include a new argument, `federationRequires`, that will contain the
 fields you requested in your `@requires.fields` selection set.
 
 > Note: currently it's represented as a map[string]any where the contained values are encoded with

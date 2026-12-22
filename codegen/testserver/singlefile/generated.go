@@ -1871,7 +1871,7 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 			break
 		}
 
-		args, err := ec.field_Query_directiveArg_args(ctx, rawArgs)
+		args, err := ec.field_Query_directiveArg_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -1938,7 +1938,7 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 			break
 		}
 
-		args, err := ec.field_Query_directiveInputType_args(ctx, rawArgs)
+		args, err := ec.field_Query_directiveInputType_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -1960,7 +1960,7 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 			break
 		}
 
-		args, err := ec.field_Query_directiveNullableArg_args(ctx, rawArgs)
+		args, err := ec.field_Query_directiveNullableArg_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -1983,7 +1983,7 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 			break
 		}
 
-		args, err := ec.field_Query_directiveSingleNullableArg_args(ctx, rawArgs)
+		args, err := ec.field_Query_directiveSingleNullableArg_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -2590,7 +2590,7 @@ func (e *executableSchema) complexitySubscription(ctx context.Context, ec *execu
 			break
 		}
 
-		args, err := ec.field_Subscription_directiveArg_args(ctx, rawArgs)
+		args, err := ec.field_Subscription_directiveArg_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -2607,7 +2607,7 @@ func (e *executableSchema) complexitySubscription(ctx context.Context, ec *execu
 			break
 		}
 
-		args, err := ec.field_Subscription_directiveNullableArg_args(ctx, rawArgs)
+		args, err := ec.field_Subscription_directiveNullableArg_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -6353,6 +6353,122 @@ func (ec *executionContext) field___Type_inputFields_args(ctx context.Context, r
 		return nil, err
 	}
 	args["includeDeprecated"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_directiveArg_complexityArgs(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "arg",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["arg"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_directiveInputType_complexityArgs(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "arg",
+		func(ctx context.Context, v any) (InnerInput, error) {
+			return ec.unmarshalNInnerInput2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐInnerInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["arg"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_directiveNullableArg_complexityArgs(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "arg",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["arg"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "arg2",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["arg2"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "arg3",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["arg3"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_directiveSingleNullableArg_complexityArgs(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "arg1",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["arg1"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Subscription_directiveArg_complexityArgs(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "arg",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["arg"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Subscription_directiveNullableArg_complexityArgs(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "arg",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["arg"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "arg2",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["arg2"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "arg3",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["arg3"] = arg2
 	return args, nil
 }
 

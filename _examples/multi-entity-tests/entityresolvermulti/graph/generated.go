@@ -155,7 +155,7 @@ func (e *executableSchema) complexityProduct(ctx context.Context, ec *executionC
 			break
 		}
 
-		args, err := ec.field_Product_display_args(ctx, rawArgs)
+		args, err := ec.field_Product_display_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -709,6 +709,20 @@ func (ec *executionContext) field___Type_inputFields_args(ctx context.Context, r
 		return nil, err
 	}
 	args["includeDeprecated"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Product_display_complexityArgs(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "_federationRequires",
+		func(ctx context.Context, v any) (map[string]any, error) {
+			return ec.unmarshalO_RequiresMap2map(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["_federationRequires"] = arg0
 	return args, nil
 }
 

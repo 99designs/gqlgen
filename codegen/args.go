@@ -135,3 +135,22 @@ func (d *Data) Args() map[string][]*FieldArgument {
 	}
 	return ret
 }
+
+// ComplexityArgs returns the directive-free argument parsers needed by complexity
+// calculation for fields whose execution arguments run directives.
+func (d *Data) ComplexityArgs() map[string][]*FieldArgument {
+	if d.Config.OmitComplexity {
+		return nil
+	}
+
+	ret := map[string][]*FieldArgument{}
+	for _, o := range d.Objects {
+		for _, f := range o.Fields {
+			if !f.hasArgumentDirectives() {
+				continue
+			}
+			ret[f.ComplexityArgsFunc()] = f.Args
+		}
+	}
+	return ret
+}

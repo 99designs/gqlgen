@@ -2,7 +2,6 @@ package execbehavior
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"testing"
 
@@ -57,14 +56,6 @@ func TestDefer(t *testing.T) {
 		require.JSONEq(t, `[{"data":{"deferItem":{"id":1,"slow":"slow"}}}]`, got)
 	})
 
-	// KNOWN BUG: the errors of the deferred fields of one object are collected together,
-	// and each deferred response takes those collected when its label completes, so an
-	// error goes with the first label to complete after it, not with its own.
-	// Expected: the error is sent with label b, because the errors of a field go with
-	// the response that delivers the field. As the label varies from run to run, the
-	// test only checks that the error is sent once.
-	// Issue: https://github.com/99designs/gqlgen/issues/4456
-	//
 	// KNOWN BUG: as in "deferred field", the first response holds the deferred fields
 	// as null.
 	// Expected: the first response leaves them out, for the same reason.
@@ -75,26 +66,12 @@ func TestDefer(t *testing.T) {
 			... @defer(label: "a") { slow }
 			... @defer(label: "b") { failing }
 		} }`)
-		var responses []map[string]any
-		require.NoError(t, json.Unmarshal([]byte(got), &responses))
-		var errs []any
-		for _, resp := range responses[1:] {
-			if e, ok := resp["errors"].([]any); ok {
-				errs = append(errs, e...)
-				delete(resp, "errors")
-			}
-		}
-		require.Equal(t, []any{map[string]any{
-			"message": "failing field failed",
-			"path":    []any{"deferItem", "failing"},
-		}}, errs)
-		rest, err := json.Marshal(responses)
-		require.NoError(t, err)
 		require.JSONEq(t, `[
 			{"data":{"deferItem":{"id":1,"slow":null,"failing":null}},"hasNext":true},
 			{"data":{"slow":"slow"},"label":"a","path":["deferItem"]},
-			{"data":{"failing":null},"label":"b","path":["deferItem"]}
-		]`, string(rest))
+			{"data":{"failing":null},"label":"b","path":["deferItem"],
+			 "errors":[{"message":"failing field failed","path":["deferItem","failing"]}]}
+		]`, got)
 	})
 
 	// KNOWN BUG: as in "deferred field", the first response holds the deferred fields
@@ -111,6 +88,51 @@ func TestDefer(t *testing.T) {
 			{"data":{"deferItem":{"id":1,"slow":null,"nonNullFailing":null}},"hasNext":true},
 			{"data":null,"label":"later","path":["deferItem"],
 				"errors":[{"message":"non-null field failed","path":["deferItem","nonNullFailing"]}]}
+		]`, got)
+	})
+
+	// KNOWN BUG: as in "deferred field", the first response holds the deferred fields
+	// as null.
+	// Expected: the first response leaves them out, for the same reason.
+	// Issue: https://github.com/99designs/gqlgen/issues/4458
+	//
+	// As in graphql-js 17, the label nulled by nonNullFailing reports only its own
+	// error, and failing goes with its error in label a, whichever label completes
+	// first.
+	t.Run("a nulled label leaves a shared field to the other label", func(t *testing.T) {
+		got := execute(t, es, `{ deferItem {
+			id
+			... @defer(label: "a") { slow failing }
+			... @defer(label: "b") { failing nonNullFailing }
+		} }`)
+		require.JSONEq(t, `[
+			{"data":{"deferItem":{"id":1,"slow":null,"failing":null,"nonNullFailing":null}},
+			 "hasNext":true},
+			{"data":{"slow":"slow","failing":null},"label":"a","path":["deferItem"],
+			 "errors":[{"message":"failing field failed","path":["deferItem","failing"]}]},
+			{"data":null,"label":"b","path":["deferItem"],
+			 "errors":[{"message":"non-null field failed","path":["deferItem","nonNullFailing"]}]}
+		]`, got)
+	})
+
+	// KNOWN BUG: as in "deferred field", the first response holds the deferred fields
+	// as null.
+	// Expected: the first response leaves them out, for the same reason.
+	// Issue: https://github.com/99designs/gqlgen/issues/4458
+	//
+	// As in graphql-js 17, every label nulled by the shared field reports its error.
+	t.Run("a null shared non-null field nulls each of its labels", func(t *testing.T) {
+		got := execute(t, es, `{ deferItem {
+			id
+			... @defer(label: "a") { slow nonNullFailing }
+			... @defer(label: "b") { nonNullFailing }
+		} }`)
+		require.JSONEq(t, `[
+			{"data":{"deferItem":{"id":1,"slow":null,"nonNullFailing":null}},"hasNext":true},
+			{"data":null,"label":"a","path":["deferItem"],
+			 "errors":[{"message":"non-null field failed","path":["deferItem","nonNullFailing"]}]},
+			{"data":null,"label":"b","path":["deferItem"],
+			 "errors":[{"message":"non-null field failed","path":["deferItem","nonNullFailing"]}]}
 		]`, got)
 	})
 

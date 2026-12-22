@@ -3,7 +3,6 @@ package graphql
 import (
 	"context"
 	"errors"
-	"sync"
 	"sync/atomic"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -130,12 +129,10 @@ func (ec *ExecutionContextState[R, D, C]) Schema() *ast.Schema {
 // ProcessDeferredGroup resolves the deferred fields owned by dg and sends one
 // DeferredResult per view to ec.DeferredResults.
 //
-// Errors accumulate append-only on the group's shared response context. Each
-// view's DeferredResult.Errors holds the suffix of errors that arrived after
-// the previous view in this group completed, so every error appears in
-// exactly one view's payload. This matters when two @defer fragments share a
-// field that errors: without partitioning, the error would be duplicated
-// across labels.
+// Each field's errors are delivered with its value. When labels share a
+// field, the first label to complete with a valid payload delivers both, and a
+// label nulled by an invalid field reports the errors that nulled it; see
+// [deferredClaims].
 func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup) {
 	if len(dg.Defers) == 0 {
 		return
@@ -155,30 +152,25 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 		atomic.AddInt32(&ec.PendingDeferred, int32(len(dg.Defers)))
 	}
 	ctx := WithFreshResponseContext(groupCtx)
-
-	var (
-		errorsMu      sync.Mutex
-		errorsEmitted int
-	)
+	var claims *deferredClaims
+	if len(dg.Defers) > 1 {
+		claims = newDeferredClaims(dg)
+	}
 
 	for label, view := range dg.Defers {
+		// Runs once, on the goroutine that resolves the view's last field.
 		view.SetOnComplete(func(ctx context.Context) {
-			errorsMu.Lock()
-			allErrors := GetErrors(ctx)
-			errs := allErrors[errorsEmitted:]
-			errorsEmitted = len(allErrors)
-			errorsMu.Unlock()
-
-			ds := DeferredResult{
-				Path:   path,
-				Label:  label,
-				Result: view,
-				Errors: errs,
-			}
+			ds := DeferredResult{Path: path, Label: label}
 			// An invalid non-null field nulls its label's payload, the
 			// incremental form of bubbling null to the parent.
-			if view.payloadInvalid() {
-				ds.Result = Null
+			nulled := view.payloadInvalid()
+			switch {
+			case claims != nil:
+				ds.Result, ds.Errors = claims.claim(view, nulled)
+			case nulled:
+				ds.Result, ds.Errors = Null, GetErrors(ctx)
+			default:
+				ds.Result, ds.Errors = view, GetErrors(ctx)
 			}
 			if q != nil {
 				q.push(ds)

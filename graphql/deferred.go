@@ -2,6 +2,7 @@ package graphql
 
 import (
 	"context"
+	"io"
 	"sync"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -35,6 +36,132 @@ type DeferredGroup struct {
 // [FieldSet.ResolveConcurrently] builds the rest for the first deferred field.
 func NewDeferredGroup(ctx context.Context) DeferredGroup {
 	return DeferredGroup{Context: ctx}
+}
+
+// deferredClaims decides which payload of a group with several labels
+// delivers each field, so that a field's value and its errors travel together,
+// as graphql-js 17 sends them. A label claims its fields when it completes:
+//
+//   - A label with a valid payload takes the value and errors of every field
+//     that no earlier label took.
+//   - A label nulled by an invalid field takes no values. It reports the errors
+//     of its invalid fields, as does every other label they null, and the
+//     errors of the fields no other label holds. Its other fields are left to
+//     the labels still pending.
+//
+// A shared field whose labels are all nulled is never delivered, nor are its
+// errors, as graphql-js drops a result that no pending label owns.
+//
+// A group with one label needs none of this: its view is its payload and the
+// group's errors are all its own.
+type deferredClaims struct {
+	// mu makes each claim of values and errors atomic with respect to the
+	// claims of labels completing at the same time.
+	mu sync.Mutex
+	// fields holds one record per field of the group's field set. The task
+	// that resolves a field writes its errs and invalid once, before the field's
+	// result reaches any view, so a claim, which runs only once every field of
+	// its view has resolved, reads them complete.
+	fields []deferredField
+}
+
+type deferredField struct {
+	// errs holds the field's errors until a label consumes them.
+	errs gqlerror.List
+	// invalid reports that the field resolved to its invalid result, which
+	// nulls every label holding it.
+	invalid bool
+	// labels counts the labels holding the field. It is set before dispatch.
+	labels int
+	// callerCounted reports that the field's task was scheduled with
+	// Concurrently and counts its own invalid result, so invalid is never set.
+	// A group of such tasks nulls every label once any field is invalid (see
+	// FieldSetView.payloadInvalid), so when a label holding the field is
+	// nulled, no label is left to deliver it. Set before dispatch; remove with
+	// that compatibility fallback.
+	callerCounted bool
+}
+
+// route reports whether a label delivers f's errors when it completes, and
+// whether it consumes them, so that no later label does. nulled reports that
+// the label's payload is null.
+func (f deferredField) route(nulled bool) (deliver, consume bool) {
+	switch {
+	case !nulled:
+		// The label delivers the field's value, so its errors go with it.
+		return true, true
+	case f.invalid:
+		// Each label the field nulls says why.
+		return true, false
+	case f.labels > 1 && !f.callerCounted:
+		// A label still pending may deliver the value, and the errors with it.
+		return false, false
+	default:
+		// No other label holds the field.
+		return true, true
+	}
+}
+
+// newDeferredClaims returns the claims of dg, a group with several labels.
+//
+// It also rewraps every task of dg.FieldSet, so that each runs under a
+// response context of its own and records its field's errors and validity. It
+// must be called once, before dg.FieldSet is dispatched.
+func newDeferredClaims(dg DeferredGroup) *deferredClaims {
+	fs := dg.FieldSet
+	c := &deferredClaims{fields: make([]deferredField, len(fs.Values))}
+	for _, view := range dg.Defers {
+		for _, i := range view.indices {
+			c.fields[i].labels++
+		}
+	}
+	for i := range fs.delayed {
+		task := fs.delayed[i]
+		field := &c.fields[task.i]
+		field.callerCounted = task.invalidResult == nil
+		fs.delayed[i].f = func(ctx context.Context) Marshaler {
+			ctx = WithFreshResponseContext(ctx)
+			result := task.f(ctx)
+			field.errs = GetErrors(ctx)
+			field.invalid = task.marksInvalid(result)
+			return result
+		}
+	}
+	return c
+}
+
+// claim returns the payload and errors of view, whose fields have all
+// resolved. nulled reports that its payload is null. The payload holds the
+// values claimed now, so the order in which payloads are marshaled no longer
+// decides which of them delivers a shared field.
+func (c *deferredClaims) claim(view *FieldSetView, nulled bool) (Marshaler, gqlerror.List) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	var errs gqlerror.List
+	for _, i := range view.indices {
+		deliver, consume := c.fields[i].route(nulled)
+		if deliver {
+			errs = append(errs, c.fields[i].errs...)
+		}
+		if consume {
+			c.fields[i].errs = nil
+		}
+	}
+	if nulled {
+		return Null, errs
+	}
+	return deferredPayload{view: view, values: view.fieldSet.takeValues(view.indices)}, errs
+}
+
+// deferredPayload is the data of one label, fixed when the label completes.
+type deferredPayload struct {
+	view   *FieldSetView
+	values []Marshaler
+}
+
+func (p deferredPayload) MarshalGQL(writer io.Writer) {
+	p.view.writeValues(writer, p.values)
 }
 
 type DeferredResult struct {

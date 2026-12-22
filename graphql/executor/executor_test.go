@@ -313,6 +313,60 @@ func TestErrorServer(t *testing.T) {
 	})
 }
 
+func TestExecutorNullIfArgument(t *testing.T) {
+	exec := testexecutor.New()
+	create := func(q string, variables map[string]any) (*graphql.OperationContext, gqlerror.List) {
+		ctx := graphql.StartOperationTrace(context.Background())
+		return exec.CreateOperationContext(ctx, &graphql.RawParams{Query: q, Variables: variables})
+	}
+
+	for name, q := range map[string]string{
+		"include on a field":   `query($v: Boolean = true) { name @include(if: $v) }`,
+		"skip on a field":      `query($v: Boolean = true) { name @skip(if: $v) }`,
+		"inline fragment":      `query($v: Boolean = true) { ... @include(if: $v) { name } }`,
+		"fragment spread":      `query($v: Boolean = true) { ...F @include(if: $v) } fragment F on Query { name }`,
+		"inside a fragment":    `query($v: Boolean = true) { ...F } fragment F on Query { name @skip(if: $v) }`,
+		"next to a false skip": `query($v: Boolean = true) { name @skip(if: false) @include(if: $v) }`,
+		"next to a true skip":  `query($v: Boolean = true) { name @skip(if: true) @include(if: $v) }`,
+	} {
+		t.Run("explicit null is rejected: "+name, func(t *testing.T) {
+			_, errs := create(q, map[string]any{"v": nil})
+			require.Len(t, errs, 1)
+			assert.Equal(t, "input: variable.v cannot be null", errs[0].Error())
+			assert.Equal(t, errcode.ValidationFailed, errs[0].Extensions["code"])
+		})
+	}
+
+	for name, tc := range map[string]struct {
+		query     string
+		variables map[string]any
+	}{
+		"omitted variable uses its default": {
+			query: `query($v: Boolean = true) { name @include(if: $v) }`,
+		},
+		"boolean value": {
+			query:     `query($v: Boolean = true) { name @include(if: $v) }`,
+			variables: map[string]any{"v": false},
+		},
+		"null under an excluded parent": {
+			query:     `query($v: Boolean = true) { ... @skip(if: true) { name @include(if: $v) } }`,
+			variables: map[string]any{"v": nil},
+		},
+		"null variable not used in a directive": {
+			query:     `query($v: Int = 1) { name find(id: $v) }`,
+			variables: map[string]any{"v": nil},
+		},
+	} {
+		t.Run("is accepted: "+name, func(t *testing.T) {
+			opCtx, errs := create(tc.query, tc.variables)
+			require.Empty(t, errs)
+			assert.NotPanics(t, func() {
+				graphql.CollectFields(opCtx, opCtx.Operation.SelectionSet, []string{"Query"})
+			})
+		})
+	}
+}
+
 func query(exec *testexecutor.TestExecutor, op, q string) *graphql.Response {
 	ctx := graphql.StartOperationTrace(context.Background())
 	now := graphql.Now()

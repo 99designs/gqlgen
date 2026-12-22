@@ -104,6 +104,9 @@ func (e *Executor) CreateOperationContext(
 			return opCtx, gqlerror.List{gqlErr}
 		}
 	}
+	if gqlErr := checkIfArguments(opCtx.Operation.SelectionSet, opCtx.Variables); gqlErr != nil {
+		return opCtx, gqlerror.List{gqlErr}
+	}
 	opCtx.Stats.Validation.End = graphql.Now()
 
 	for _, p := range e.ext.operationContextMutators {

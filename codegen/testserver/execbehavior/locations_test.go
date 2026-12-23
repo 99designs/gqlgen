@@ -39,6 +39,12 @@ func TestErrorLocations(t *testing.T) {
 				"path":["wrapped"],"locations":[{"line":1,"column":3}]}]}`,
 		},
 		{
+			name:  "argument of a directive that fails to unmarshal",
+			query: `{ wrapped @strictField(v: "bad") }`,
+			want: `{"data":null,"errors":[{"message":"strict rejects this value",
+				"path":["wrapped","v"],"locations":[{"line":1,"column":3}]}]}`,
+		},
+		{
 			name:  "value of another type",
 			query: `{ mapOut { text } }`,
 			want: `{"data":{"mapOut":{"text":null}},"errors":[{"message":"unexpected type int for field text",

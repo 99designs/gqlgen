@@ -189,6 +189,12 @@ func TestSubscription(t *testing.T) {
 			want:  `[{"errors":[{"message":"internal system error","path":["panicking"]}],"data":null}]`,
 		},
 		{
+			// strictField is from executable_directives.graphql.
+			name:  "argument of a directive that fails to unmarshal",
+			query: `subscription { count(to: 1) @strictField(v: "bad") }`,
+			want:  `[{"errors":[{"message":"strict rejects this value","path":["count","v"]}],"data":null}]`,
+		},
+		{
 			name:  "the only field is skipped",
 			query: `subscription { count(to: 1) @skip(if: true) }`,
 			want:  `[{"errors":[{"message":"must subscribe to exactly one stream"}],"data":null}]`,

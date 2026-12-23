@@ -93,18 +93,29 @@ func TestFieldDirectives(t *testing.T) {
 		resolvers, directives, calls := executableDirectives(t)
 		srv := newServer(resolvers, directives)
 		got := post(t, srv, `{ wrapped @strictField(v: "bad") }`)
-		// KNOWN BUG: the field middleware of the directives returns a nil resolver when
-		// the argument of a directive fails to unmarshal, and the executor then calls it:
-		// the panic is recovered as an internal system error, besides the error of the
-		// argument. With omit_panic_handler, the executor does not recover it: the server
-		// answers with status 500 when the field is resolved on the goroutine of the
-		// request, and the process ends when the field is resolved concurrently.
-		// Expected: the error of the argument alone, and the field null, because the
-		// field cannot be resolved without its directive.
-		// Issue: https://github.com/99designs/gqlgen/issues/4474
 		require.JSONEq(t, `{"data":null,"errors":[
-			{"message":"internal system error","path":["wrapped"]},
 			{"message":"strict rejects this value","path":["wrapped","v"]}]}`, got)
+		require.Empty(t, calls())
+	})
+
+	t.Run("argument that fails to unmarshal between other directives", func(t *testing.T) {
+		resolvers, directives, calls := executableDirectives(t)
+		srv := newServer(resolvers, directives)
+		got := post(t, srv, `{ wrapped @wrap(name: "a") @strictField(v: "bad") @wrap(name: "b") }`)
+		// The other directives do not run either, whether they are before or after it.
+		require.JSONEq(t, `{"data":null,"errors":[
+			{"message":"strict rejects this value","path":["wrapped","v"]}]}`, got)
+		require.Empty(t, calls())
+	})
+
+	t.Run("argument that fails to unmarshal on a nullable field", func(t *testing.T) {
+		resolvers, directives, calls := executableDirectives(t)
+		srv := newServer(resolvers, directives)
+		// failingRoot is from resolver_errors.graphql. It has no resolver here, so calling
+		// it would add an internal system error.
+		got := post(t, srv, `{ ping failingRoot @strictField(v: "bad") }`)
+		require.JSONEq(t, `{"data":{"ping":"pong","failingRoot":null},"errors":[
+			{"message":"strict rejects this value","path":["failingRoot","v"]}]}`, got)
 		require.Empty(t, calls())
 	})
 

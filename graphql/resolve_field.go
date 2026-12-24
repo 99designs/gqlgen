@@ -27,15 +27,24 @@ func ResolveField[T any](
 		middlewareChain,
 		recoverFromPanic,
 		nonNull,
-		false,
 		Null,
 		RequiredNull,
+		nilFieldResult,
 		func(ctx context.Context, res T) Marshaler {
 			return marshal(ctx, field.Selections, res)
 		},
 	)
 }
 
+// ResolveFieldStream resolves a subscription field. The function it returns
+// yields one marshaler for each event sent on the field's channel, and nil once
+// the channel is closed or the context is canceled.
+//
+// When the subscription cannot start, because the resolver failed, panicked or
+// produced no channel, ResolveFieldStream records an error for the field and
+// returns a stream that has already ended. The executor answers with that error
+// and never reads the stream. It returns nil only when a directive or
+// middleware returns a nil stream function itself.
 func ResolveFieldStream[T any](
 	ctx context.Context,
 	oc *OperationContext,
@@ -56,10 +65,13 @@ func ResolveFieldStream[T any](
 		middlewareChain,
 		recoverFromPanic,
 		nonNull,
-		true,
-		nil,
-		nil,
+		endedStream,
+		endedStream,
+		nilStreamResult,
 		func(ctx context.Context, res <-chan T) func(context.Context) Marshaler {
+			if res == nil {
+				return nilStreamResult(ctx, GetFieldContext(ctx), nonNull)
+			}
 			return func(ctx context.Context) Marshaler {
 				select {
 				case v, ok := <-res:
@@ -87,7 +99,8 @@ func ResolveFieldStream[T any](
 // channel receive, but the channel element type is [Event][T] rather than T,
 // and the returned function emits both the per-event context (from
 // [Event].Context) and the marshaler. When [Event].Context is nil the input
-// context is passed through unchanged.
+// context is passed through unchanged. When the subscription cannot start, it
+// records an error and returns an ended stream, as [ResolveFieldStream] does.
 func ResolveFieldStreamWithEventContext[T any](
 	ctx context.Context,
 	oc *OperationContext,
@@ -108,10 +121,13 @@ func ResolveFieldStreamWithEventContext[T any](
 		middlewareChain,
 		recoverFromPanic,
 		nonNull,
-		true,
-		nil,
-		nil,
+		endedEventStream,
+		endedEventStream,
+		nilEventStreamResult,
 		func(ctx context.Context, res <-chan Event[T]) func(context.Context) (context.Context, Marshaler) {
+			if res == nil {
+				return nilEventStreamResult(ctx, GetFieldContext(ctx), nonNull)
+			}
 			return func(ctx context.Context) (context.Context, Marshaler) {
 				select {
 				case ev, ok := <-res:
@@ -146,9 +162,9 @@ func resolveField[T, R any](
 	middlewareChain func(ctx context.Context, next Resolver) Resolver,
 	recoverFromPanic bool,
 	nonNull bool,
-	stream bool,
 	defaultResult R,
 	requiredNullResult R,
+	nilResult func(ctx context.Context, fc *FieldContext, nonNull bool) R,
 	result func(ctx context.Context, res T) R,
 ) (ret R) {
 	fc, err := initializeFieldContext(ctx, field)
@@ -184,19 +200,7 @@ func resolveField[T, R any](
 		return defaultResult
 	}
 	if resTmp == nil {
-		switch {
-		case nonNull || fc.NonNull:
-			AddInvalidNullError(ctx, "")
-		case stream:
-			// A nil stream never delivers an event, so the subscription cannot
-			// start even when the field is nullable. Report it so the executor
-			// answers with an error instead of calling a nil stream.
-			addNilStreamError(ctx, fc)
-		}
-		if fc.NonNull && !nonNull {
-			return requiredNullResult
-		}
-		return defaultResult
+		return nilResult(ctx, fc, nonNull)
 	}
 	if res, ok := resTmp.(T); ok {
 		fc.Result = res
@@ -216,9 +220,54 @@ func resolveField[T, R any](
 	return defaultResult
 }
 
-// addNilStreamError reports that a nullable subscription field resolved to a
-// nil stream, unless this path already errored.
-func addNilStreamError(ctx context.Context, fc *FieldContext) {
+// nilFieldResult is the result of a field whose resolver chain returned nil: null,
+// or an invalid-null error when the field is non-null.
+func nilFieldResult(ctx context.Context, fc *FieldContext, nonNull bool) Marshaler {
+	if nonNull || fc.NonNull {
+		AddInvalidNullError(ctx, "")
+	}
+	if fc.NonNull && !nonNull {
+		return RequiredNull
+	}
+	return Null
+}
+
+// endedStream and endedEventStream are the streams of a subscription that could
+// not start. Every path that returns one has recorded an error, or left it to
+// initializeFieldContext as generated code's NewFieldContextWithArgs does, and
+// the executor answers with that error without reading the stream. Returning
+// them instead of nil means a path that missed its error ends the subscription
+// rather than calling a nil function.
+func endedStream(context.Context) Marshaler { return nil }
+
+func endedEventStream(ctx context.Context) (context.Context, Marshaler) { return ctx, nil }
+
+func nilStreamResult(
+	ctx context.Context,
+	fc *FieldContext,
+	nonNull bool,
+) func(context.Context) Marshaler {
+	addNilStreamError(ctx, fc, nonNull)
+	return endedStream
+}
+
+func nilEventStreamResult(
+	ctx context.Context,
+	fc *FieldContext,
+	nonNull bool,
+) func(context.Context) (context.Context, Marshaler) {
+	addNilStreamError(ctx, fc, nonNull)
+	return endedEventStream
+}
+
+// addNilStreamError reports a subscription field that produced no stream,
+// either as nil or as a nil channel. A nil stream never delivers an event, so
+// the subscription cannot start even when the field is nullable.
+func addNilStreamError(ctx context.Context, fc *FieldContext, nonNull bool) {
+	if nonNull || fc.NonNull {
+		AddInvalidNullError(ctx, "")
+		return
+	}
 	if HasFieldError(ctx, fc) {
 		return
 	}

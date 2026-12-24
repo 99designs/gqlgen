@@ -53,6 +53,11 @@ func newSubscriptionSchema() graphql.ExecutableSchema {
 	r.NilEvents = func(ctx context.Context) (<-chan graphql.Event[int], error) {
 		return make(chan graphql.Event[int]), nil
 	}
+	r.NilChannel = func(ctx context.Context) (<-chan int, error) { return nil, nil }
+	r.NullableNilChannel = func(ctx context.Context) (<-chan *int, error) { return nil, nil }
+	r.NullableNilChannelEvents = func(ctx context.Context) (<-chan graphql.Event[*int], error) {
+		return nil, nil
+	}
 	r.Panicking = func(ctx context.Context) (<-chan int, error) { panic("panicking stream") }
 	r.ReplacedStream = func(ctx context.Context) (<-chan *string, error) {
 		return make(chan *string), nil
@@ -164,6 +169,28 @@ func TestSubscription(t *testing.T) {
 			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
 				`Subscription.nilEvents (Int!): the resolver returned nil",` +
 				`"path":["nilEvents"]}],"data":null}]`,
+		},
+		{
+			// A nil channel is a nil stream too: receiving from it would block forever.
+			name:  "nil channel for a non-null field",
+			query: `subscription { nilChannel }`,
+			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
+				`Subscription.nilChannel (Int!): the resolver returned nil",` +
+				`"path":["nilChannel"]}],"data":null}]`,
+		},
+		{
+			name:  "nil channel for a nullable field",
+			query: `subscription { nullableNilChannel }`,
+			want: `[{"errors":[{"message":"cannot subscribe to field ` +
+				`Subscription.nullableNilChannel: the resolver returned a nil stream",` +
+				`"path":["nullableNilChannel"]}],"data":null}]`,
+		},
+		{
+			name:  "nil channel for a nullable field with event context",
+			query: `subscription { nullableNilChannelEvents }`,
+			want: `[{"errors":[{"message":"cannot subscribe to field ` +
+				`Subscription.nullableNilChannelEvents: the resolver returned a nil stream",` +
+				`"path":["nullableNilChannelEvents"]}],"data":null}]`,
 		},
 		{
 			// KNOWN BUG: the event is sent as null, with an error that has no path and does

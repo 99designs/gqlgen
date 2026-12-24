@@ -88,21 +88,24 @@ type Stub struct {
 		WrongTypeInput      func(ctx context.Context, input WrongTypeInput) (*string, error)
 	}
 	SubscriptionResolver struct {
-		Count             func(ctx context.Context, to int) (<-chan int, error)
-		Events            func(ctx context.Context, to int) (<-chan graphql.Event[int], error)
-		Failing           func(ctx context.Context) (<-chan int, error)
-		FailingEvents     func(ctx context.Context) (<-chan graphql.Event[int], error)
-		NilStream         func(ctx context.Context) (<-chan int, error)
-		NullableNilStream func(ctx context.Context) (<-chan *int, error)
-		NilEvents         func(ctx context.Context) (<-chan graphql.Event[int], error)
-		Panicking         func(ctx context.Context) (<-chan int, error)
-		ReplacedStream    func(ctx context.Context) (<-chan *string, error)
-		ReplacedEvents    func(ctx context.Context) (<-chan graphql.Event[*string], error)
-		WrongType         func(ctx context.Context) (<-chan *int, error)
-		WrongTypeEvents   func(ctx context.Context) (<-chan graphql.Event[*int], error)
-		SilentEvents      func(ctx context.Context) (<-chan graphql.Event[*int], error)
-		NilAnimal         func(ctx context.Context) (<-chan Animal, error)
-		NullableNilAnimal func(ctx context.Context) (<-chan Animal, error)
+		Count                    func(ctx context.Context, to int) (<-chan int, error)
+		Events                   func(ctx context.Context, to int) (<-chan graphql.Event[int], error)
+		Failing                  func(ctx context.Context) (<-chan int, error)
+		FailingEvents            func(ctx context.Context) (<-chan graphql.Event[int], error)
+		NilStream                func(ctx context.Context) (<-chan int, error)
+		NullableNilStream        func(ctx context.Context) (<-chan *int, error)
+		NilEvents                func(ctx context.Context) (<-chan graphql.Event[int], error)
+		NilChannel               func(ctx context.Context) (<-chan int, error)
+		NullableNilChannel       func(ctx context.Context) (<-chan *int, error)
+		NullableNilChannelEvents func(ctx context.Context) (<-chan graphql.Event[*int], error)
+		Panicking                func(ctx context.Context) (<-chan int, error)
+		ReplacedStream           func(ctx context.Context) (<-chan *string, error)
+		ReplacedEvents           func(ctx context.Context) (<-chan graphql.Event[*string], error)
+		WrongType                func(ctx context.Context) (<-chan *int, error)
+		WrongTypeEvents          func(ctx context.Context) (<-chan graphql.Event[*int], error)
+		SilentEvents             func(ctx context.Context) (<-chan graphql.Event[*int], error)
+		NilAnimal                func(ctx context.Context) (<-chan Animal, error)
+		NullableNilAnimal        func(ctx context.Context) (<-chan Animal, error)
 	}
 
 	ResolvedInputResolver struct {
@@ -375,6 +378,15 @@ func (r *stubSubscription) NullableNilStream(ctx context.Context) (<-chan *int, 
 }
 func (r *stubSubscription) NilEvents(ctx context.Context) (<-chan graphql.Event[int], error) {
 	return r.SubscriptionResolver.NilEvents(ctx)
+}
+func (r *stubSubscription) NilChannel(ctx context.Context) (<-chan int, error) {
+	return r.SubscriptionResolver.NilChannel(ctx)
+}
+func (r *stubSubscription) NullableNilChannel(ctx context.Context) (<-chan *int, error) {
+	return r.SubscriptionResolver.NullableNilChannel(ctx)
+}
+func (r *stubSubscription) NullableNilChannelEvents(ctx context.Context) (<-chan graphql.Event[*int], error) {
+	return r.SubscriptionResolver.NullableNilChannelEvents(ctx)
 }
 func (r *stubSubscription) Panicking(ctx context.Context) (<-chan int, error) {
 	return r.SubscriptionResolver.Panicking(ctx)

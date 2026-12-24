@@ -209,21 +209,24 @@ type ComplexityRoot struct {
 	}
 
 	Subscription struct {
-		Count             func(childComplexity int, to int) int
-		Events            func(childComplexity int, to int) int
-		Failing           func(childComplexity int) int
-		FailingEvents     func(childComplexity int) int
-		NilAnimal         func(childComplexity int) int
-		NilEvents         func(childComplexity int) int
-		NilStream         func(childComplexity int) int
-		NullableNilAnimal func(childComplexity int) int
-		NullableNilStream func(childComplexity int) int
-		Panicking         func(childComplexity int) int
-		ReplacedEvents    func(childComplexity int) int
-		ReplacedStream    func(childComplexity int) int
-		SilentEvents      func(childComplexity int) int
-		WrongType         func(childComplexity int) int
-		WrongTypeEvents   func(childComplexity int) int
+		Count                    func(childComplexity int, to int) int
+		Events                   func(childComplexity int, to int) int
+		Failing                  func(childComplexity int) int
+		FailingEvents            func(childComplexity int) int
+		NilAnimal                func(childComplexity int) int
+		NilChannel               func(childComplexity int) int
+		NilEvents                func(childComplexity int) int
+		NilStream                func(childComplexity int) int
+		NullableNilAnimal        func(childComplexity int) int
+		NullableNilChannel       func(childComplexity int) int
+		NullableNilChannelEvents func(childComplexity int) int
+		NullableNilStream        func(childComplexity int) int
+		Panicking                func(childComplexity int) int
+		ReplacedEvents           func(childComplexity int) int
+		ReplacedStream           func(childComplexity int) int
+		SilentEvents             func(childComplexity int) int
+		WrongType                func(childComplexity int) int
+		WrongTypeEvents          func(childComplexity int) int
 	}
 
 	ValueViewer struct {
@@ -336,6 +339,9 @@ type SubscriptionResolver interface {
 	NilStream(ctx context.Context) (<-chan int, error)
 	NullableNilStream(ctx context.Context) (<-chan *int, error)
 	NilEvents(ctx context.Context) (<-chan graphql.Event[int], error)
+	NilChannel(ctx context.Context) (<-chan int, error)
+	NullableNilChannel(ctx context.Context) (<-chan *int, error)
+	NullableNilChannelEvents(ctx context.Context) (<-chan graphql.Event[*int], error)
 	Panicking(ctx context.Context) (<-chan int, error)
 	ReplacedStream(ctx context.Context) (<-chan *string, error)
 	ReplacedEvents(ctx context.Context) (<-chan graphql.Event[*string], error)
@@ -1309,6 +1315,12 @@ func (e *executableSchema) complexitySubscription(ctx context.Context, ec *execu
 		}
 
 		return e.ComplexityRoot.Subscription.NilAnimal(childComplexity), true
+	case "nilChannel":
+		if e.ComplexityRoot.Subscription.NilChannel == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Subscription.NilChannel(childComplexity), true
 	case "nilEvents":
 		if e.ComplexityRoot.Subscription.NilEvents == nil {
 			break
@@ -1327,6 +1339,18 @@ func (e *executableSchema) complexitySubscription(ctx context.Context, ec *execu
 		}
 
 		return e.ComplexityRoot.Subscription.NullableNilAnimal(childComplexity), true
+	case "nullableNilChannel":
+		if e.ComplexityRoot.Subscription.NullableNilChannel == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Subscription.NullableNilChannel(childComplexity), true
+	case "nullableNilChannelEvents":
+		if e.ComplexityRoot.Subscription.NullableNilChannelEvents == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Subscription.NullableNilChannelEvents(childComplexity), true
 	case "nullableNilStream":
 		if e.ComplexityRoot.Subscription.NullableNilStream == nil {
 			break
@@ -5515,6 +5539,69 @@ func (ec *executionContext) _Subscription_nilEvents(ctx context.Context, field g
 	)
 }
 
+func (ec *executionContext) _Subscription_nilChannel(ctx context.Context, field graphql.CollectedField) (ret func(ctx context.Context) graphql.Marshaler) {
+	return graphql.ResolveFieldStream(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContext(field, "Subscription", childFields_Int, true, true)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Subscription().NilChannel(ctx)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			return ec._fieldMiddleware(ctx, nil, next)
+		},
+
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) _Subscription_nullableNilChannel(ctx context.Context, field graphql.CollectedField) (ret func(ctx context.Context) graphql.Marshaler) {
+	return graphql.ResolveFieldStream(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContext(field, "Subscription", childFields_Int, true, true)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Subscription().NullableNilChannel(ctx)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			return ec._fieldMiddleware(ctx, nil, next)
+		},
+
+		ec.marshalOInt2ᚖint,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) _Subscription_nullableNilChannelEvents(ctx context.Context, field graphql.CollectedField) (ret func(ctx context.Context) (context.Context, graphql.Marshaler)) {
+	return graphql.ResolveFieldStreamWithEventContext(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContext(field, "Subscription", childFields_Int, true, true)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Subscription().NullableNilChannelEvents(ctx)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			return ec._fieldMiddleware(ctx, nil, next)
+		},
+
+		ec.marshalOInt2ᚖint,
+		true,
+		false,
+	)
+}
+
 func (ec *executionContext) _Subscription_panicking(ctx context.Context, field graphql.CollectedField) (ret func(ctx context.Context) graphql.Marshaler) {
 	return graphql.ResolveFieldStream(
 		ctx,
@@ -9043,6 +9130,12 @@ func (ec *executionContext) _Subscription(ctx context.Context, sel ast.Selection
 		return graphql.StreamWithoutEventContext(ec._Subscription_nullableNilStream(ctx, fields[0]))
 	case "nilEvents":
 		return ec._Subscription_nilEvents(ctx, fields[0])
+	case "nilChannel":
+		return graphql.StreamWithoutEventContext(ec._Subscription_nilChannel(ctx, fields[0]))
+	case "nullableNilChannel":
+		return graphql.StreamWithoutEventContext(ec._Subscription_nullableNilChannel(ctx, fields[0]))
+	case "nullableNilChannelEvents":
+		return ec._Subscription_nullableNilChannelEvents(ctx, fields[0])
 	case "panicking":
 		return graphql.StreamWithoutEventContext(ec._Subscription_panicking(ctx, fields[0]))
 	case "replacedStream":

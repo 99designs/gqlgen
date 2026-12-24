@@ -13,7 +13,7 @@ import (
 	"github.com/99designs/gqlgen/graphql/errcode"
 )
 
-const parserTokenNoLimit = 0
+const defaultParserTokenLimit = 15_000
 
 // Executor executes graphql queries against a schema.
 type Executor struct {
@@ -41,7 +41,7 @@ func New(es graphql.ExecutableSchema) *Executor {
 		recoverFunc:      graphql.DefaultRecover,
 		queryCache:       graphql.NoCache[*ast.QueryDocument]{},
 		ext:              processExtensions(nil),
-		parserTokenLimit: parserTokenNoLimit,
+		parserTokenLimit: defaultParserTokenLimit,
 	}
 	return e
 }
@@ -237,6 +237,9 @@ func (e *Executor) SetRecoverFunc(f graphql.RecoverFunc) {
 	e.recoverFunc = f
 }
 
+// SetParserTokenLimit sets the maximum number of tokens read when parsing a
+// GraphQL document. The default is 15,000 tokens. A limit of zero disables the
+// token limit. Configure it before serving requests.
 func (e *Executor) SetParserTokenLimit(limit int) {
 	e.parserTokenLimit = limit
 }

@@ -264,32 +264,31 @@ func endedStream(context.Context) Marshaler { return nil }
 
 func endedEventStream(ctx context.Context) (context.Context, Marshaler) { return ctx, nil }
 
+// nilStreamResult and nilEventStreamResult take nonNull only to fit resolveField's
+// nilResult. A missing stream is reported the same way at either nullability.
 func nilStreamResult(
 	ctx context.Context,
 	fc *FieldContext,
-	nonNull bool,
+	_ bool,
 ) func(context.Context) Marshaler {
-	addNilStreamError(ctx, fc, nonNull)
+	addNilStreamError(ctx, fc)
 	return endedStream
 }
 
 func nilEventStreamResult(
 	ctx context.Context,
 	fc *FieldContext,
-	nonNull bool,
+	_ bool,
 ) func(context.Context) (context.Context, Marshaler) {
-	addNilStreamError(ctx, fc, nonNull)
+	addNilStreamError(ctx, fc)
 	return endedEventStream
 }
 
 // addNilStreamError reports a subscription field that produced no stream,
-// either as nil or as a nil channel. A nil stream never delivers an event, so
-// the subscription cannot start even when the field is nullable.
-func addNilStreamError(ctx context.Context, fc *FieldContext, nonNull bool) {
-	if nonNull || fc.NonNull {
-		AddInvalidNullError(ctx, "")
-		return
-	}
+// either as nil or as a nil channel. It is not an invalid null: the field's
+// type describes its events, and a missing stream means the subscription could
+// not start, whatever that type's nullability.
+func addNilStreamError(ctx context.Context, fc *FieldContext) {
 	if HasFieldError(ctx, fc) {
 		return
 	}

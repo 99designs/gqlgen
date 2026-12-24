@@ -156,8 +156,8 @@ func TestSubscription(t *testing.T) {
 		{
 			name:  "nil for a non-null field",
 			query: `subscription { nilStream }`,
-			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
-				`Subscription.nilStream (Int!): the resolver returned nil",` +
+			want: `[{"errors":[{"message":"cannot subscribe to field ` +
+				`Subscription.nilStream: the resolver returned a nil stream",` +
 				`"path":["nilStream"]}],"data":null}]`,
 		},
 		{
@@ -172,16 +172,16 @@ func TestSubscription(t *testing.T) {
 		{
 			name:  "nil for a non-null field with event context",
 			query: `subscription { nilEvents }`,
-			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
-				`Subscription.nilEvents (Int!): the resolver returned nil",` +
+			want: `[{"errors":[{"message":"cannot subscribe to field ` +
+				`Subscription.nilEvents: the resolver returned a nil stream",` +
 				`"path":["nilEvents"]}],"data":null}]`,
 		},
 		{
 			// A nil channel is a nil stream too: receiving from it would block forever.
 			name:  "nil channel for a non-null field",
 			query: `subscription { nilChannel }`,
-			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
-				`Subscription.nilChannel (Int!): the resolver returned nil",` +
+			want: `[{"errors":[{"message":"cannot subscribe to field ` +
+				`Subscription.nilChannel: the resolver returned a nil stream",` +
 				`"path":["nilChannel"]}],"data":null}]`,
 		},
 		{

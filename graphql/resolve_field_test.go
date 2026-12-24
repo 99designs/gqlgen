@@ -31,15 +31,6 @@ type ResolveFieldTest struct {
 
 var commonResolveFieldTests = []ResolveFieldTest{
 	{
-		name:               "should fail non nullable field when field resolver returns nil value",
-		nonNull:            true,
-		fieldResolverValue: nil,
-		expected:           "null",
-		expectedErr: "input: testField cannot return null for non-null field Test.testField: " +
-			"the model struct field was nil and the field has no resolver\n",
-		expectedCalls: 4,
-	},
-	{
 		name:                      "should fail when initialize field context returns an error",
 		initializeFieldContextErr: errors.New("test initialize field context error"),
 		expected:                  "null",
@@ -116,6 +107,15 @@ func TestResolveField(t *testing.T) {
 				expectedCalls:      4,
 			},
 			{
+				name:               "should fail non nullable field when field resolver returns nil value",
+				nonNull:            true,
+				fieldResolverValue: nil,
+				expected:           "null",
+				expectedErr: "input: testField cannot return null for non-null field Test.testField: " +
+					"the model struct field was nil and the field has no resolver\n",
+				expectedCalls: 4,
+			},
+			{
 				name:               "should handle nullable field when field resolver returns nil value",
 				fieldResolverValue: nil,
 				expected:           "null",
@@ -186,8 +186,17 @@ func TestResolveFieldStream(t *testing.T) {
 				nonNull:            true,
 				fieldResolverValue: (<-chan string)(nil),
 				expected:           "null",
-				expectedErr: "input: testField cannot return null for non-null field Test.testField: " +
-					"the model struct field was nil and the field has no resolver\n",
+				expectedErr: "input: testField cannot subscribe to field Test.testField: " +
+					"the resolver returned a nil stream\n",
+				expectedCalls: 4,
+			},
+			{
+				name:               "should fail non nullable field when field resolver returns nil stream",
+				nonNull:            true,
+				fieldResolverValue: nil,
+				expected:           "null",
+				expectedErr: "input: testField cannot subscribe to field Test.testField: " +
+					"the resolver returned a nil stream\n",
 				expectedCalls: 4,
 			},
 		},
@@ -268,8 +277,17 @@ func TestResolveFieldStreamWithEventContextResolveField(t *testing.T) {
 				nonNull:            true,
 				fieldResolverValue: (<-chan Event[string])(nil),
 				expected:           "null",
-				expectedErr: "input: testField cannot return null for non-null field Test.testField: " +
-					"the model struct field was nil and the field has no resolver\n",
+				expectedErr: "input: testField cannot subscribe to field Test.testField: " +
+					"the resolver returned a nil stream\n",
+				expectedCalls: 4,
+			},
+			{
+				name:               "should fail non nullable field when field resolver returns nil stream",
+				nonNull:            true,
+				fieldResolverValue: nil,
+				expected:           "null",
+				expectedErr: "input: testField cannot subscribe to field Test.testField: " +
+					"the resolver returned a nil stream\n",
 				expectedCalls: 4,
 			},
 		},

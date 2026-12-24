@@ -3,7 +3,6 @@ package graphql
 import (
 	"context"
 	"io"
-	"reflect"
 
 	"github.com/vektah/gqlparser/v2/ast"
 )
@@ -32,7 +31,7 @@ func ResolveField[T any](
 		RequiredNull,
 		nilFieldResult,
 		func(ctx context.Context, res T) Marshaler {
-			return marshal(ctx, field.Selections, res)
+			return propagateMarkedNull(ctx, nonNull, marshal(ctx, field.Selections, res))
 		},
 	)
 }
@@ -237,11 +236,6 @@ func resolveField[T, R any](
 	if resTmp == nil {
 		return nilResult(ctx, fc, nonNull)
 	}
-	// A nil pointer is not == nil once it is an any, and the marshaler of a
-	// nullable field writes it as null without an error.
-	if fc.NonNull && !nonNull && isNilPointer(resTmp) {
-		return nilResult(ctx, fc, nonNull)
-	}
 	if res, ok := resTmp.(T); ok {
 		fc.Result = res
 		return result(ctx, res)
@@ -270,6 +264,32 @@ func nilFieldResult(ctx context.Context, fc *FieldContext, nonNull bool) Marshal
 		return RequiredNull
 	}
 	return Null
+}
+
+// propagateMarkedNull returns RequiredNull in place of the Null that a field
+// marked with [MarkNonNull], and nullable in the schema, was marshaled to, so
+// the null propagates to the parent as it would for a non-null field. Any other
+// value is returned unchanged.
+//
+// The check runs on the marshaled value rather than on the resolver's result
+// because the marshaler is what decides that a nullable field is null: the
+// result may be a nil pointer, slice or map, which is not == nil once it is an
+// any, a value the marshaler maps to null, or an object or list that a non-null
+// child nulled. That child already recorded the error that explains the null,
+// so an invalid-null error is added only when nothing within the field's path
+// has errored. The comparison relies on the contract documented on [Null].
+func propagateMarkedNull(ctx context.Context, nonNull bool, v Marshaler) Marshaler {
+	if v != Null || nonNull {
+		return v
+	}
+	fc := GetFieldContext(ctx)
+	if !fc.NonNull {
+		return v
+	}
+	if !hasErrorWithin(ctx, fc.Path()) {
+		AddInvalidNullError(ctx, "")
+	}
+	return RequiredNull
 }
 
 // endedStream and endedEventStream are the streams of a subscription that could
@@ -315,9 +335,4 @@ func addNilStreamError(ctx context.Context, fc *FieldContext) {
 		name = fc.Object + "." + name
 	}
 	AddErrorf(ctx, "cannot subscribe to field %s: the resolver returned a nil stream", name)
-}
-
-func isNilPointer(v any) bool {
-	rv := reflect.ValueOf(v)
-	return rv.Kind() == reflect.Pointer && rv.IsNil()
 }

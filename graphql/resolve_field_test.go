@@ -786,6 +786,100 @@ func TestResolveFieldRuntimeNonNull(t *testing.T) {
 	})
 }
 
+func TestResolveFieldMarkedNullFromMarshaler(t *testing.T) {
+	// childFailed marshals a value the way an object marshaler does when a non-null
+	// child is null: the child records its error, and the object becomes Null.
+	childFailed := func(ctx context.Context, _ ast.SelectionSet, _ *string) Marshaler {
+		child := &FieldContext{Field: CollectedField{Field: &ast.Field{Alias: "child"}}}
+		AddErrorf(WithFieldContext(ctx, child), "child failed")
+		return Null
+	}
+	// nilToNull marshals a value the way the marshaler of a nullable field does.
+	nilToNull := func(_ context.Context, _ ast.SelectionSet, v *string) Marshaler {
+		if v == nil {
+			return Null
+		}
+		return MarshalString(*v)
+	}
+	s := "s"
+
+	tests := []struct {
+		name       string
+		marked     bool
+		nonNull    bool
+		value      *string
+		marshal    func(context.Context, ast.SelectionSet, *string) Marshaler
+		wantResult Marshaler
+		wantErrors string
+	}{
+		{
+			name:       "marked nil pointer propagates with an error",
+			marked:     true,
+			marshal:    nilToNull,
+			wantResult: RequiredNull,
+			wantErrors: "input: testField cannot return null for non-null field Test.testField: " +
+				"the field was marked non-null at runtime and resolved to nil\n",
+		},
+		{
+			name:       "marked field nulled by a child propagates with only the child's error",
+			marked:     true,
+			value:      &s,
+			marshal:    childFailed,
+			wantResult: RequiredNull,
+			wantErrors: "input: testField.child child failed\n",
+		},
+		{
+			name:       "unmarked nil pointer stays null without an error",
+			marshal:    nilToNull,
+			wantResult: Null,
+		},
+		{
+			name:       "marked field declared non-null is left to the object marshaler",
+			marked:     true,
+			nonNull:    true,
+			marshal:    nilToNull,
+			wantResult: Null,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := WithResponseContext(context.Background(), DefaultErrorPresenter, nil)
+			oc := &OperationContext{
+				ResolverMiddleware: func(ctx context.Context, next Resolver) (any, error) {
+					return next(ctx)
+				},
+			}
+			field := CollectedField{Field: &ast.Field{Alias: "testField"}}
+
+			result := ResolveField(
+				ctx,
+				oc,
+				field,
+				func(ctx context.Context, field CollectedField) (*FieldContext, error) {
+					return &FieldContext{Object: "Test", Field: field}, nil
+				},
+				func(ctx context.Context) (any, error) {
+					if tt.marked {
+						MarkNonNull(ctx)
+					}
+					return tt.value, nil
+				},
+				nil,
+				tt.marshal,
+				false,
+				tt.nonNull,
+			)
+
+			assert.Same(t, tt.wantResult, result)
+			if tt.wantErrors == "" {
+				require.Empty(t, GetErrors(ctx))
+			} else {
+				require.EqualError(t, GetErrors(ctx), tt.wantErrors)
+			}
+		})
+	}
+}
+
 func TestMarkNonNull(t *testing.T) {
 	t.Run("sets NonNull on FieldContext", func(t *testing.T) {
 		fc := &FieldContext{Object: "Test"}

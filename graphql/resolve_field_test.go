@@ -31,12 +31,6 @@ type ResolveFieldTest struct {
 
 var commonResolveFieldTests = []ResolveFieldTest{
 	{
-		name:               "should handle nullable field when field resolver returns nil value",
-		fieldResolverValue: nil,
-		expected:           "null",
-		expectedCalls:      4,
-	},
-	{
 		name:               "should fail non nullable field when field resolver returns nil value",
 		nonNull:            true,
 		fieldResolverValue: nil,
@@ -121,6 +115,12 @@ func TestResolveField(t *testing.T) {
 				expectedErr:        "input: testField unexpected type int from middleware/directive chain, should be string\n",
 				expectedCalls:      4,
 			},
+			{
+				name:               "should handle nullable field when field resolver returns nil value",
+				fieldResolverValue: nil,
+				expected:           "null",
+				expectedCalls:      4,
+			},
 		},
 		commonResolveFieldTests...,
 	)
@@ -165,6 +165,31 @@ func TestResolveFieldStream(t *testing.T) {
 				expectedErr:        "input: testField unexpected type int from middleware/directive chain, should be <-chan string\n",
 				expectedCalls:      4,
 			},
+			{
+				name:               "should fail nullable field when field resolver returns nil stream",
+				fieldResolverValue: nil,
+				expected:           "null",
+				expectedErr: "input: testField cannot subscribe to field Test.testField: " +
+					"the resolver returned a nil stream\n",
+				expectedCalls: 4,
+			},
+			{
+				name:               "should fail nullable field when field resolver returns nil channel",
+				fieldResolverValue: (<-chan string)(nil),
+				expected:           "null",
+				expectedErr: "input: testField cannot subscribe to field Test.testField: " +
+					"the resolver returned a nil stream\n",
+				expectedCalls: 4,
+			},
+			{
+				name:               "should fail non nullable field when field resolver returns nil channel",
+				nonNull:            true,
+				fieldResolverValue: (<-chan string)(nil),
+				expected:           "null",
+				expectedErr: "input: testField cannot return null for non-null field Test.testField: " +
+					"the model struct field was nil and the field has no resolver\n",
+				expectedCalls: 4,
+			},
 		},
 		commonResolveFieldTests...,
 	)
@@ -181,6 +206,9 @@ func TestResolveFieldStream(t *testing.T) {
 		ResolveFieldStream,
 		true,
 		func(t *testing.T, test ResolveFieldTest, result func(ctx context.Context) Marshaler) {
+			if test.expectedPanic == "" || test.recoverFromPanic {
+				require.NotNil(t, result, "a stream that cannot start has ended, it is not nil")
+			}
 			var sb strings.Builder
 			if result != nil {
 				for range 3 {
@@ -219,6 +247,31 @@ func TestResolveFieldStreamWithEventContextResolveField(t *testing.T) {
 				expectedErr:        "input: testField unexpected type int from middleware/directive chain, should be <-chan graphql.Event[string]\n",
 				expectedCalls:      4,
 			},
+			{
+				name:               "should fail nullable field when field resolver returns nil stream",
+				fieldResolverValue: nil,
+				expected:           "null",
+				expectedErr: "input: testField cannot subscribe to field Test.testField: " +
+					"the resolver returned a nil stream\n",
+				expectedCalls: 4,
+			},
+			{
+				name:               "should fail nullable field when field resolver returns nil channel",
+				fieldResolverValue: (<-chan Event[string])(nil),
+				expected:           "null",
+				expectedErr: "input: testField cannot subscribe to field Test.testField: " +
+					"the resolver returned a nil stream\n",
+				expectedCalls: 4,
+			},
+			{
+				name:               "should fail non nullable field when field resolver returns nil channel",
+				nonNull:            true,
+				fieldResolverValue: (<-chan Event[string])(nil),
+				expected:           "null",
+				expectedErr: "input: testField cannot return null for non-null field Test.testField: " +
+					"the model struct field was nil and the field has no resolver\n",
+				expectedCalls: 4,
+			},
 		},
 		commonResolveFieldTests...,
 	)
@@ -235,6 +288,9 @@ func TestResolveFieldStreamWithEventContextResolveField(t *testing.T) {
 		ResolveFieldStreamWithEventContext,
 		true,
 		func(t *testing.T, test ResolveFieldTest, result func(ctx context.Context) (context.Context, Marshaler)) {
+			if test.expectedPanic == "" || test.recoverFromPanic {
+				require.NotNil(t, result, "a stream that cannot start has ended, it is not nil")
+			}
 			var sb strings.Builder
 			if result != nil {
 				for range 3 {

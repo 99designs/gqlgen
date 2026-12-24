@@ -19,6 +19,10 @@ type Subscription {
   nilStream: Int! @replaceStream(with: "nil")
   nullableNilStream: Int @replaceStream(with: "nil")
   nilEvents: Int! @subscriptionContext @replaceStream(with: "nil")
+  # The resolvers of the nil channel fields return a nil channel and no error.
+  nilChannel: Int!
+  nullableNilChannel: Int
+  nullableNilChannelEvents: Int @subscriptionContext
   panicking: Int!
   replacedStream: String @replaceStream(with: "stream")
   replacedEvents: String @subscriptionContext @replaceStream(with: "events")

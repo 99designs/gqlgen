@@ -180,6 +180,11 @@ func (ec *executionContext) resolveEntity(
 					if err != nil {
 						return nil, fmt.Errorf(`resolving Entity "{{.Def.Name}}": %w`, err)
 					}
+					{{- if .SkipsRequiresForNil }}
+						if entity == nil {
+							return nil, nil
+						}
+					{{- end }}
 					{{- template "perEntityRequires" (dict "entity" . "rep" "rep" "ret" "nil, " "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
 					return entity, nil
 				{{ end }}
@@ -206,6 +211,11 @@ func (ec *executionContext) resolveEntity(
 						if err != nil {
 							return nil, fmt.Errorf(`resolving Entity "{{$entity.Def.Name}}": %w`, err)
 						}
+						{{- if $entity.SkipsRequiresForNil }}
+							if entity == nil {
+								return nil, nil
+							}
+						{{- end }}
 						{{- if and $entity.IsExplicitRequires $entity.Requires }}
 							err = ec.Populate{{$entity.Def.Name}}Requires(ctx, {{- if (not $usePointers) -}}&{{- end -}}entity, rep)
 							if err != nil {
@@ -285,6 +295,11 @@ func (ec *executionContext) resolveManyEntities(
 							ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 							continue
 						}
+						{{- if .SkipsRequiresForNil }}
+							if entity == nil {
+								continue
+							}
+						{{- end }}
 						{{- template "perEntityRequires" (dict "entity" . "rep" "reps[i].entity" "ret" "" "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
 						list[reps[i].index] = entity
 					}
@@ -392,6 +407,11 @@ func (ec *executionContext) resolveManyEntities(
 								ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 								continue
 							}
+							{{- if $entity.SkipsRequiresForNil }}
+								if entity == nil {
+									continue
+								}
+							{{- end }}
 							{{- if and $entity.IsExplicitRequires (index $.RequiresEntities $entity.Def.Name) }}
 								err = ec.Populate{{$entity.Def.Name}}Requires(ctx, {{- if not $usePointers -}}&{{- end -}}entity, reps[i].entity)
 								if err != nil {

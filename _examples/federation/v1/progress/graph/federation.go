@@ -169,6 +169,9 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "User": %w`, err)
 			}
+			if entity == nil {
+				return nil, nil
+			}
 
 			entity.Username, err = ec.unmarshalNString2string(ctx, rep["username"])
 			if err != nil {

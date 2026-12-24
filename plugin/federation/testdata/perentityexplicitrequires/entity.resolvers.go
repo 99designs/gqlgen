@@ -19,6 +19,9 @@ func (r *entityResolver) FindMultiPlanet(ctx context.Context, reps []*generated.
 		if rep.Name == nil {
 			return nil, errors.New("planet representation has no name")
 		}
+		if *rep.Name == "missing" {
+			continue
+		}
 		planets[i] = &generated.MultiPlanet{Name: *rep.Name}
 	}
 	return planets, nil
@@ -28,6 +31,9 @@ func (r *entityResolver) FindMultiPlanet(ctx context.Context, reps []*generated.
 func (r *entityResolver) FindPlanet(ctx context.Context, rep generated.PlanetRepresentation) (*generated.Planet, error) {
 	if rep.Name == nil {
 		return nil, errors.New("planet representation has no name")
+	}
+	if *rep.Name == "missing" {
+		return nil, nil
 	}
 	return &generated.Planet{Name: *rep.Name}, nil
 }

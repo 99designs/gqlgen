@@ -614,6 +614,7 @@ func (f *Federation) GenerateCode(data *codegen.Data) error {
 			}
 			// add type info to entity
 			e.Type = obj.Type
+			e.ResultNilable = resultNilable(e, data.Objects.ByName("Entity"))
 		}
 	}
 
@@ -708,6 +709,32 @@ func argByName(field *codegen.Field, name string) *codegen.FieldArgument {
 		}
 	}
 	return nil
+}
+
+// resultNilable reports whether the Go type of one entity returned by entity's
+// resolvers, fields of the generated Entity object, can be nil. The resolvers of
+// one entity all return the same type.
+func resultNilable(entity *Entity, entityObj *codegen.Object) bool {
+	if len(entity.Resolvers) == 0 {
+		return false
+	}
+	name := entity.Resolvers[0].ResolverName
+	if entity.PerEntity {
+		name = entity.PerEntityResolverName()
+	}
+	field := fieldByName(entityObj, name)
+	if field == nil || field.TypeReference == nil {
+		return false
+	}
+	result := field.TypeReference.GO
+	if entity.Multi {
+		list, ok := result.Underlying().(*types.Slice)
+		if !ok {
+			return false
+		}
+		result = list.Elem()
+	}
+	return config.IsNilable(result)
 }
 
 // populateRepresentationType sets entity.RepresentationType from the argument

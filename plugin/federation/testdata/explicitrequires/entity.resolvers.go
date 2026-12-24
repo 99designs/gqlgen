@@ -68,6 +68,9 @@ func (r *entityResolver) FindManyMultiHelloRequiresByNames(ctx context.Context, 
 	results := make([]*generated.MultiHelloRequires, len(reps))
 
 	for i := range reps {
+		if reps[i].Name == "missing" {
+			continue
+		}
 		results[i] = &generated.MultiHelloRequires{
 			Name: reps[i].Name,
 		}
@@ -122,6 +125,9 @@ func (r *entityResolver) FindPlanetMultipleRequiresByName(ctx context.Context, n
 
 // FindPlanetRequiresByName is the resolver for the findPlanetRequiresByName field.
 func (r *entityResolver) FindPlanetRequiresByName(ctx context.Context, name string) (*generated.PlanetRequires, error) {
+	if name == "missing" {
+		return nil, nil
+	}
 	return &generated.PlanetRequires{
 		Name: name,
 	}, nil

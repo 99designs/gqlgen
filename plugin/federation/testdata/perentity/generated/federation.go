@@ -201,6 +201,9 @@ func (ec *executionContext) resolveEntity(
 		if err != nil {
 			return nil, fmt.Errorf(`resolving Entity "Port": %w`, err)
 		}
+		if entity == nil {
+			return nil, nil
+		}
 		entity.Size, err = ec.unmarshalNInt2int(ctx, rep["size"])
 		if err != nil {
 			return nil, err

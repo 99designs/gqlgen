@@ -268,6 +268,10 @@ per field, by `@computedRequires`.) Because `@entityResolver` is your own direct
 the `requires: String` argument to its definition. With no `requires:` argument,
 an entity falls back to the package default.
 
+A resolver reports an entity it did not find by returning `nil` for it. That
+entity is `null` in the response, its `@requires` data is not delivered, and
+`Populate<Entity>Requires` is not called for it.
+
 #### Computing individual `@requires` fields with `@computedRequires`
 
 `computed_requires` computes **every** `@requires` field on its entities. To

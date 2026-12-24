@@ -202,14 +202,14 @@ func TestSubscription(t *testing.T) {
 			name:  "nil event for a non-null interface",
 			query: `subscription { nilAnimal { name } }`,
 			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
-				`Subscription.nilAnimal (Animal!): the resolver returned nil",` +
+				`Subscription.nilAnimal (Animal!): the subscription event was nil",` +
 				`"path":["nilAnimal"]}],"data":null}]`,
 		},
 		{
 			name:  "nil event for a non-null interface with event context",
 			query: `subscription { nilAnimalEvents { name } }`,
 			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
-				`Subscription.nilAnimalEvents (Animal!): the resolver returned nil",` +
+				`Subscription.nilAnimalEvents (Animal!): the subscription event was nil",` +
 				`"path":["nilAnimalEvents"]}],"data":null}]`,
 		},
 		{

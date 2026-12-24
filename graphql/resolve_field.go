@@ -73,13 +73,14 @@ func ResolveFieldStream[T any](
 			if res == nil {
 				return nilStreamResult(ctx, fc, nonNull)
 			}
+			efc := eventFieldContext(fc)
 			return func(ctx context.Context) Marshaler {
 				select {
 				case v, ok := <-res:
 					if !ok {
 						return nil
 					}
-					return marshalEvent(withEventFieldContext(ctx, fc), field, nonNull, marshal, v)
+					return marshalEvent(withEventFieldContext(ctx, efc), field, nonNull, marshal, v)
 				case <-ctx.Done():
 					return nil
 				}
@@ -124,6 +125,7 @@ func ResolveFieldStreamWithEventContext[T any](
 			if res == nil {
 				return nilEventStreamResult(ctx, fc, nonNull)
 			}
+			efc := eventFieldContext(fc)
 			return func(ctx context.Context) (context.Context, Marshaler) {
 				select {
 				case ev, ok := <-res:
@@ -134,7 +136,7 @@ func ResolveFieldStreamWithEventContext[T any](
 					if eventCtx == nil {
 						eventCtx = ctx
 					}
-					ctx = withEventFieldContext(ctx, fc)
+					ctx = withEventFieldContext(ctx, efc)
 					return eventCtx, marshalEvent(ctx, field, nonNull, marshal, ev.Value)
 				case <-ctx.Done():
 					return ctx, nil
@@ -142,6 +144,16 @@ func ResolveFieldStreamWithEventContext[T any](
 			}
 		},
 	)
+}
+
+// eventFieldContext returns a copy of fc that the events of the field are
+// marshaled with, marked so that a nil event is reported as one rather than as a
+// nil from the resolver. It is copied once per subscription, because fc remains
+// the context the resolver ran with.
+func eventFieldContext(fc *FieldContext) *FieldContext {
+	efc := *fc
+	efc.isEvent = true
+	return &efc
 }
 
 // withEventFieldContext puts the field context of a subscription field on the

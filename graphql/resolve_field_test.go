@@ -453,6 +453,87 @@ func testResolveField[R any](
 	}
 }
 
+// TestResolveFieldStreamNilEventSource checks that a nil event of a non-null
+// subscription field is reported as a nil event, not as a nil from the resolver,
+// which returned a working stream, and that a null inside an event keeps its own
+// source.
+func TestResolveFieldStreamNilEventSource(t *testing.T) {
+	cases := []struct {
+		name     string
+		marshal  func(ctx context.Context, sel ast.SelectionSet, v *string) Marshaler
+		expected NullSource
+	}{
+		{
+			name: "nil event",
+			marshal: func(ctx context.Context, sel ast.SelectionSet, v *string) Marshaler {
+				AddInvalidNullError(ctx, "")
+				return Null
+			},
+			expected: NullSourceSubscriptionEvent,
+		},
+		{
+			name: "null inside the event",
+			marshal: func(ctx context.Context, sel ast.SelectionSet, v *string) Marshaler {
+				child := &FieldContext{
+					Object:     "Animal",
+					IsResolver: true,
+					Field: CollectedField{Field: &ast.Field{
+						Name:       "name",
+						Alias:      "name",
+						Definition: &ast.FieldDefinition{Type: ast.NonNullNamedType("String", nil)},
+					}},
+				}
+				AddInvalidNullError(WithFieldContext(ctx, child), "")
+				return Null
+			},
+			expected: NullSourceResolver,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := WithResponseContext(context.Background(), DefaultErrorPresenter, nil)
+			oc := &OperationContext{
+				ResolverMiddleware: func(ctx context.Context, next Resolver) (any, error) {
+					return next(ctx)
+				},
+			}
+			field := CollectedField{Field: &ast.Field{
+				Name:       "animal",
+				Alias:      "animal",
+				Definition: &ast.FieldDefinition{Type: ast.NonNullNamedType("Animal", nil)},
+			}}
+			events := make(chan *string, 1)
+			events <- nil
+			next := ResolveFieldStream(
+				ctx,
+				oc,
+				field,
+				func(ctx context.Context, field CollectedField) (*FieldContext, error) {
+					return &FieldContext{
+						Object:     "Subscription",
+						Field:      field,
+						IsResolver: true,
+					}, nil
+				},
+				func(ctx context.Context) (any, error) { return (<-chan *string)(events), nil },
+				nil,
+				tc.marshal,
+				false,
+				true,
+			)
+			require.Empty(t, GetErrors(ctx), "the subscription started")
+
+			eventCtx := WithResponseContext(context.Background(), DefaultErrorPresenter, nil)
+			assert.Equal(t, Null, next(eventCtx))
+			errs := GetErrors(eventCtx)
+			require.Len(t, errs, 1)
+			got, ok := errors.AsType[*InvalidNullError](error(errs[0]))
+			require.True(t, ok)
+			assert.Equal(t, tc.expected, got.Source)
+		})
+	}
+}
+
 func TestResolveFieldRuntimeNonNull(t *testing.T) {
 	t.Run(
 		"should return RequiredNull when MarkNonNull is called and resolver returns nil",

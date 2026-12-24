@@ -30,6 +30,9 @@ const (
 	NullSourceMarshaler NullSource = "marshaler"
 	// NullSourceRuntimeNonNull is a nullable field raised by [MarkNonNull].
 	NullSourceRuntimeNonNull NullSource = "runtime_non_null"
+	// NullSourceSubscriptionEvent is a nil event sent on the stream of a
+	// subscription field.
+	NullSourceSubscriptionEvent NullSource = "subscription_event"
 )
 
 // InvalidNullError reports that a position the schema declares non-null resolved to
@@ -142,6 +145,8 @@ func (e *InvalidNullError) explanation() string {
 		return "the marshaler returned null for a non-nil value"
 	case e.ListElement:
 		return "the list element was nil"
+	case e.Source == NullSourceSubscriptionEvent:
+		return "the subscription event was nil"
 	case e.Source == NullSourceRuntimeNonNull:
 		return "the field was marked non-null at runtime and resolved to nil"
 	case e.Source == NullSourceResolver:
@@ -246,6 +251,10 @@ func nullSourceFor(fc *FieldContext) NullSource {
 	schemaNonNull := fc.Field.Definition != nil && fc.Field.Definition.Type.NonNull
 
 	switch {
+	case fc.isEvent:
+		// The resolver returned a working stream, and MarkNonNull describes the
+		// field rather than where the null came from: the event itself was nil.
+		return NullSourceSubscriptionEvent
 	case fc.NonNull && !schemaNonNull:
 		// MarkNonNull raised a field the schema lets be null.
 		return NullSourceRuntimeNonNull

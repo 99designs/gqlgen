@@ -132,6 +132,11 @@
           "type": "boolean",
           "default": false
         },
+        "package_per_directory": {
+          "description": "Generate the resolvers of each directory below the schema root into a Go package of their own. Needs layout: follow-schema, and the models in a different package than the resolvers.",
+          "type": "boolean",
+          "default": false
+        },
         "batch": {
           "description": "Enable batch resolver generation for resolver fields on object types as if they had @goField(batch: true). Query, Mutation, Subscription, input objects, and introspection types (__*) are always excluded. When federation is enabled, federation _Service and Entity are also excluded. Global batch does not convert struct-bound fields into resolvers. Individual fields can opt out with @goField(batch: false).",
           "oneOf": [

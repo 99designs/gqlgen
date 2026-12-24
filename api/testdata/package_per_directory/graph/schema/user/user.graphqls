@@ -1,0 +1,7 @@
+type User {
+  name(upper: Boolean! = true): String! @goField(forceResolver: true)
+}
+
+extend type Query {
+  users: [User!]!
+}

@@ -39,6 +39,16 @@ func TestRewriter(t *testing.T) {
 		}, imps)
 	})
 
+	t.Run("types next to a copied type are kept", func(t *testing.T) {
+		r, err := New("testdata")
+		require.NoError(t, err)
+		r.MarkStructCopied("barResolver")
+
+		remaining := r.RemainingSource("testdata/types.go")
+		require.NotContains(t, remaining, "barResolver")
+		require.Contains(t, remaining, "struct{ hits int }")
+	})
+
 	t.Run("out of scope dir", func(t *testing.T) {
 		_, err := New("../../../out-of-gomod/package")
 		require.Error(t, err)
@@ -49,7 +59,7 @@ func TestRewriter_GetMethodComment(t *testing.T) {
 	type fields struct {
 		pkg    *packages.Package
 		files  map[string]string
-		copied map[ast.Decl]bool
+		copied map[ast.Node]bool
 	}
 	type args struct {
 		structname string
@@ -92,7 +102,7 @@ func TestRewriter_GetMethodComment(t *testing.T) {
 						},
 					},
 				},
-				copied: map[ast.Decl]bool{},
+				copied: map[ast.Node]bool{},
 			},
 			args: args{
 				structname: "Foo",
@@ -131,7 +141,7 @@ func TestRewriter_GetMethodComment(t *testing.T) {
 						},
 					},
 				},
-				copied: map[ast.Decl]bool{},
+				copied: map[ast.Node]bool{},
 			},
 			args: args{
 				structname: "Foo",

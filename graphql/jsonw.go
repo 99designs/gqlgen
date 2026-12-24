@@ -18,6 +18,10 @@ var (
 )
 
 var (
+	// Null serializes to "null". A marshaler reports that a value is null by
+	// returning Null itself, not another Marshaler that writes null: the
+	// executor compares results to Null by identity to propagate the null of a
+	// non-null field, or of a field marked with MarkNonNull.
 	Null  = &lit{nullLit}
 	True  = &lit{trueLit}
 	False = &lit{falseLit}
@@ -25,9 +29,9 @@ var (
 	// RequiredNull is a sentinel Marshaler that serializes to "null" just
 	// like Null, but is a distinct pointer value. It is returned by
 	// resolveField when a field was marked as non-null at runtime (via
-	// MarkNonNull) and resolved to nil. The generated object-dispatching
-	// code checks for this value to trigger null propagation for nullable
-	// fields that are semantically required.
+	// MarkNonNull) and resolved or marshaled to null. The generated
+	// object-dispatching code checks for this value to trigger null
+	// propagation for nullable fields that are semantically required.
 	RequiredNull = &lit{nullLit}
 )
 

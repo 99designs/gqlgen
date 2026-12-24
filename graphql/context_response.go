@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
 
@@ -89,6 +90,22 @@ func HasFieldError(ctx context.Context, rctx *FieldContext) bool {
 	path := rctx.Path()
 	for _, err := range c.errors {
 		if equalPath(err.Path, path) {
+			return true
+		}
+	}
+	return false
+}
+
+// hasErrorWithin reports whether an error was recorded at path or at a position
+// under it, such as a non-null child whose null was propagated up to path.
+func hasErrorWithin(ctx context.Context, path ast.Path) bool {
+	c := getResponseContext(ctx)
+
+	c.errorsMu.Lock()
+	defer c.errorsMu.Unlock()
+
+	for _, err := range c.errors {
+		if len(err.Path) >= len(path) && equalPath(err.Path[:len(path)], path) {
 			return true
 		}
 	}

@@ -40,10 +40,10 @@ func TestMarkNonNull(t *testing.T) {
 		return srv
 	}
 	s := "s"
-	// nilMarked is the error of a nil in the marked field of MarkedChild named field.
-	nilMarked := func(field string) string {
+	// nilMarked is the error of a nil in the marked field of MarkedChild named field, of type typ.
+	nilMarked := func(field, typ string) string {
 		return `{"message":"cannot return null for non-null field MarkedChild.` + field +
-			` (MarkedNode): the field was marked non-null at runtime and resolved to nil",` +
+			` (` + typ + `): the field was marked non-null at runtime and resolved to nil",` +
 			`"path":["markedParent","child","` + field + `"]}`
 	}
 
@@ -82,42 +82,102 @@ func TestMarkNonNull(t *testing.T) {
 			marked: "node",
 			query:  `{ markedParent { name child { node { id } } } }`,
 			want: `{"data":{"markedParent":{"name":"parent","child":null}},"errors":[
-				` + nilMarked("node") + `]}`,
+				` + nilMarked("node", "MarkedNode") + `]}`,
 		},
 		{
 			name:   "marked struct field holding a nil interface nulls its parent",
 			marked: "plainNode",
 			query:  `{ markedParent { name child { plainNode { id } } } }`,
 			want: `{"data":{"markedParent":{"name":"parent","child":null}},"errors":[
-				` + nilMarked("plainNode") + `]}`,
+				` + nilMarked("plainNode", "MarkedNode") + `]}`,
 		},
 		{
-			// KNOWN BUG: a marked field holding or returning a nil pointer is marshaled as
-			// null without an error. The executor only sees a nil interface as nil, and
-			// the pointer reaches it as a non-nil any.
-			// Expected: an error, and the null propagates to the parent, because the
-			// documentation of MarkNonNull says so for a marked field that resolves to nil.
-			// Issue: https://github.com/99designs/gqlgen/issues/4457
-			name:   "marked struct field holding a nil pointer stays null",
+			name:   "marked struct field holding a nil pointer nulls its parent",
 			marked: "value",
 			query:  `{ markedParent { name child { value } } }`,
-			want:   `{"data":{"markedParent":{"name":"parent","child":{"value":null}}}}`,
+			want: `{"data":{"markedParent":{"name":"parent","child":null}},"errors":[
+				` + nilMarked("value", "String") + `]}`,
 		},
 		{
-			// KNOWN BUG: as for the struct field above, a marked resolver that returns a
-			// nil pointer is marshaled as null without an error.
-			// Expected: an error, and the null propagates to the parent, because the
-			// documentation of MarkNonNull says so for a marked field that resolves to nil.
-			// Issue: https://github.com/99designs/gqlgen/issues/4457
-			name:   "marked resolver field returning a nil pointer stays null",
+			name:   "marked resolver field returning a nil pointer nulls its parent",
 			marked: "resolvedValue",
 			query:  `{ markedParent { name child { resolvedValue } } }`,
-			want:   `{"data":{"markedParent":{"name":"parent","child":{"resolvedValue":null}}}}`,
+			want: `{"data":{"markedParent":{"name":"parent","child":null}},"errors":[
+				` + nilMarked("resolvedValue", "String") + `]}`,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			srv := newMarkedServer(tt.marked, tt.value, tt.resolved, tt.resolvedErr)
+			require.JSONEq(t, tt.want, post(t, srv, tt.query))
+		})
+	}
+}
+
+func TestMarkNonNullChildProbe(t *testing.T) {
+	// newProbeServer returns a server that marks the ChildProbe field named marked
+	// non-null, and whose childProbe resolves to probe.
+	newProbeServer := func(marked string, probe *ChildProbe) *handler.Server {
+		resolvers := &Stub{}
+		resolvers.QueryResolver.ChildProbe = func(ctx context.Context) (*ChildProbe, error) {
+			return probe, nil
+		}
+		srv := newServer(resolvers, DirectiveRoot{})
+		srv.AroundFields(func(ctx context.Context, next graphql.Resolver) (any, error) {
+			if graphql.GetFieldContext(ctx).Field.Name == marked {
+				graphql.MarkNonNull(ctx)
+			}
+			return next(ctx)
+		})
+		return srv
+	}
+
+	tests := []struct {
+		name   string
+		marked string
+		probe  *ChildProbe
+		query  string
+		want   string
+	}{
+		{
+			name:   "marked list field holding a nil slice nulls its parent",
+			marked: "list",
+			probe:  &ChildProbe{},
+			query:  `{ childProbe { scalar list { id } } }`,
+			want: `{"data":{"childProbe":null},"errors":[
+				{"message":"cannot return null for non-null field ChildProbe.list ([ChildProbeObject!]): ` +
+				`the field was marked non-null at runtime and resolved to nil",` +
+				`"path":["childProbe","list"]}]}`,
+		},
+		{
+			name:   "marked interface field holding a typed nil pointer nulls its parent",
+			marked: "iface",
+			probe:  &ChildProbe{Iface: (*MarkedLeaf)(nil)},
+			query:  `{ childProbe { scalar iface { id } } }`,
+			want: `{"data":{"childProbe":null},"errors":[
+				{"message":"cannot return null for non-null field ChildProbe.iface (MarkedNode): ` +
+				`the field was marked non-null at runtime and resolved to nil",` +
+				`"path":["childProbe","iface"]}]}`,
+		},
+		{
+			name:   "marked list field nulled by a nil non-null element nulls its parent",
+			marked: "list",
+			probe:  &ChildProbe{List: []*ChildProbeObject{nil}},
+			query:  `{ childProbe { scalar list { id } } }`,
+			want: `{"data":{"childProbe":null},"errors":[
+				{"message":"cannot return null for non-null element of field ChildProbe.list ` +
+				`(ChildProbeObject!): the list element was nil","path":["childProbe","list",0]}]}`,
+		},
+		{
+			name:  "unmarked list field holding a nil slice stays null",
+			probe: &ChildProbe{},
+			query: `{ childProbe { scalar list { id } } }`,
+			want:  `{"data":{"childProbe":{"scalar":null,"list":null}}}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := newProbeServer(tt.marked, tt.probe)
 			require.JSONEq(t, tt.want, post(t, srv, tt.query))
 		})
 	}

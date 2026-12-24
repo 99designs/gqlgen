@@ -237,11 +237,11 @@ func resolveField[T, R any](
 		return nilResult(ctx, fc, nonNull)
 	}
 	if res, ok := resTmp.(T); ok {
-		fc.Result = res
+		fc.Result = resTmp
 		return result(ctx, res)
 	}
 	if res, ok := resTmp.(R); ok {
-		fc.Result = res
+		fc.Result = resTmp
 		return res
 	}
 	var t T

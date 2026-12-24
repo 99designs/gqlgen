@@ -1004,3 +1004,39 @@ func showResult(result any) string {
 	}
 	return fmt.Sprint(result)
 }
+
+type resolveFieldResultStringer struct{ s string }
+
+func (r *resolveFieldResultStringer) String() string { return r.s }
+
+// When the field has an interface type, the result kept on its field context is the
+// value the resolver returned, with its dynamic type.
+func TestResolveFieldSetsResultOfInterfaceType(t *testing.T) {
+	resolved := &resolveFieldResultStringer{s: "x"}
+	oc := &OperationContext{
+		ResolverMiddleware: func(ctx context.Context, next Resolver) (any, error) {
+			return next(ctx)
+		},
+	}
+	ctx := WithResponseContext(context.Background(), DefaultErrorPresenter, DefaultRecover)
+	var fc *FieldContext
+	ResolveField(
+		ctx,
+		oc,
+		CollectedField{Field: &ast.Field{Alias: "testField"}},
+		func(ctx context.Context, field CollectedField) (*FieldContext, error) {
+			fc = &FieldContext{Object: "Test", Field: field}
+			return fc, nil
+		},
+		func(ctx context.Context) (any, error) {
+			return resolved, nil
+		},
+		nil,
+		func(ctx context.Context, sel ast.SelectionSet, v fmt.Stringer) Marshaler {
+			return MarshalString(v.String())
+		},
+		false,
+		false,
+	)
+	assert.Same(t, resolved, fc.Result)
+}

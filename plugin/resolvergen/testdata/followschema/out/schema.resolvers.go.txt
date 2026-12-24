@@ -6,13 +6,20 @@ package customresolver
 
 import (
 	"context"
+	stderrors "errors"
+	f "fmt"
+	"go/ast"
+	_ "image/jpeg"
+	_ "image/png"
 
+	a "github.com/99designs/gqlgen/plugin/resolvergen/testdata/singlefile/out"
 	customresolver "github.com/99designs/gqlgen/plugin/resolvergen/testdata/singlefile/out"
 )
 
 // Resolver is the resolver for the resolver field.
 func (r *queryCustomResolverType) Resolver(ctx context.Context) (_ *customresolver.Resolver, err error) {
 	// Named return values are supported.
+	_ = customresolver.Resolver(a.Resolver{})
 	return
 }
 
@@ -20,7 +27,7 @@ func (r *queryCustomResolverType) Resolver(ctx context.Context) (_ *customresolv
 // This comment is multiline method doc
 func (r *resolverCustomResolverType) Name(ctx context.Context, obj *customresolver.Resolver) (string, error) {
 	// CustomerResolverType.Name implementation
-	return "", nil
+	return "", stderrors.New(f.Sprint(&ast.Comment{Text: "error"}))
 }
 
 // Query returns customresolver.QueryResolver implementation.

@@ -16,6 +16,7 @@ import (
 	"github.com/99designs/gqlgen/codegen/config"
 	"github.com/99designs/gqlgen/codegen/templates"
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/internal/code"
 	"github.com/99designs/gqlgen/internal/rewrite"
 	"github.com/99designs/gqlgen/plugin"
 )
@@ -104,11 +105,10 @@ func (m *Plugin) generateSingleFile(data *codegen.Data) error {
 		}
 	}
 
-	if fileExists(data.Config.Resolver.Filename) {
-		file.name = data.Config.Resolver.Filename
-		file.imports = rewriter.ExistingImports(file.name)
-		file.RemainingSource = rewriter.RemainingSource(file.name)
-	}
+	file.name = data.Config.Resolver.Filename
+	file.imports = rewriter.ExistingImports(file.name)
+	file.setResolverImports(rewriter, data.Config.Packages)
+	file.RemainingSource = rewriter.RemainingSource(file.name)
 
 	resolverBuild := &ResolverBuild{
 		File:                  &file,
@@ -230,6 +230,9 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 	}
 	data.Config.Packages.LoadAllNames(
 		allImports...) // Preload all names in one Load call for performance reasons
+	for _, file := range files {
+		file.setResolverImports(rewriter, data.Config.Packages)
+	}
 
 	newResolverTemplate := resolverTemplate
 	if data.Config.Resolver.ResolverTemplate != "" {
@@ -363,18 +366,77 @@ type File struct {
 	Objects         []*codegen.Object
 	Resolvers       []*Resolver
 	imports         []rewrite.Import
+	resolverImports []rewrite.Import
 	RemainingSource string
 }
 
+var defaultImports = []string{
+	"context",
+	"fmt",
+	"io",
+	"strconv",
+	"time",
+	"sync",
+	"errors",
+	"bytes",
+	"github.com/vektah/gqlparser/v2",
+	"github.com/vektah/gqlparser/v2/ast",
+	"github.com/99designs/gqlgen/graphql",
+	"github.com/99designs/gqlgen/graphql/introspection",
+}
+
+// setResolverImports collects the imports that the resolver bodies use, as signatures are generated
+// again. A resolver that moves here from another file brings its own, unless this file uses another
+// package with the same name.
+func (f *File) setResolverImports(rewriter *rewrite.Rewriter, pkgs *code.Packages) {
+	var own, moved []rewrite.Import
+	for _, r := range f.Resolvers {
+		if r.PrevDecl == nil {
+			continue
+		}
+		imps, filename := rewriter.BodyImports(r.PrevDecl, pkgs)
+		if filepath.Base(filename) == filepath.Base(f.name) {
+			own = append(own, imps...)
+		} else {
+			moved = append(moved, imps...)
+		}
+	}
+
+	names := map[string]bool{}
+	for _, imp := range append(own, moved...) {
+		if !names[imp.Alias] {
+			names[imp.Alias] = true
+			f.resolverImports = append(f.resolverImports, imp)
+		}
+	}
+	rewrite.SortImports(f.resolverImports, pkgs)
+}
+
 func (f *File) Imports() string {
-	for _, imp := range f.imports {
+	reserveImports(f.resolverImports)
+	reserveImports(f.imports)
+	return ""
+}
+
+// ImportsWithDefaults doesn't let an import that no resolver uses take the name of a default one.
+// Pruning removes the unused ones.
+func (f *File) ImportsWithDefaults() string {
+	reserveImports(f.resolverImports)
+	for _, path := range defaultImports {
+		_, _ = templates.CurrentImports.Reserve(path)
+	}
+	reserveImports(f.imports)
+	return ""
+}
+
+func reserveImports(imports []rewrite.Import) {
+	for _, imp := range imports {
 		if imp.Alias == "" {
 			_, _ = templates.CurrentImports.Reserve(imp.ImportPath)
 		} else {
 			_, _ = templates.CurrentImports.Reserve(imp.ImportPath, imp.Alias)
 		}
 	}
-	return ""
 }
 
 type Resolver struct {
@@ -394,8 +456,13 @@ func (r *Resolver) Implementation() string {
 	// if not implementation was previously used, use default implementation
 	if r.ImplementationStr == "" {
 		// use default implementation, if no implementation was previously used
+		fmtPkg := "fmt"
+		if templates.CurrentImports != nil {
+			fmtPkg = templates.CurrentImports.Lookup("fmt")
+		}
 		return fmt.Sprintf(
-			"panic(fmt.Errorf(\"not implemented: %v - %v\"))",
+			"panic(%s.Errorf(\"not implemented: %v - %v\"))",
+			fmtPkg,
 			r.Field.GoFieldName,
 			r.Field.Name,
 		)

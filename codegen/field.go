@@ -723,7 +723,7 @@ func (f *Field) ShortBatchResolverDeclaration() string {
 	}
 
 	parentType := templates.CurrentImports.LookupType(f.Object.Reference())
-	res := fmt.Sprintf("(ctx context.Context, objs []%s", parentType)
+	res := fmt.Sprintf("(ctx %s, objs []%s", contextType(), parentType)
 
 	var resSb strings.Builder
 	var inlineInfo *InlineArgsInfo
@@ -836,6 +836,14 @@ func formatGoType(goType string) string {
 	return goType
 }
 
+// contextType looks up the package name, since a resolver file can have its own context package.
+func contextType() string {
+	if templates.CurrentImports == nil {
+		return "context.Context"
+	}
+	return templates.CurrentImports.Lookup("context") + ".Context"
+}
+
 func (f *Field) ShortResolverDeclaration() string {
 	return f.ShortResolverSignature(nil)
 }
@@ -844,13 +852,14 @@ func (f *Field) ShortResolverDeclaration() string {
 // but respects previous naming (return) conventions, if any.
 func (f *Field) ShortResolverSignature(ft *goast.FuncType) string {
 	if f.Object.Kind == ast.InputObject {
-		return fmt.Sprintf("(ctx context.Context, obj %s, data %s) error",
+		return fmt.Sprintf("(ctx %s, obj %s, data %s) error",
+			contextType(),
 			templates.CurrentImports.LookupType(f.Object.Reference()),
 			templates.CurrentImports.LookupType(f.TypeReference.GO),
 		)
 	}
 
-	res := "(ctx context.Context"
+	res := "(ctx " + contextType()
 
 	if !f.Object.Root {
 		res += fmt.Sprintf(", obj %s", templates.CurrentImports.LookupType(f.Object.Reference()))

@@ -1,0 +1,14 @@
+directive @goField(forceResolver: Boolean, batch: Boolean) on INPUT_FIELD_DEFINITION | FIELD_DEFINITION
+
+type Query {
+    resolver(input: Input): Resolver!
+}
+
+type Resolver {
+    name: String!
+    batchName: String! @goField(batch: true)
+}
+
+input Input {
+    name: String! @goField(forceResolver: true)
+}

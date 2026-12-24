@@ -1,0 +1,18 @@
+package customresolver
+
+import (
+	stdcontext "context"
+	random "math/rand"
+	str "strings"
+
+	"github.com/99designs/gqlgen/plugin/resolvergen/testdata/import_names/context"
+	"github.com/99designs/gqlgen/plugin/resolvergen/testdata/import_names/fmt"
+)
+
+func (r *queryCustomResolverType) Resolver(ctx stdcontext.Context, input *Input) (*Resolver, error) {
+	return nil, fmt.Error(context.Name)
+}
+
+func (r *queryCustomResolverType) Moved(ctx stdcontext.Context) (fmt.OldType, error) {
+	return str.Repeat("a", len(random.Perm(3))), nil
+}

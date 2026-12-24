@@ -37,6 +37,10 @@ type FieldContext struct {
 	// When true and the field resolves to nil, null propagation occurs
 	// as if the field were declared non-null (!) in the schema.
 	NonNull bool
+	// isEvent marks the context that the events of a subscription field are
+	// marshaled with, so a nil event is not blamed on the resolver. It fills
+	// padding before batchPos and costs no space.
+	isEvent bool
 	// batchPos is the index of Result in batchResult.Results. It sits in the padding after
 	// the bool fields: placed last, next to batchResult, it would take FieldContext from
 	// the 144-byte size class to 160, and every field allocates one.

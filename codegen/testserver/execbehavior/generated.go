@@ -214,6 +214,7 @@ type ComplexityRoot struct {
 		Failing                  func(childComplexity int) int
 		FailingEvents            func(childComplexity int) int
 		NilAnimal                func(childComplexity int) int
+		NilAnimalEvents          func(childComplexity int) int
 		NilChannel               func(childComplexity int) int
 		NilEvents                func(childComplexity int) int
 		NilStream                func(childComplexity int) int
@@ -350,6 +351,7 @@ type SubscriptionResolver interface {
 	SilentEvents(ctx context.Context) (<-chan graphql.Event[*int], error)
 	NilAnimal(ctx context.Context) (<-chan Animal, error)
 	NullableNilAnimal(ctx context.Context) (<-chan Animal, error)
+	NilAnimalEvents(ctx context.Context) (<-chan graphql.Event[Animal], error)
 }
 
 type ResolvedInputResolver interface {
@@ -1315,6 +1317,12 @@ func (e *executableSchema) complexitySubscription(ctx context.Context, ec *execu
 		}
 
 		return e.ComplexityRoot.Subscription.NilAnimal(childComplexity), true
+	case "nilAnimalEvents":
+		if e.ComplexityRoot.Subscription.NilAnimalEvents == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Subscription.NilAnimalEvents(childComplexity), true
 	case "nilChannel":
 		if e.ComplexityRoot.Subscription.NilChannel == nil {
 			break
@@ -5834,6 +5842,27 @@ func (ec *executionContext) _Subscription_nullableNilAnimal(ctx context.Context,
 	)
 }
 
+func (ec *executionContext) _Subscription_nilAnimalEvents(ctx context.Context, field graphql.CollectedField) (ret func(ctx context.Context) (context.Context, graphql.Marshaler)) {
+	return graphql.ResolveFieldStreamWithEventContext(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContext(field, "Subscription", childFields_Animal, true, true)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Subscription().NilAnimalEvents(ctx)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			return ec._fieldMiddleware(ctx, nil, next)
+		},
+
+		ec.marshalNAnimal2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚐAnimal,
+		true,
+		true,
+	)
+}
+
 func (ec *executionContext) _ValueViewer_name(ctx context.Context, field graphql.CollectedField, obj *ValueViewer) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -9152,6 +9181,8 @@ func (ec *executionContext) _Subscription(ctx context.Context, sel ast.Selection
 		return graphql.StreamWithoutEventContext(ec._Subscription_nilAnimal(ctx, fields[0]))
 	case "nullableNilAnimal":
 		return graphql.StreamWithoutEventContext(ec._Subscription_nullableNilAnimal(ctx, fields[0]))
+	case "nilAnimalEvents":
+		return ec._Subscription_nilAnimalEvents(ctx, fields[0])
 	default:
 		panic("unknown field " + strconv.Quote(fields[0].Name))
 	}

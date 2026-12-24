@@ -77,6 +77,12 @@ func newSubscriptionSchema() graphql.ExecutableSchema {
 	}
 	r.NilAnimal = nilAnimal
 	r.NullableNilAnimal = nilAnimal
+	r.NilAnimalEvents = func(ctx context.Context) (<-chan graphql.Event[Animal], error) {
+		ch := make(chan graphql.Event[Animal], 1)
+		ch <- graphql.Event[Animal]{}
+		close(ch)
+		return ch, nil
+	}
 
 	once := func(field string) func() graphql.Marshaler {
 		sent := false
@@ -150,8 +156,8 @@ func TestSubscription(t *testing.T) {
 		{
 			name:  "nil for a non-null field",
 			query: `subscription { nilStream }`,
-			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
-				`Subscription.nilStream (Int!): the resolver returned nil",` +
+			want: `[{"errors":[{"message":"cannot subscribe to field ` +
+				`Subscription.nilStream: the resolver returned a nil stream",` +
 				`"path":["nilStream"]}],"data":null}]`,
 		},
 		{
@@ -166,16 +172,16 @@ func TestSubscription(t *testing.T) {
 		{
 			name:  "nil for a non-null field with event context",
 			query: `subscription { nilEvents }`,
-			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
-				`Subscription.nilEvents (Int!): the resolver returned nil",` +
+			want: `[{"errors":[{"message":"cannot subscribe to field ` +
+				`Subscription.nilEvents: the resolver returned a nil stream",` +
 				`"path":["nilEvents"]}],"data":null}]`,
 		},
 		{
 			// A nil channel is a nil stream too: receiving from it would block forever.
 			name:  "nil channel for a non-null field",
 			query: `subscription { nilChannel }`,
-			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
-				`Subscription.nilChannel (Int!): the resolver returned nil",` +
+			want: `[{"errors":[{"message":"cannot subscribe to field ` +
+				`Subscription.nilChannel: the resolver returned a nil stream",` +
 				`"path":["nilChannel"]}],"data":null}]`,
 		},
 		{
@@ -193,16 +199,18 @@ func TestSubscription(t *testing.T) {
 				`"path":["nullableNilChannelEvents"]}],"data":null}]`,
 		},
 		{
-			// KNOWN BUG: the event is sent as null, with an error that has no path and does
-			// not name the field.
-			// Expected: data is null and the error has the path of the field, because the
-			// spec propagates a null in a non-null field to the nearest nullable parent,
-			// and asks an error of a field to give its path.
-			// Issue: https://github.com/99designs/gqlgen/issues/4464
 			name:  "nil event for a non-null interface",
 			query: `subscription { nilAnimal { name } }`,
-			want: `[{"errors":[{"message":"cannot return null for non-null position (Animal!): ` +
-				`the value was nil"}],"data":{"nilAnimal":null}}]`,
+			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
+				`Subscription.nilAnimal (Animal!): the subscription event was nil",` +
+				`"path":["nilAnimal"]}],"data":null}]`,
+		},
+		{
+			name:  "nil event for a non-null interface with event context",
+			query: `subscription { nilAnimalEvents { name } }`,
+			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
+				`Subscription.nilAnimalEvents (Animal!): the subscription event was nil",` +
+				`"path":["nilAnimalEvents"]}],"data":null}]`,
 		},
 		{
 			name:  "nil event for a nullable interface",

@@ -75,6 +75,17 @@ func TestInvalidNullErrorMessage(t *testing.T) {
 				"the field was marked non-null at runtime and resolved to nil",
 		},
 		{
+			Name: "subscription event",
+			Err: &InvalidNullError{
+				Object:       "Subscription",
+				Field:        "animal",
+				DeclaredType: "Animal!",
+				Source:       NullSourceSubscriptionEvent,
+			},
+			Expected: "cannot return null for non-null field Subscription.animal (Animal!): " +
+				"the subscription event was nil",
+		},
+		{
 			Name: "marshaler outranks the position of the null",
 			Err: &InvalidNullError{
 				Object:       "User",

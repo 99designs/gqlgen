@@ -69,22 +69,18 @@ func ResolveFieldStream[T any](
 		endedStream,
 		nilStreamResult,
 		func(ctx context.Context, res <-chan T) func(context.Context) Marshaler {
+			fc := GetFieldContext(ctx)
 			if res == nil {
-				return nilStreamResult(ctx, GetFieldContext(ctx), nonNull)
+				return nilStreamResult(ctx, fc, nonNull)
 			}
+			efc := eventFieldContext(fc)
 			return func(ctx context.Context) Marshaler {
 				select {
 				case v, ok := <-res:
 					if !ok {
 						return nil
 					}
-					return WriterFunc(func(w io.Writer) {
-						w.Write([]byte{'{'})
-						MarshalString(field.Alias).MarshalGQL(w)
-						w.Write([]byte{':'})
-						marshal(ctx, field.Selections, v).MarshalGQL(w)
-						w.Write([]byte{'}'})
-					})
+					return marshalEvent(withEventFieldContext(ctx, efc), field, nonNull, marshal, v)
 				case <-ctx.Done():
 					return nil
 				}
@@ -125,9 +121,11 @@ func ResolveFieldStreamWithEventContext[T any](
 		endedEventStream,
 		nilEventStreamResult,
 		func(ctx context.Context, res <-chan Event[T]) func(context.Context) (context.Context, Marshaler) {
+			fc := GetFieldContext(ctx)
 			if res == nil {
-				return nilEventStreamResult(ctx, GetFieldContext(ctx), nonNull)
+				return nilEventStreamResult(ctx, fc, nonNull)
 			}
+			efc := eventFieldContext(fc)
 			return func(ctx context.Context) (context.Context, Marshaler) {
 				select {
 				case ev, ok := <-res:
@@ -138,19 +136,55 @@ func ResolveFieldStreamWithEventContext[T any](
 					if eventCtx == nil {
 						eventCtx = ctx
 					}
-					return eventCtx, WriterFunc(func(w io.Writer) {
-						w.Write([]byte{'{'})
-						MarshalString(field.Alias).MarshalGQL(w)
-						w.Write([]byte{':'})
-						marshal(ctx, field.Selections, ev.Value).MarshalGQL(w)
-						w.Write([]byte{'}'})
-					})
+					ctx = withEventFieldContext(ctx, efc)
+					return eventCtx, marshalEvent(ctx, field, nonNull, marshal, ev.Value)
 				case <-ctx.Done():
 					return ctx, nil
 				}
 			}
 		},
 	)
+}
+
+// eventFieldContext returns a copy of fc that the events of the field are
+// marshaled with, marked so that a nil event is reported as one rather than as a
+// nil from the resolver. It is copied once per subscription, because fc remains
+// the context the resolver ran with.
+func eventFieldContext(fc *FieldContext) *FieldContext {
+	efc := *fc
+	efc.isEvent = true
+	return &efc
+}
+
+// withEventFieldContext puts the field context of a subscription field on the
+// context of one of its events. The executor builds that context for each event,
+// so without this the errors of the event have no path. WithFieldContext is not
+// used because it would reset fc.Parent.
+func withEventFieldContext(ctx context.Context, fc *FieldContext) context.Context {
+	return context.WithValue(ctx, resolverCtx, fc)
+}
+
+// marshalEvent marshals one event of a subscription field as the data of its
+// response. A null in a non-null field makes that data null, as it would for a
+// non-null field of a query.
+func marshalEvent[T any](
+	ctx context.Context,
+	field CollectedField,
+	nonNull bool,
+	marshal func(ctx context.Context, sel ast.SelectionSet, v T) Marshaler,
+	v T,
+) Marshaler {
+	value := marshal(ctx, field.Selections, v)
+	if nonNull && value == Null {
+		return Null
+	}
+	return WriterFunc(func(w io.Writer) {
+		w.Write([]byte{'{'})
+		MarshalString(field.Alias).MarshalGQL(w)
+		w.Write([]byte{':'})
+		value.MarshalGQL(w)
+		w.Write([]byte{'}'})
+	})
 }
 
 func resolveField[T, R any](
@@ -242,32 +276,31 @@ func endedStream(context.Context) Marshaler { return nil }
 
 func endedEventStream(ctx context.Context) (context.Context, Marshaler) { return ctx, nil }
 
+// nilStreamResult and nilEventStreamResult take nonNull only to fit resolveField's
+// nilResult. A missing stream is reported the same way at either nullability.
 func nilStreamResult(
 	ctx context.Context,
 	fc *FieldContext,
-	nonNull bool,
+	_ bool,
 ) func(context.Context) Marshaler {
-	addNilStreamError(ctx, fc, nonNull)
+	addNilStreamError(ctx, fc)
 	return endedStream
 }
 
 func nilEventStreamResult(
 	ctx context.Context,
 	fc *FieldContext,
-	nonNull bool,
+	_ bool,
 ) func(context.Context) (context.Context, Marshaler) {
-	addNilStreamError(ctx, fc, nonNull)
+	addNilStreamError(ctx, fc)
 	return endedEventStream
 }
 
 // addNilStreamError reports a subscription field that produced no stream,
-// either as nil or as a nil channel. A nil stream never delivers an event, so
-// the subscription cannot start even when the field is nullable.
-func addNilStreamError(ctx context.Context, fc *FieldContext, nonNull bool) {
-	if nonNull || fc.NonNull {
-		AddInvalidNullError(ctx, "")
-		return
-	}
+// either as nil or as a nil channel. It is not an invalid null: the field's
+// type describes its events, and a missing stream means the subscription could
+// not start, whatever that type's nullability.
+func addNilStreamError(ctx context.Context, fc *FieldContext) {
 	if HasFieldError(ctx, fc) {
 		return
 	}

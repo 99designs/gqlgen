@@ -165,8 +165,8 @@ func withEventFieldContext(ctx context.Context, fc *FieldContext) context.Contex
 }
 
 // marshalEvent marshals one event of a subscription field as the data of its
-// response. A null in a non-null field makes that data null, as it would for a
-// non-null field of a query.
+// response. A null in a non-null field, or in one marked with [MarkNonNull],
+// makes that data null, as it would for a field of a query.
 func marshalEvent[T any](
 	ctx context.Context,
 	field CollectedField,
@@ -174,8 +174,8 @@ func marshalEvent[T any](
 	marshal func(ctx context.Context, sel ast.SelectionSet, v T) Marshaler,
 	v T,
 ) Marshaler {
-	value := marshal(ctx, field.Selections, v)
-	if nonNull && value == Null {
+	value := propagateMarkedNull(ctx, nonNull, marshal(ctx, field.Selections, v))
+	if value == RequiredNull || (nonNull && value == Null) {
 		return Null
 	}
 	return WriterFunc(func(w io.Writer) {

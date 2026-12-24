@@ -126,8 +126,8 @@ func main() {
 	c.Directives.Priority = func(ctx context.Context, obj any, next graphql.Resolver, value model.Priority) (any, error) {
 		if value == model.PriorityRequired {
 			// Opt this field into non-null semantics for THIS request only.
-			// If the resolver below returns nil or an error, gqlgen emits a
-			// "must not be null" error and propagates null up to the nearest
+			// If the resolver below returns nil or an error, gqlgen reports an
+			// error for the field and propagates null up to the nearest
 			// nullable ancestor - exactly as if the field were declared "!".
 			graphql.MarkNonNull(ctx)
 		}
@@ -191,7 +191,7 @@ propagates and the nearest nullable ancestor (`user`) becomes `null`:
   },
   "errors": [
     {
-      "message": "must not be null",
+      "message": "cannot return null for non-null field User.nickname (String): the field was marked non-null at runtime and resolved to nil",
       "path": ["user", "nickname"]
     }
   ]
@@ -209,12 +209,17 @@ query it looks at the directives the client attached to that field and calls the
 matching handler. Your `@priority` handler calls `graphql.MarkNonNull(ctx)`,
 which sets `FieldContext.NonNull = true`.
 
-When the resolver returns, gqlgen checks that flag. For a marked-but-nullable
-field that resolved to `nil`, it emits the standard `must not be null` error and
-returns the internal `graphql.RequiredNull` sentinel. The generated parent code
+Once the value of the field is marshaled, gqlgen checks that flag. For a
+marked-but-nullable field that came out as `null`, it reports that the field
+cannot be null, unless an error within the field already explains it, and returns
+the internal `graphql.RequiredNull` sentinel. The generated parent code
 recognises that sentinel and triggers the same null-propagation cascade that a
 schema-level `!` violation would. Statically non-null fields are unaffected and
 keep their existing behavior.
+
+A subscription field has no parent object to null. When it is marked, an event
+that is `null` makes the `data` of its own response `null`, and the stream goes
+on with the next event.
 
 ## Alternative: a global field interceptor
 

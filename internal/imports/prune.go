@@ -70,9 +70,12 @@ func Prune(
 		return nil, err
 	}
 
-	unused := getUnusedImports(file, packages)
-	for ipath, name := range unused {
-		astutil.DeleteNamedImport(fset, file, name, ipath)
+	for _, spec := range getUnusedImports(file, packages) {
+		name := ""
+		if spec.Name != nil {
+			name = spec.Name.Name
+		}
+		astutil.DeleteNamedImport(fset, file, name, strings.Trim(spec.Path.Value, `"`))
 	}
 
 	buf, release := getBuffer(opts.UseBufferPooling)
@@ -107,7 +110,7 @@ func formatSourceWithGrouping(filename string, src []byte) ([]byte, error) {
 	return imports.Process(filename, src, opts)
 }
 
-func getUnusedImports(file ast.Node, packages *code.Packages) map[string]string {
+func getUnusedImports(file ast.Node, packages *code.Packages) []*ast.ImportSpec {
 	imported := map[string]*ast.ImportSpec{}
 	used := map[string]bool{}
 
@@ -146,16 +149,12 @@ func getUnusedImports(file ast.Node, packages *code.Packages) map[string]string 
 		delete(imported, pkg)
 	}
 
-	unusedImport := map[string]string{}
+	var unused []*ast.ImportSpec
 	for pkg, is := range imported {
 		if !used[pkg] && pkg != "_" && pkg != "." {
-			name := ""
-			if is.Name != nil {
-				name = is.Name.Name
-			}
-			unusedImport[strings.Trim(is.Path.Value, `"`)] = name
+			unused = append(unused, is)
 		}
 	}
 
-	return unusedImport
+	return unused
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/99designs/gqlgen/codegen"
 	"github.com/99designs/gqlgen/codegen/config"
+	"github.com/99designs/gqlgen/codegen/templates"
 )
 
 func TestResolverBuild_ResolverTypeDeclarations(t *testing.T) {
@@ -122,10 +123,10 @@ func TestLayoutSingleFileWithEnableRewrite(t *testing.T) {
 }
 
 func TestLayoutFollowSchema(t *testing.T) {
-	testFollowSchemaPersistence(t, "testdata/followschema")
-
 	resolverFilePath := "testdata/followschema/out/schema.resolvers.go"
 	overWriteFile(t, resolverFilePath+".txt", resolverFilePath)
+
+	testFollowSchemaPersistence(t, "testdata/followschema")
 
 	b, err := os.ReadFile(resolverFilePath)
 	require.NoError(t, err)
@@ -135,6 +136,44 @@ func TestLayoutFollowSchema(t *testing.T) {
 	require.Contains(t, source, "// Named return values are supported.")
 	require.Contains(t, source, "// CustomerResolverType.Name implementation")
 	require.Contains(t, source, "// AUserHelperFunction implementation")
+	for _, imp := range []string{
+		`stderrors "errors"`,
+		`f "fmt"`,
+		`"go/ast"`,
+		`_ "image/jpeg"`,
+		`_ "image/png"`,
+	} {
+		require.Contains(t, source, "\t"+imp+"\n")
+	}
+}
+
+func TestLayoutFollowSchemaImportNames(t *testing.T) {
+	resolverFilePath := "testdata/import_names/out/schema.resolvers.go"
+	otherFilePath := "testdata/import_names/out/other.resolvers.go"
+	overWriteFile(t, resolverFilePath+".txt", resolverFilePath)
+	overWriteFile(t, otherFilePath+".txt", otherFilePath)
+
+	testFollowSchemaPersistence(t, "testdata/import_names")
+
+	b, err := os.ReadFile(resolverFilePath)
+	require.NoError(t, err)
+	for _, pkg := range []string{"context", "fmt"} {
+		require.Contains(
+			t,
+			string(b),
+			"\t\"github.com/99designs/gqlgen/plugin/resolvergen/testdata/import_names/"+pkg+"\"\n",
+		)
+	}
+
+	b, err = os.ReadFile(otherFilePath)
+	require.NoError(t, err)
+	for _, line := range []string{
+		`	random "math/rand/v2"`,
+		`	str "strings"`,
+		`	panic(fmt.Errorf("not implemented: Added - added"))`,
+	} {
+		require.Contains(t, string(b), line+"\n")
+	}
 }
 
 func TestLayoutFollowSchemaWithCustomFilename(t *testing.T) {
@@ -203,8 +242,17 @@ func TestOmitResolverEmbedding(t *testing.T) {
 	require.Contains(t, string(b), "struct{ r *CustomResolverType }")
 }
 
+func TestResolver_ImplementationWithoutImports(t *testing.T) {
+	require.Nil(t, templates.CurrentImports)
+	r := &Resolver{Field: &codegen.Field{
+		FieldDefinition: &ast.FieldDefinition{Name: "hello"},
+		GoFieldName:     "Hello",
+	}}
+	require.Equal(t, `panic(fmt.Errorf("not implemented: Hello - hello"))`, r.Implementation())
+}
+
 func TestResolver_Implementation(t *testing.T) {
-	_ = syscall.Unlink("testdata/resolver_implementor/resolver.go")
+	_ = syscall.Unlink("testdata/resolver_implementor/out/schema.resolvers.go")
 
 	cfg, err := config.LoadConfig("testdata/resolver_implementor/gqlgen.yml")
 	require.NoError(t, err)
@@ -224,6 +272,8 @@ func TestResolver_Implementation(t *testing.T) {
 
 func TestCustomResolverTemplate(t *testing.T) {
 	_ = syscall.Unlink("testdata/resolvertemplate/out/resolver.go")
+	resolverFilePath := "testdata/resolvertemplate/out/schema.resolvers.go"
+	overWriteFile(t, resolverFilePath+".txt", resolverFilePath)
 	cfg, err := config.LoadConfig("testdata/resolvertemplate/gqlgen.yml")
 	require.NoError(t, err)
 	p := Plugin{}
@@ -234,6 +284,10 @@ func TestCustomResolverTemplate(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NoError(t, p.GenerateCode(data))
+	assertNoErrors(
+		t,
+		"github.com/99designs/gqlgen/plugin/resolvergen/testdata/resolvertemplate/out",
+	)
 }
 
 func TestCommentDirective(t *testing.T) {
@@ -312,5 +366,5 @@ func assertNoErrors(t *testing.T, pkg string) {
 type implementorTest struct{}
 
 func (i *implementorTest) Implement(_ string, _ *codegen.Field) string {
-	return "panic(\"implementor implemented me\")"
+	return `panic(errors.New("implementor implemented me"))`
 }

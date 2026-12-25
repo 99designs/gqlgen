@@ -172,6 +172,7 @@ type ComplexityRoot struct {
 		CtxMaybeList        func(childComplexity int, v []string) int
 		CtxMaybeNested      func(childComplexity int, v [][]string) int
 		CtxMaybeNonNull     func(childComplexity int, v string) int
+		CtxMaybeNonNullList func(childComplexity int, v []string) int
 		DefaultMap          func(childComplexity int, input DefaultMapInput) int
 		DeferItem           func(childComplexity int) int
 		DeferItems          func(childComplexity int) int
@@ -300,6 +301,7 @@ type QueryResolver interface {
 	CtxMaybeNonNull(ctx context.Context, v string) (string, error)
 	MaybeList(ctx context.Context, v []string) ([]string, error)
 	CtxMaybeList(ctx context.Context, v []string) ([]*string, error)
+	CtxMaybeNonNullList(ctx context.Context, v []string) ([]string, error)
 	CtxMaybeNested(ctx context.Context, v [][]string) ([][]*string, error)
 	Coerce(ctx context.Context, input *CoerceInput, numbers []int, nested [][]int) (*string, error)
 	ResolvedInput(ctx context.Context, input ResolvedInput) (string, error)
@@ -982,6 +984,17 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 		}
 
 		return e.ComplexityRoot.Query.CtxMaybeNonNull(childComplexity, args["v"].(string)), true
+	case "ctxMaybeNonNullList":
+		if e.ComplexityRoot.Query.CtxMaybeNonNullList == nil {
+			break
+		}
+
+		args, err := ec.field_Query_ctxMaybeNonNullList_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.CtxMaybeNonNullList(childComplexity, args["v"].([]string)), true
 	case "defaultMap":
 		if e.ComplexityRoot.Query.DefaultMap == nil {
 			break
@@ -1888,6 +1901,8 @@ func (ec *executionContext) childFields_Query(ctx context.Context, field graphql
 		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_maybeList_args, "Query", childFields_Maybe, true, true, true)
 	case "ctxMaybeList":
 		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_ctxMaybeList_args, "Query", childFields_CtxMaybe, true, true, true)
+	case "ctxMaybeNonNullList":
+		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_ctxMaybeNonNullList_args, "Query", childFields_CtxMaybe, true, true, true)
 	case "ctxMaybeNested":
 		return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_ctxMaybeNested_args, "Query", childFields_CtxMaybe, true, true, true)
 	case "coerce":
@@ -2570,6 +2585,20 @@ func (ec *executionContext) field_Query_ctxMaybeNested_args(ctx context.Context,
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "v",
 		func(ctx context.Context, v any) ([][]string, error) {
 			return ec.unmarshalNString2ᚕᚕstringᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["v"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_ctxMaybeNonNullList_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "v",
+		func(ctx context.Context, v any) ([]string, error) {
+			return ec.unmarshalNString2ᚕstringᚄ(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -4568,6 +4597,28 @@ func (ec *executionContext) _Query_ctxMaybeList(ctx context.Context, field graph
 		},
 
 		ec.marshalOCtxMaybe2ᚕᚖstring,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) _Query_ctxMaybeNonNullList(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Query_ctxMaybeNonNullList_args, "Query", childFields_CtxMaybe, true, true, true)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().CtxMaybeNonNullList(ctx, fc.Args["v"].([]string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			return ec._fieldMiddleware(ctx, nil, next)
+		},
+
+		ec.marshalOCtxMaybe2ᚕstringᚄ,
 		true,
 		false,
 	)
@@ -8585,6 +8636,12 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_ctxMaybeList(ctx, field)
 				})
+		case "ctxMaybeNonNullList":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_ctxMaybeNonNullList(ctx, field)
+				})
 		case "ctxMaybeNested":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
 				true, false,
@@ -8918,6 +8975,12 @@ func (ec *executionContext) nestedRoot_Query(ctx context.Context, sel ast.Select
 				true, false,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_ctxMaybeList(ctx, field)
+				})
+		case "ctxMaybeNonNullList":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_ctxMaybeNonNullList(ctx, field)
 				})
 		case "ctxMaybeNested":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
@@ -10366,6 +10429,33 @@ func (ec *executionContext) unmarshalOCoordinates2ᚖgithubᚗcomᚋ99designsᚋ
 	var res = new(Coordinates)
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalOCtxMaybe2ᚕstringᚄ(ctx context.Context, v any) ([]string, error) {
+	if v == nil {
+		return nil, nil
+	}
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]string, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNCtxMaybe2string(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalOCtxMaybe2ᚕstringᚄ(ctx context.Context, sel ast.SelectionSet, v []string) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	ret := graphql.MarshalSliceInOrder(ctx, len(v), func(ctx context.Context, i int) graphql.Marshaler {
+		return ec.marshalNCtxMaybe2string(ctx, sel, v[i])
+	})
+	return graphql.NullIfAnyNull(ret)
 }
 
 func (ec *executionContext) unmarshalOCtxMaybe2ᚕᚕᚖstring(ctx context.Context, v any) ([][]*string, error) {

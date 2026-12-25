@@ -83,7 +83,7 @@ func (ec *executionContext) unmarshalInputFieldsOrderInput(ctx context.Context, 
 				return it, err
 			}
 			if err = ec.Resolvers.FieldsOrderInput().OverrideFirstField(ctx, &it, data); err != nil {
-				return it, err
+				return it, graphql.ErrorOnPath(ctx, err)
 			}
 		}
 	}

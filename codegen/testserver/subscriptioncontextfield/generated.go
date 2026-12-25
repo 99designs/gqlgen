@@ -2843,7 +2843,12 @@ func (ec *executionContext) unmarshalNRole2githubᚗcomᚋ99designsᚋgqlgenᚋc
 
 func (ec *executionContext) marshalNRole2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsubscriptioncontextfieldᚐRoleModel(ctx context.Context, sel ast.SelectionSet, v RoleModel) graphql.Marshaler {
 	_ = sel
-	res := graphql.MarshalString(marshalNRole2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsubscriptioncontextfieldᚐRoleModel[v])
+	enumValue, ok := marshalNRole2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsubscriptioncontextfieldᚐRoleModel[v]
+	if !ok {
+		graphql.AddErrorf(ctx, "Role cannot represent value: %v", v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	if res == graphql.Null {
 		graphql.AddInvalidNullFromMarshaler(ctx, "Role!")
 	}
@@ -3146,7 +3151,12 @@ func (ec *executionContext) marshalORole2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋ
 	}
 	_ = sel
 	_ = ctx
-	res := graphql.MarshalString(marshalORole2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsubscriptioncontextfieldᚐRoleModel[*v])
+	enumValue, ok := marshalORole2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsubscriptioncontextfieldᚐRoleModel[*v]
+	if !ok {
+		graphql.AddErrorf(ctx, "Role cannot represent value: %v", *v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	return res
 }
 

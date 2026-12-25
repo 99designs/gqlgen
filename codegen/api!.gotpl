@@ -14,15 +14,18 @@
 {{ reserveImport "github.com/vektah/gqlparser/v2" "gqlparser" }}
 {{ reserveImport "github.com/vektah/gqlparser/v2/ast" }}
 {{ reserveImport "github.com/99designs/gqlgen/graphql" }}
+{{- block "apiImports" . }}{{end}}
 
 // NewExecutableSchema creates an ExecutableSchema from the ResolverRoot interface.
 func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
-	return &executableSchema{SchemaData: cfg.Schema, Resolvers: cfg.Resolvers, Directives: cfg.Directives, ComplexityRoot: cfg.Complexity}
+	{{- block "newExecutableSchema" . }}
+	return &executableSchema{SchemaData: cfg.Schema, Resolvers: cfg.Resolvers, Directives: cfg.Directives, ComplexityRoot: cfg.Complexity}{{end}}
 }
 
 type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+{{- block "resolverRootMethods" . }}
 {{- range $object := .Objects -}}
 	{{ if $object.HasResolvers -}}
 		{{ucFirst $object.Name}}() {{ucFirst $object.Name}}Resolver
@@ -33,16 +36,20 @@ type ResolverRoot interface {
 		{{ucFirst $object.Name}}() {{ucFirst $object.Name}}Resolver
 	{{ end }}
 {{- end }}
+{{- end }}
 }
 
 type DirectiveRoot struct {
+{{- block "directiveRootFields" . }}
 {{ range $directive := .UserDirectives }}
 	{{- $directive.Declaration }}
 {{ end }}
+{{- end }}
 }
 
 type ComplexityRoot struct {
 {{- if not .Config.OmitComplexity }}
+{{- block "complexityFields" . }}
 {{ range $object := .Objects }}
 	{{ if not $object.IsReserved -}}
 		{{ ucFirst $object.Name }} struct {
@@ -55,5 +62,6 @@ type ComplexityRoot struct {
 		}
 	{{- end }}
 {{ end }}
+{{- end }}
 {{- end }}
 }

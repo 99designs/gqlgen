@@ -4,6 +4,7 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"io/fs"
 	"path/filepath"
 	"strings"
 
@@ -247,3 +248,6 @@ func addReferencedTypes(data *Data, builds *map[string]*Data) error {
 	}
 	return nil
 }
+
+// ExecutorTemplates returns the executor templates for reuse by other generators.
+func ExecutorTemplates() fs.FS { return singleFileTemplateFS }

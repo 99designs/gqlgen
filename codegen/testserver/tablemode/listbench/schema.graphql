@@ -1,0 +1,66 @@
+# This schema is generated once per exec mode for BenchmarkListModes, which compares the
+# modes on a large list shaped as an application commonly serves one: connections of
+# objects, many of whose fields are resolvers, each running on a goroutine of its own,
+# an authorization directive with an argument on the types and on the query, and fields
+# of named types and of a struct value, such as enums and amounts of money.
+directive @hasRole(roles: [String!]!) on OBJECT | FIELD_DEFINITION
+
+type Query {
+  products(first: Int!): ProductConnection! @hasRole(roles: ["ADMIN"])
+}
+
+enum Status {
+  ACTIVE
+  DRAFT
+}
+
+enum CurrencyCode {
+  JPY
+  USD
+}
+
+# Money is a value, not a pointer, in the Go types, as an amount often is.
+type Money {
+  amount: Int!
+  currencyCode: CurrencyCode!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String!
+}
+
+type ProductConnection {
+  nodes: [Product!]!
+  pageInfo: PageInfo!
+}
+
+type Product @hasRole(roles: ["ADMIN", "STAFF"]) {
+  id: ID!
+  code: String!
+  createdAt: String!
+  updatedAt: String!
+  title: String!
+  description: String!
+  status: Status!
+  vendor: String!
+  tags: [String!]!
+  totalVariants: Int!
+  variants(first: Int!): VariantConnection!
+}
+
+type VariantConnection {
+  nodes: [Variant!]!
+  pageInfo: PageInfo!
+}
+
+type Variant @hasRole(roles: ["ADMIN", "STAFF"]) {
+  id: ID!
+  sku: String!
+  index: Int!
+  title: String!
+  barcode: String!
+  price: Money!
+  stock: Int!
+  status: Status!
+}

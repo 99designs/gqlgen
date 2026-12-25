@@ -13,6 +13,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 
 	"github.com/99designs/gqlgen/codegen/config"
+	"github.com/99designs/gqlgen/plugin"
 )
 
 func cleanup(workDir string) {
@@ -590,5 +591,41 @@ func TestPerformanceOptionsIndividually(t *testing.T) {
 			require.NoError(t, err, "failed to read generated models file")
 			require.Contains(t, string(content), "package model")
 		})
+	}
+}
+
+func TestInvalidExecModePreservesOutput(t *testing.T) {
+	for _, tc := range []struct{ mode, want string }{
+		{"invalid", "invalid exec.mode"},
+		{"table", "go run -tags gqlgen_table"},
+	} {
+		if tc.mode == "table" && tableEnabled {
+			continue
+		}
+		for _, viaOption := range []bool{false, true} {
+			cfg := config.DefaultConfig()
+			dir := t.TempDir()
+			cfg.Exec.Filename = filepath.Join(dir, "generated.go")
+			cfg.Model.Filename = filepath.Join(dir, "models.go")
+			outputs := []string{cfg.Exec.Filename, cfg.Model.Filename}
+			for _, path := range outputs {
+				require.NoError(t, os.WriteFile(path, []byte("existing"), 0o600))
+			}
+			var opts []Option
+			if viaOption {
+				opts = append(
+					opts,
+					func(c *config.Config, _ *[]plugin.Plugin) { c.Exec.Mode = tc.mode },
+				)
+			} else {
+				cfg.Exec.Mode = tc.mode
+			}
+			require.ErrorContains(t, Generate(cfg, opts...), tc.want)
+			for _, path := range outputs {
+				b, err := os.ReadFile(path)
+				require.NoError(t, err)
+				require.Equal(t, "existing", string(b))
+			}
+		}
 	}
 }

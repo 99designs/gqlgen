@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"syscall"
@@ -14,6 +15,10 @@ import (
 	"github.com/99designs/gqlgen/plugin/federation"
 	"github.com/99designs/gqlgen/plugin/modelgen"
 	"github.com/99designs/gqlgen/plugin/resolvergen"
+)
+
+var errTableDisabled = errors.New(
+	"exec.mode: table requires gqlgen built with -tags gqlgen_table; run go run -tags gqlgen_table github.com/99designs/gqlgen",
 )
 
 var (
@@ -53,11 +58,6 @@ func generate(
 	incrementalOpts *codegen.IncrementalOptions,
 	option ...Option,
 ) error {
-	_ = syscall.Unlink(cfg.Exec.Filename)
-	if cfg.Model.IsDefined() {
-		_ = syscall.Unlink(cfg.Model.Filename)
-	}
-
 	plugins := []plugin.Plugin{}
 	if cfg.Model.IsDefined() {
 		plugins = append(plugins, modelgen.New())
@@ -91,6 +91,20 @@ func generate(
 		o(cfg, &plugins)
 	}
 
+	if err := cfg.Exec.CheckMode(); err != nil {
+		return err
+	}
+	if cfg.Exec.Mode == "table" && !tableEnabled {
+		return errTableDisabled
+	}
+	_ = syscall.Unlink(cfg.Exec.Filename)
+	if cfg.Model.IsDefined() {
+		_ = syscall.Unlink(cfg.Model.Filename)
+	}
+
+	// Options select the executor before loading packages. Plugins must not
+	// change the selection after the output files have been removed.
+	mode := cfg.Exec.Mode
 	if cfg.LocalPrefix != "" {
 		imports.LocalPrefix = cfg.LocalPrefix
 	}
@@ -162,6 +176,14 @@ func generate(
 		}
 	}
 
+	if cfg.Exec.Mode != mode {
+		return fmt.Errorf(
+			"a plugin changed exec.mode from %q to %q after executor selection",
+			mode,
+			cfg.Exec.Mode,
+		)
+	}
+
 	// Merge again now that the generated models have been injected into the typemap
 	dataPlugins := make([]any, len(plugins))
 	for index := range plugins {
@@ -170,6 +192,10 @@ func generate(
 	data, err := codegen.BuildData(cfg, dataPlugins...)
 	if err != nil {
 		return fmt.Errorf("merging type systems failed: %w", err)
+	}
+	generateExecutor, err := prepareExecutor(data)
+	if err != nil {
+		return fmt.Errorf("preparing the executor failed: %w", err)
 	}
 
 	for _, p := range plugins {
@@ -181,15 +207,8 @@ func generate(
 		}
 	}
 
-	// Use incremental generation if options provided, otherwise full generation
-	if incrementalOpts != nil {
-		if err = codegen.GenerateCodeIncremental(data, *incrementalOpts); err != nil {
-			return fmt.Errorf("generating core failed: %w", err)
-		}
-	} else {
-		if err = codegen.GenerateCode(data); err != nil {
-			return fmt.Errorf("generating core failed: %w", err)
-		}
+	if err = generateExecutor(incrementalOpts); err != nil {
+		return fmt.Errorf("generating core failed: %w", err)
 	}
 
 	if !cfg.SkipModTidy {
@@ -243,4 +262,19 @@ func validate(cfg *config.Config) error {
 	// FastValidation uses -gcflags="-N -l" to disable compiler
 	// optimizations, making cold cache validation ~2x faster.
 	return code.ValidateWithBuild(cfg.GetFastValidation(), cfg.GoBuildTags, roots...)
+}
+
+// prepareExecutor returns the function that generates the executor from data, after the
+// plugins generated their code: incrementally when it is given the options of the
+// incremental generation.
+func prepareExecutor(data *codegen.Data) (func(*codegen.IncrementalOptions) error, error) {
+	if data.Config.Exec.Mode == "table" {
+		return prepareTableExecutor(data)
+	}
+	return func(incrementalOpts *codegen.IncrementalOptions) error {
+		if incrementalOpts != nil {
+			return codegen.GenerateCodeIncremental(data, *incrementalOpts)
+		}
+		return codegen.GenerateCode(data)
+	}, nil
 }

@@ -238,14 +238,14 @@ happened.
 path shows `["node","child"]`, while the coordinate shows `ConcreteNodeA.child`. `Source` says
 where to look in your Go code:
 
-| `Source`             | Meaning                                                                      |
-| -------------------- | ---------------------------------------------------------------------------- |
-| `resolver`           | A resolver method returned nil.                                              |
-| `model_method`       | A method on the model returned nil.                                          |
-| `model_field`        | A model struct field was nil, and the field has no resolver.                 |
-| `marshaler`          | A marshaler mapped a non-nil value to null (`MarshalTime` on the zero time). |
-| `runtime_non_null`   | `graphql.MarkNonNull` raised a nullable field that then resolved to nil.     |
-| `subscription_event` | A subscription field's stream sent a nil event.                              |
+| `Source`             | Meaning                                                                                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolver`           | A resolver method returned nil.                                                                                                                           |
+| `model_method`       | A method on the model returned nil.                                                                                                                       |
+| `model_field`        | A model struct field was nil, and the field has no resolver.                                                                                              |
+| `marshaler`          | A marshaler mapped a non-nil value to null (`MarshalTime` on the zero time).                                                                              |
+| `runtime_non_null`   | `graphql.MarkNonNull` raised a nullable field that then resolved to nil. A nil event of a marked subscription field reports `subscription_event` instead. |
+| `subscription_event` | A subscription field's stream sent a nil event, whether the field is non-null in the schema or marked by `MarkNonNull`.                                   |
 
 `ListElement` reports that the null was an element of a list rather than the field's own value;
 `Path` is the response path, including list indices.

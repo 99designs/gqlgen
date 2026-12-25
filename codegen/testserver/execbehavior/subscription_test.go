@@ -256,6 +256,77 @@ func TestSubscription(t *testing.T) {
 	}
 }
 
+// TestSubscriptionMarkNonNull checks that a null event of a field marked with MarkNonNull
+// makes the data of its response null, as an event of a non-null field does. An event
+// nulled by a non-null child reports only the child's error.
+func TestSubscriptionMarkNonNull(t *testing.T) {
+	resolvers := &Stub{}
+	resolvers.SubscriptionResolver.NullableNilAnimal = func(ctx context.Context) (<-chan Animal, error) {
+		ch := make(chan Animal, 2)
+		ch <- nil
+		ch <- &Dog{Name: "Rex"}
+		close(ch)
+		return ch, nil
+	}
+	resolvers.SubscriptionResolver.SilentEvents = func(ctx context.Context) (<-chan graphql.Event[*int], error) {
+		ch := make(chan graphql.Event[*int], 1)
+		ch <- graphql.Event[*int]{}
+		close(ch)
+		return ch, nil
+	}
+	es := NewExecutableSchema(Config{Resolvers: resolvers})
+
+	for _, tc := range []struct {
+		name string
+		// nilField is a field, as Object.field, that the middleware resolves to nil.
+		nilField string
+		query    string
+		want     string
+	}{
+		{
+			name:  "nil event, then a value",
+			query: `subscription { nullableNilAnimal { name } }`,
+			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
+				`Subscription.nullableNilAnimal (Animal): the subscription event was nil",` +
+				`"path":["nullableNilAnimal"]}],"data":null},` +
+				`{"data":{"nullableNilAnimal":{"name":"Rex"}}}]`,
+		},
+		{
+			name:  "nil event with event context",
+			query: `subscription { silentEvents }`,
+			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
+				`Subscription.silentEvents (Int): the subscription event was nil",` +
+				`"path":["silentEvents"]}],"data":null}]`,
+		},
+		{
+			name:     "event nulled by a non-null child",
+			nilField: "Dog.name",
+			query:    `subscription { nullableNilAnimal { name } }`,
+			want: `[{"errors":[{"message":"cannot return null for non-null field ` +
+				`Subscription.nullableNilAnimal (Animal): the subscription event was nil",` +
+				`"path":["nullableNilAnimal"]}],"data":null},` +
+				`{"errors":[{"message":"cannot return null for non-null field ` +
+				`Dog.name (String!): the model struct field was nil and the field has no resolver",` +
+				`"path":["nullableNilAnimal","name"]}],"data":null}]`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			exec := executor.New(es)
+			exec.AroundFields(func(ctx context.Context, next graphql.Resolver) (any, error) {
+				fc := graphql.GetFieldContext(ctx)
+				if fc.Object == "Subscription" {
+					graphql.MarkNonNull(ctx)
+				}
+				if fc.Object+"."+fc.Field.Name == tc.nilField {
+					return nil, nil
+				}
+				return next(ctx)
+			})
+			require.JSONEq(t, tc.want, exectest.Subscribe(t, exec, tc.query))
+		})
+	}
+}
+
 // subscribe runs the subscription query on es with exectest.Subscribe, with the panics of
 // the resolvers recovered as "internal system error".
 func subscribe(t *testing.T, es graphql.ExecutableSchema, query string) string {

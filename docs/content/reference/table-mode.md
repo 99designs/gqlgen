@@ -102,22 +102,20 @@ The order of the fields does not matter to the generated code. When a schema loa
 panics if a field has no resolver, its Go field has another type, or the schema declares other
 types or arguments for a resolver than the `Decl` of its entry.
 
-On a synthetic schema with 1,600 objects, 1,100 inputs and 8,675 fields,
-table mode reduced peak memory for `go build` from 5.01–5.17 GB to 0.40–0.41 GB
-across three runs. The smaller executor comes with a one-time startup cost.
+On a synthetic schema with 1,600 objects, 1,100 inputs and 8,675 fields, table mode reduced the
+peak memory of `go build` from 5.24 GB to 0.34 GB, and its time from 29.09 s to 1.01 s. The
+smaller executor comes with a one-time startup cost.
 
 | Operation | Functions mode | Table mode |
 | --- | --- | --- |
-| First `NewExecutableSchema` | 10.9 µs, 72 KiB | 10.3 ms, 6.97 MiB |
-| Subsequent calls | 10.9 µs, 72 KiB | 11.0 µs, 72.2 KiB |
-| Nested object query | 27.1 µs, 500 allocations | 28.3 µs, 482 allocations |
-| Full introspection | 62.5 ms, 2.03 million allocations | 64.0 ms, 1.72 million allocations |
+| First `NewExecutableSchema` | 11.78 µs, 72 KiB | 13.47 ms, 9.13 MiB |
+| Subsequent calls | 10.34 µs, 72 KiB | 10.92 µs, 72.1 KiB |
+| Nested object query | 20.86 µs, 436 allocations | 21.9 µs, 421 allocations |
+| Full introspection | 60.74 ms, 1.95 million allocations | 56.36 ms, 1.65 million allocations |
 
-These measurements predate the struct readers. They are medians of six runs on an Apple M2 with
-Go 1.27.0. The nested query
-passed a nested input and read scalar fields, an object reference and two list
-items. Both queries made fewer allocations in table mode but took slightly
-longer. The results depend on the schema and query.
+These are the fastest times and the median memory and allocations of many short runs that
+alternated the modes, on an Apple M2 with Go 1.27.0. The nested query read scalar fields, an
+object reference and two list items. The results depend on the schema and query.
 
 ## What changes for code that uses the generated package
 

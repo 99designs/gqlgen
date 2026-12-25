@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"fmt"
 	"go/ast"
+	"go/build/constraint"
 	"go/token"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -15,32 +17,64 @@ import (
 	"github.com/99designs/gqlgen/internal/code"
 )
 
+// fileNotice starts the comment that resolvergen writes below the package clause.
+const fileNotice = "This file will be automatically regenerated based on the schema"
+
 type Rewriter struct {
 	pkg    *packages.Package
 	files  map[string]string
-	copied map[ast.Decl]bool
+	copied map[ast.Node]bool
 }
 
 func New(dir string) (*Rewriter, error) {
-	importPath := code.ImportPathForDir(dir)
-	if importPath == "" {
-		return nil, fmt.Errorf("import path not found for directory: %q", dir)
-	}
-	pkgs, err := packages.Load(&packages.Config{
-		Mode: packages.NeedSyntax | packages.NeedTypes,
-	}, importPath)
+	rewriters, err := NewAll(dir)
 	if err != nil {
 		return nil, err
 	}
-	if len(pkgs) == 0 {
-		return nil, fmt.Errorf("package not found for importPath: %s", importPath)
+	return rewriters[0], nil
+}
+
+// NewAll returns one Rewriter for each directory, in the same order. It loads all packages
+// in one call because every packages.Load starts a go list process.
+func NewAll(dirs ...string) ([]*Rewriter, error) {
+	importPaths := make([]string, len(dirs))
+	for i, dir := range dirs {
+		importPaths[i] = code.ImportPathForDir(dir)
+		if importPaths[i] == "" {
+			return nil, fmt.Errorf("import path not found for directory: %q", dir)
+		}
+	}
+	pkgs, err := packages.Load(&packages.Config{
+		Mode: packages.NeedName | packages.NeedSyntax | packages.NeedTypes,
+	}, importPaths...)
+	if err != nil {
+		return nil, err
+	}
+	byPath := make(map[string]*packages.Package, len(pkgs))
+	for _, pkg := range pkgs {
+		byPath[pkg.PkgPath] = pkg
 	}
 
-	return &Rewriter{
-		pkg:    pkgs[0],
-		files:  map[string]string{},
-		copied: map[ast.Decl]bool{},
-	}, nil
+	rewriters := make([]*Rewriter, len(dirs))
+	for i, importPath := range importPaths {
+		pkg := byPath[importPath]
+		if pkg == nil {
+			return nil, fmt.Errorf("package not found for importPath: %s", importPath)
+		}
+		rewriters[i] = &Rewriter{
+			pkg:    pkg,
+			files:  map[string]string{},
+			copied: map[ast.Node]bool{},
+		}
+	}
+	return rewriters, nil
+}
+
+// Ignore makes the Rewriter act as if the package had no file with this base name.
+func (r *Rewriter) Ignore(basename string) {
+	r.pkg.Syntax = slices.DeleteFunc(r.pkg.Syntax, func(f *ast.File) bool {
+		return filepath.Base(r.pkg.Fset.Position(f.Pos()).Filename) == basename
+	})
 }
 
 func (r *Rewriter) getSource(start, end token.Pos) string {
@@ -68,7 +102,60 @@ func (r *Rewriter) getFile(filename string) string {
 	return r.files[filename]
 }
 
+// SyntaxError returns the first syntax error in the package, or nil if there is none. The files
+// with syntax errors are not complete in the other results of the Rewriter.
+func (r *Rewriter) SyntaxError() error {
+	for _, err := range r.pkg.Errors {
+		if err.Kind == packages.ParseError {
+			return err
+		}
+	}
+	return nil
+}
+
+// PackageName returns the name of the package, or "" if the directory has no Go files.
+func (r *Rewriter) PackageName() string {
+	return r.pkg.Name
+}
+
+// GetStruct returns the declaration of the struct type, or nil if the package has no such struct.
+func (r *Rewriter) GetStruct(name string) *ast.StructType {
+	for _, f := range r.pkg.Syntax {
+		for _, d := range f.Decls {
+			gen, isGen := d.(*ast.GenDecl)
+			if !isGen {
+				continue
+			}
+			for _, spec := range gen.Specs {
+				if spec, isTypeSpec := spec.(*ast.TypeSpec); isTypeSpec && spec.Name.Name == name {
+					structType, _ := spec.Type.(*ast.StructType)
+					return structType
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// MethodFilename returns the file that declares the method, or "" if the package has no such
+// method. Unlike GetPrevDecl it does not mark the method as copied.
+func (r *Rewriter) MethodFilename(structname, methodname string) string {
+	d := r.findMethod(structname, methodname)
+	if d == nil {
+		return ""
+	}
+	return r.pkg.Fset.Position(d.Pos()).Filename
+}
+
 func (r *Rewriter) GetPrevDecl(structname, methodname string) *ast.FuncDecl {
+	d := r.findMethod(structname, methodname)
+	if d != nil {
+		r.copied[d] = true
+	}
+	return d
+}
+
+func (r *Rewriter) findMethod(structname, methodname string) *ast.FuncDecl {
 	for _, f := range r.pkg.Syntax {
 		for _, d := range f.Decls {
 			d, isFunc := d.(*ast.FuncDecl)
@@ -78,25 +165,28 @@ func (r *Rewriter) GetPrevDecl(structname, methodname string) *ast.FuncDecl {
 			if d.Name.Name != methodname {
 				continue
 			}
-			if d.Recv == nil || len(d.Recv.List) == 0 {
+			if receiverName(d) != structname {
 				continue
 			}
-			recv := d.Recv.List[0].Type
-			if star, isStar := recv.(*ast.StarExpr); isStar {
-				recv = star.X
-			}
-			ident, ok := recv.(*ast.Ident)
-			if !ok {
-				continue
-			}
-			if ident.Name != structname {
-				continue
-			}
-			r.copied[d] = true
 			return d
 		}
 	}
 	return nil
+}
+
+// receiverName returns the name of the type that has the method, or "" for a function.
+func receiverName(d *ast.FuncDecl) string {
+	if d.Recv == nil || len(d.Recv.List) == 0 {
+		return ""
+	}
+	recv := d.Recv.List[0].Type
+	if star, isStar := recv.(*ast.StarExpr); isStar {
+		recv = star.X
+	}
+	if ident, isIdent := recv.(*ast.Ident); isIdent {
+		return ident.Name
+	}
+	return ""
 }
 
 func (r *Rewriter) GetMethodComment(structname, methodname string) string {
@@ -140,20 +230,11 @@ func (r *Rewriter) MarkStructCopied(name string) {
 			if !isGen {
 				continue
 			}
-			if d.Tok != token.TYPE || len(d.Specs) == 0 {
-				continue
+			for _, spec := range d.Specs {
+				if spec, isTypeSpec := spec.(*ast.TypeSpec); isTypeSpec && spec.Name.Name == name {
+					r.copied[spec] = true
+				}
 			}
-
-			spec, isTypeSpec := d.Specs[0].(*ast.TypeSpec)
-			if !isTypeSpec {
-				continue
-			}
-
-			if spec.Name.Name != name {
-				continue
-			}
-
-			r.copied[d] = true
 		}
 	}
 }
@@ -202,21 +283,175 @@ func (r *Rewriter) RemainingSource(filename string) string {
 		var buf bytes.Buffer
 
 		for _, d := range f.Decls {
-			if r.copied[d] {
-				continue
-			}
-
 			if d, isGen := d.(*ast.GenDecl); isGen && d.Tok == token.IMPORT {
 				continue
 			}
 
-			buf.WriteString(r.getSource(d.Pos(), d.End()))
+			buf.WriteString(r.getSourceWithout(span{d.Pos(), d.End()}, r.copiedSpans(d)))
 			buf.WriteString("\n")
 		}
 
 		return strings.TrimSpace(buf.String())
 	}
 	return ""
+}
+
+// Qualifiers returns the names before a dot in the method, which include the name of every package
+// that it uses.
+func (r *Rewriter) Qualifiers(structname, methodname string) map[string]bool {
+	qualifiers := map[string]bool{}
+	if d := r.findMethod(structname, methodname); d != nil {
+		ast.Inspect(d, func(n ast.Node) bool {
+			if selector, isSelector := n.(*ast.SelectorExpr); isSelector {
+				if ident, isIdent := selector.X.(*ast.Ident); isIdent {
+					qualifiers[ident.Name] = true
+				}
+			}
+			return true
+		})
+	}
+	return qualifiers
+}
+
+// CheckMovable returns an error if the code in the file cannot move to another file, because it
+// depends on a cgo preamble, on a dot import or on a build constraint.
+func (r *Rewriter) CheckMovable(filename string) error {
+	for _, f := range r.pkg.Syntax {
+		if r.pkg.Fset.Position(f.Pos()).Filename != filename {
+			continue
+		}
+		for _, imp := range f.Imports {
+			if imp.Path.Value == `"C"` {
+				return fmt.Errorf("%s uses cgo", filename)
+			}
+			if imp.Name != nil && imp.Name.Name == "." {
+				return fmt.Errorf("%s has a dot import", filename)
+			}
+		}
+		for _, group := range f.Comments {
+			for _, comment := range group.List {
+				if comment.Pos() < f.Package &&
+					(constraint.IsGoBuild(comment.Text) || constraint.IsPlusBuild(comment.Text)) {
+					return fmt.Errorf("%s has a build constraint", filename)
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// HasUncopiedMethods reports whether the package has a method of the struct that was not copied.
+func (r *Rewriter) HasUncopiedMethods(structname string) bool {
+	for _, f := range r.pkg.Syntax {
+		for _, d := range f.Decls {
+			if d, isFunc := d.(*ast.FuncDecl); isFunc && !r.copied[d] &&
+				receiverName(d) == structname {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// CopiedFiles returns the files that declare something that was copied.
+func (r *Rewriter) CopiedFiles() []string {
+	var filenames []string
+	for _, f := range r.pkg.Syntax {
+		if slices.ContainsFunc(
+			f.Decls,
+			func(d ast.Decl) bool { return len(r.copiedSpans(d)) > 0 },
+		) {
+			filenames = append(filenames, r.pkg.Fset.Position(f.Pos()).Filename)
+		}
+	}
+	return filenames
+}
+
+// UncopiedFile returns the source of the file without the declarations that were copied. It
+// returns "" if nothing is left that a user wrote: only the package clause, the notice from gqlgen
+// and imports that have no effect without other code.
+func (r *Rewriter) UncopiedFile(filename string) string {
+	for _, f := range r.pkg.Syntax {
+		if r.pkg.Fset.Position(f.Pos()).Filename != filename {
+			continue
+		}
+		var copied []span
+		hasUserCode := false
+		for _, d := range f.Decls {
+			if gen, isGen := d.(*ast.GenDecl); isGen && gen.Tok == token.IMPORT {
+				hasUserCode = hasUserCode || slices.ContainsFunc(gen.Specs, isBlankImport)
+				continue
+			}
+			spans := r.copiedSpans(d)
+			copied = append(copied, spans...)
+			left := r.getSourceWithout(span{d.Pos(), d.End()}, spans)
+			hasUserCode = hasUserCode || strings.TrimSpace(left) != ""
+		}
+		for _, group := range f.Comments {
+			isCopied := slices.ContainsFunc(copied, func(s span) bool {
+				return s.start <= group.Pos() && group.End() <= s.end
+			})
+			hasUserCode = hasUserCode ||
+				!isCopied && !strings.HasPrefix(group.Text(), fileNotice)
+		}
+		if !hasUserCode {
+			return ""
+		}
+		return r.getSourceWithout(span{f.FileStart, f.FileEnd}, copied)
+	}
+	return ""
+}
+
+func isBlankImport(spec ast.Spec) bool {
+	imp, isImport := spec.(*ast.ImportSpec)
+	return isImport && imp.Name != nil && imp.Name.Name == "_"
+}
+
+type span struct {
+	start, end token.Pos
+}
+
+// copiedSpans returns the parts of the declaration that were copied, with their doc comments.
+// Resolver types are copied one by one, because users add their own types next to them.
+func (r *Rewriter) copiedSpans(d ast.Decl) []span {
+	withDoc := func(node ast.Node, doc *ast.CommentGroup) span {
+		if doc != nil {
+			return span{doc.Pos(), node.End()}
+		}
+		return span{node.Pos(), node.End()}
+	}
+
+	switch d := d.(type) {
+	case *ast.FuncDecl:
+		if r.copied[d] {
+			return []span{withDoc(d, d.Doc)}
+		}
+	case *ast.GenDecl:
+		var spans []span
+		for _, spec := range d.Specs {
+			if spec, isTypeSpec := spec.(*ast.TypeSpec); isTypeSpec && r.copied[spec] {
+				spans = append(spans, withDoc(spec, spec.Doc))
+			}
+		}
+		if len(spans) > 0 && len(spans) == len(d.Specs) {
+			return []span{withDoc(d, d.Doc)}
+		}
+		return spans
+	}
+	return nil
+}
+
+func (r *Rewriter) getSourceWithout(s span, removed []span) string {
+	var src strings.Builder
+	pos := s.start
+	for _, rem := range removed {
+		if rem.start > pos {
+			src.WriteString(r.getSource(pos, rem.start))
+		}
+		pos = max(pos, rem.end)
+	}
+	src.WriteString(r.getSource(pos, s.end))
+	return src.String()
 }
 
 type Import struct {

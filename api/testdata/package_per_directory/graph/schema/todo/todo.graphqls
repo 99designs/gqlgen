@@ -1,0 +1,8 @@
+type Todo {
+  text: String!
+  owner: User! @goField(forceResolver: true)
+}
+
+extend type User {
+  todos: [Todo!]! @goField(batch: true)
+}

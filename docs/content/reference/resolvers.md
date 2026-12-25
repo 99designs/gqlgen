@@ -226,6 +226,98 @@ models:
 If a ```struct_tags``` config exists, then struct tag binding has the highest priority over all other types of binding.
 In all other cases, the first Go struct field found that matches the graphQL type field will be the field that is bound.
 
+## One package per schema directory
+
+With `layout: follow-schema`, all resolvers are in one Go package. In a large project, a change in one
+resolver then compiles all of them again. Turn on `package_per_directory` to generate the resolvers of
+each directory below the schema root into a Go package of their own:
+
+```yaml
+schema:
+  - graph/schema/**/*.graphqls
+
+exec:
+  package: generated
+  filename: graph/generated/generated.go
+
+model:
+  package: model
+  filename: graph/model/models_gen.go
+
+resolver:
+  package: graph
+  layout: follow-schema
+  dir: graph
+  package_per_directory: true
+```
+
+```
+graph/
+  schema/
+    schema.graphqls
+    todo/todo.graphqls
+    user/user.graphqls
+  resolver.go                 # yours, embeds DirectoryResolvers
+  directory_resolvers.go      # generated, calls the packages below
+  schema.resolvers.go
+  todo/
+    resolver.go               # yours, the dependencies of the todo resolvers
+    todo.resolvers.go
+  user/
+    resolver.go
+    user.resolvers.go
+```
+
+The schema root is the deepest directory that contains all of your `schema` patterns. Files in deeper
+directories belong to the first directory below the root. Resolvers for files in the root itself, and for
+schemas that plugins add, stay in the root package.
+
+A type can have fields in more than one directory. Each package then has a resolver type for its own
+fields, and the root package connects them.
+
+Each package has its own `Resolver` for its dependencies. Set them through the root resolver:
+
+```go
+resolver := &graph.Resolver{
+	DirectoryResolvers: graph.DirectoryResolvers{
+		User: user.Resolver{Users: userStore},
+	},
+}
+```
+
+Keep the generated code and the models in packages of their own, as shown above. The models must not be in
+the root resolver package. If the generated code is there, most of the speedup is lost.
+
+The option does not work with `resolver_template`, `preserve_resolver` or an unexported resolver `type`. In the
+root package, the file `directory_resolvers.go` and the type `DirectoryResolvers` belong to gqlgen.
+
+### Turning it on in an existing project
+
+1. Commit your work, because `gqlgen generate` is going to move code.
+2. Set `package_per_directory: true` and embed `DirectoryResolvers` in your root resolver:
+
+   ```go
+   type Resolver struct {
+   	DirectoryResolvers
+   }
+   ```
+
+3. Run `gqlgen generate`. It moves each resolver, with its comments and imports, to the package of its
+   directory. Other code in your resolver files stays where it is. If a resolver cannot move safely, for
+   example out of a file with cgo or a build constraint, you get an error and no resolver moves.
+4. Fix the compile errors that `gqlgen generate` reports after the move. Resolvers that use fields of the
+   root `Resolver`, or helper functions of the root package, need those in their new package.
+
+### Turning it off
+
+`gqlgen generate` does not move resolvers back into the root package. It stops with an error while
+`directory_resolvers.go` is still there. If you can, revert the commit that turned the option on. Otherwise:
+
+1. Remove `package_per_directory`, delete `directory_resolvers.go`, and remove `DirectoryResolvers` from
+   your root resolver.
+2. Run `gqlgen generate`. The root package gets a new resolver for each field, with `panic` as its body.
+3. Copy your code from the directory packages into these resolvers, then delete the directory packages.
+
 ## Batch resolvers
 
 A field marked with `@goField(batch: true)` — or every resolver field, when

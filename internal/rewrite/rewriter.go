@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"go/ast"
+	"go/format"
 	"go/token"
 	"os"
 	"path/filepath"
@@ -97,6 +98,22 @@ func (r *Rewriter) GetPrevDecl(structname, methodname string) *ast.FuncDecl {
 		}
 	}
 	return nil
+}
+
+// PreserveSignature keeps a resolver's line breaks only while its signature
+// still matches the schema. An empty file set lets gofmt ignore the old layout.
+func (r *Rewriter) PreserveSignature(ft *ast.FuncType, generated string) string {
+	params := ft.Params
+	if r.pkg.Fset.Position(params.Opening).Line == r.pkg.Fset.Position(params.Closing).Line {
+		return generated
+	}
+
+	var flat bytes.Buffer
+	err := format.Node(&flat, token.NewFileSet(), ft)
+	if err != nil || flat.String() != "func"+generated {
+		return generated
+	}
+	return r.getSource(params.Opening, ft.End())
 }
 
 func (r *Rewriter) GetMethodComment(structname, methodname string) string {

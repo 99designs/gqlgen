@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"text/template"
 
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
@@ -136,6 +137,7 @@ func (m *Plugin) generateSingleFile(data *codegen.Data) error {
 		Data:         resolverBuild,
 		Packages:     data.Config.Packages,
 		Template:     newResolverTemplate,
+		Funcs:        template.FuncMap{"preserveSignature": rewriter.PreserveSignature},
 		PruneOptions: data.Config.GetPruneOptions(),
 	})
 }
@@ -271,6 +273,7 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 			Data:         resolverBuild,
 			Packages:     data.Config.Packages,
 			Template:     newResolverTemplate,
+			Funcs:        template.FuncMap{"preserveSignature": rewriter.PreserveSignature},
 			PruneOptions: data.Config.GetPruneOptions(),
 		})
 		if err != nil {

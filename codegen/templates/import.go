@@ -66,6 +66,52 @@ func notIdentifier(r rune) bool {
 	return r != '_' && !unicode.IsLetter(r) && !unicode.IsDigit(r)
 }
 
+// ImportSection is a part of an import block below a comment line, apart from the other
+// imports. The line is there without imports too, so that Git merges what two branches add to
+// different sections.
+type ImportSection struct {
+	Comment string
+	Paths   []string
+}
+
+// withSections returns the import specs, with those of the paths of the sections in the
+// sections at the end.
+func (s *Imports) withSections(sections []ImportSection) string {
+	if len(sections) == 0 {
+		return s.String()
+	}
+	rest := &Imports{}
+	byPath := map[string][]*Import{}
+	for _, section := range sections {
+		for _, importPath := range section.Paths {
+			byPath[importPath] = nil
+		}
+	}
+	for _, imp := range s.imports {
+		if _, ok := byPath[imp.Path]; ok {
+			byPath[imp.Path] = append(byPath[imp.Path], imp)
+		} else {
+			rest.imports = append(rest.imports, imp)
+		}
+	}
+	var sb strings.Builder
+	sb.WriteString(rest.String() + "\n")
+	for _, section := range sections {
+		sb.WriteString("\n// " + section.Comment)
+		// goimports sorts imports on consecutive lines, and then moves the lines around them:
+		// the comment and the empty lines keep each import in its place.
+		sep := "\n"
+		for _, importPath := range section.Paths {
+			for _, imp := range byPath[importPath] {
+				sb.WriteString(sep + imp.String())
+				sep = "\n\n"
+			}
+		}
+	}
+	sb.WriteString("\n")
+	return sb.String()
+}
+
 func (s *Imports) String() string {
 	res := ""
 	var resSb35 strings.Builder

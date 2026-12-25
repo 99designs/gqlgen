@@ -263,6 +263,23 @@ const resolverInterfacesFile = "resolvers.generated.go"
 // has to run before the plugins, because the resolver packages that resolvergen writes import
 // these packages.
 func GenerateResolverInterfaces(data *Data) error {
+	return GenerateResolverInterfacesWith(
+		data,
+		func(dir *ResolverDirectory, opts *templates.Options) {
+			build := *data
+			build.SchemaDirectory = dir.Name
+			opts.Data = &build
+			opts.TemplateFS = resolverDirectoryTemplateFS
+		},
+	)
+}
+
+// GenerateResolverInterfacesWith is GenerateResolverInterfaces for an executor with templates of
+// its own: setTemplate sets the template and the data of the options for a directory.
+func GenerateResolverInterfacesWith(
+	data *Data,
+	setTemplate func(dir *ResolverDirectory, opts *templates.Options),
+) error {
 	if !data.Config.Resolver.PackagePerDirectory {
 		return nil
 	}
@@ -276,18 +293,15 @@ func GenerateResolverInterfaces(data *Data) error {
 				dir.Name, err,
 			)
 		}
-		build := *data
-		build.SchemaDirectory = dir.Name
-		err := templates.Render(templates.Options{
+		opts := templates.Options{
 			PackageName:     dir.Package,
 			Filename:        filename,
-			Data:            &build,
 			GeneratedHeader: true,
 			Packages:        data.Config.Packages,
-			TemplateFS:      resolverDirectoryTemplateFS,
 			PruneOptions:    data.Config.GetPruneOptions(),
-		})
-		if err != nil {
+		}
+		setTemplate(dir, &opts)
+		if err := templates.Render(opts); err != nil {
 			return err
 		}
 		current[dir.Dir] = true
@@ -354,3 +368,6 @@ func removeStaleResolverInterfaces(execDir string, current map[string]bool) erro
 	}
 	return nil
 }
+
+// ExecutorTemplates returns the executor templates for reuse by other generators.
+func ExecutorTemplates() fs.FS { return singleFileTemplateFS }

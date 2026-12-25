@@ -1,3 +1,4 @@
+{{/* Keep internal/tablecodegen/interface.gotpl in sync. */ -}}
 {{- range $interface := .Interfaces }}
 
 func {{$.FuncReceiver}}_{{$interface.Name}}(ctx context.Context, {{$.ECFuncParam}}sel ast.SelectionSet, obj {{$interface.Type | ref}}) graphql.Marshaler {

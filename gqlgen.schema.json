@@ -15,6 +15,12 @@
       "description": "Where should the generated server code go?",
       "type": "object",
       "properties": {
+        "mode": {
+          "type": "string",
+          "description": "Executor generator. Experimental table mode requires gqlgen built with -tags gqlgen_table.",
+          "enum": ["functions", "table"],
+          "default": "functions"
+        },
         "filename": {
           "type": "string",
           "description": "Path to the generated file (required for single-file layout)"

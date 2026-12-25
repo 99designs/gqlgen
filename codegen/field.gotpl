@@ -1,3 +1,4 @@
+{{/* Keep internal/tablecodegen/field_.gotpl in sync. */ -}}
 {{- range $object := .Objects }}{{- range $field := $object.Fields }}
 
 func {{$.FuncReceiver}}_{{$object.Name}}_{{$field.Name}}(ctx context.Context, {{$.ECFuncParam}}field graphql.CollectedField{{ if not $object.Root }}, obj {{$object.Reference | ref}}{{end}}) (ret {{ $field.MarshalerReturnType }}) {

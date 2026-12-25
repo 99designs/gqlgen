@@ -614,3 +614,8 @@ func (b *builder) injectIntrospectionRoots(s *Data) error {
 
 	return nil
 }
+
+// UnmarshalCall returns the function to call for an argument in the shared templates.
+func (d *Data) UnmarshalCall(t *config.TypeReference) string {
+	return d.ECDot() + t.UnmarshalFunc()
+}

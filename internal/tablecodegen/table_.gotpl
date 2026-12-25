@@ -1,0 +1,340 @@
+{{- /* Overrides for shared codegen templates and definitions for the table executor. */}}
+
+{{- define "apiImports" }}
+{{ reserveImport "reflect" }}
+{{ reserveImport "github.com/99designs/gqlgen/graphql/tableimpl" }}
+
+// The graphql/tableimpl runtime that this code is built with must support the version of it
+// that the code was generated for. See tableimpl.SupportPackageIsVersion1.
+const _ = tableimpl.SupportPackageIsVersion1
+{{- end }}
+
+{{- /* tableAbsent writes a line for a field or a type that a list leaves out, which keeps
+   apart what two branches add to the list before and after it, so that it merges. */}}
+{{- define "tableAbsent" }}
+	// {{ .Name }}
+{{- end }}
+
+{{- /* tableListEnd writes the last line of a list, which keeps apart a change to the last
+   element and one that a branch adds after it. */}}
+{{- define "tableListEnd" }}
+	// end of the list
+{{- end }}
+
+{{- /* The lists for several schema files have the files in slots: see tableSlotsOf.
+
+   The lists of the resolvers have a line for every type, which stays when the type gets its
+   first resolver, and an empty line after it, so that this change merges with a new type
+   before or after it. */}}
+{{- define "resolverRootMethods" }}
+{{- $data := . }}
+{{- range $object := .TableTypes }}
+{{- if not $object.IsReserved }}
+{{- template "tableAbsent" $object }}
+{{- if $object.HasResolvers }}
+	{{ ucFirst $object.Name }}() {{ ucFirst $object.Name }}Resolver
+{{- end }}
+{{- if $data.TableHasFields $object }}
+{{ end }}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{- /* The order of the directives is not that of the functions mode, which has that of their
+   names: see TableDirectiveSlots. */}}
+{{- define "directiveRootFields" }}
+{{- range .TableDirectiveSlots }}
+{{- template "tableAbsent" . }}
+{{- range .Items }}
+	{{ .Declaration }}
+{{ end }}
+{{- end }}
+{{- end }}
+
+{{- define "resolverInterfaces" }}
+{{- $data := . }}
+{{- range $object := .TableDeclarations }}
+{{ template "tableAbsent" $object }}
+{{- if or $object.IsReserved (not $object.HasResolvers) }}
+{{- else if eq $object.Kind "INPUT_OBJECT" }}
+{{- template "inputResolver" ($data.TableWithExtensions $object) }}
+{{- else }}
+{{- template "objectResolver" ($data.TableWithExtensions $object) }}
+{{- end }}
+{{- with $data.TableInterface $object.Name }}
+{{- template "tableInterface" (dict "Data" $data "Interface" .) }}
+{{- end }}
+{{- template "typeChecks" (dict "Data" $data "Name" $object.Name) }}
+{{- template "typeFunctions" ($data.TableWithReferences $object) }}
+{{ end }}
+{{- template "typeFunctions" .TableWithOtherReferences }}
+{{- end }}
+
+{{- /* The types and fields are in the order of the schema, where the functions mode has the
+   order of their names, and an empty line keeps gofmt from aligning a field with the next,
+   so that the changes of two branches to different fields merge. */}}
+{{- define "complexityFields" }}
+{{- $data := . }}
+{{- range $object := $data.TableTypes }}
+{{- if ne $object.Kind "OBJECT" }}
+{{- template "tableAbsent" $object }}
+{{- else if not $object.IsReserved }}
+	{{ ucFirst $object.Name }} struct {
+	{{- range $field := $data.TableComplexityFields $object }}
+		{{- if not $field.Type }}
+		{{- template "tableAbsent" $field }}
+		{{- continue }}
+		{{- end }}
+		{{ $field.GoFieldName }} {{ $field.ComplexitySignature }}
+{{ end }}
+	}
+{{ end }}
+{{- end }}
+{{- end }}
+
+{{- /* The tables are linked against the schema they were generated from: a schema in the
+   Config only validates requests and answers introspection, as in the functions mode. */}}
+{{- define "newExecutableSchema" }}
+	e := &executableSchema{
+		ExecutableSchemaState: &graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]{SchemaData: cfg.Schema, Resolvers: cfg.Resolvers, Directives: cfg.Directives, ComplexityRoot: cfg.Complexity},
+		tables:                builtTables(),
+	}
+	e.complexityEC = newExecutionContext(nil, e, nil)
+	return e
+{{- end }}
+
+{{- define "executableSchemaType" }}
+type executableSchema struct {
+	*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
+	tables *tables
+	// complexityEC is the execution context that Complexity computes the complexity of
+	// fields with. It belongs to no operation, and nothing changes it, so that the
+	// requests share it rather than allocate one for every field.
+	complexityEC *executionContext
+	// Read the configured functions only if this schema computes complexity.
+	complexityOnce sync.Once
+	complexities tableimpl.Complexities
+}
+{{- end }}
+
+{{- /* The tables compute the complexity of a field without arguments with the function
+   of the ComplexityRoot that the runtime read for it, and that of a field with arguments
+   with the function generated for its object, which switches on the name of the
+   field, rather than with a case per field in one switch on the names of the type and the
+   field. */}}
+{{- define "complexity" }}
+	e.complexityOnce.Do(func(){e.complexities=e.tables.schema.ComplexitiesOf(&e.ComplexityRoot)})
+	return e.tables.schema.Complexity(ctx, e.complexityEC, e.complexities, typeName, field, childComplexity, rawArgs)
+{{- end }}
+
+{{- define "inputUnmarshalers" }}
+		return graphql.NewInputUnmarshalerIndex(ec.tables.schema.InputUnmarshalers(ec)...)
+{{- end }}
+
+{{- define "executionContextFields" }}
+	tables *tables
+{{- end }}
+
+{{- define "executionContextState" }}
+			execSchema.ExecutableSchemaState,
+{{- end }}
+
+{{- define "executionContextTables" }}
+		tables: execSchema.tables,
+{{- end }}
+
+{{- define "execInternals" }}
+
+// OpCtx returns the context of the operation being executed, through which the
+// graphql/tableimpl runtime reaches the operation. See tableimpl.Context.
+func (ec *executionContext) OpCtx() *graphql.OperationContext {
+	return ec.OperationContext
+}
+
+// AddDeferred records that n more deferred results will be sent for the operation. See
+// tableimpl.Context.
+func (ec *executionContext) AddDeferred(n int32) {
+	atomic.AddInt32(&ec.Deferred, n)
+}
+{{- if .TableLinkedSchema }}
+
+// linkedSchema loads the schema that the code is generated for, which is not the schema
+// of the sources: plugins of the generator changed it, or gqlgen added an empty query type.
+// The tables are linked to it, and requests are validated against parsedSchema, as in the
+// functions mode. It is loaded when NewExecutableSchema first builds the tables, and
+// nothing holds it once they are linked.
+func linkedSchema() *ast.Schema {
+	return gqlparser.MustLoadSchema(&ast.Source{Name: "linked_schema.graphql", Input: {{ .TableLinkedSchema | rawQuote }}})
+}
+{{- end }}
+
+// builtTables builds the tables when NewExecutableSchema is first called, for every
+// executable schema of the package: they do not depend on the Config and are only read
+// once built.
+{{- if .TableLinkedSchema }} They are linked to linkedSchema.
+{{- else }} They are linked to the schema as it is then, which code may change later
+// through Schema, while the functions mode runs the code it was generated for.
+{{- end }}
+var builtTables = sync.OnceValue(func() *tables {
+	return newTables({{ if .TableLinkedSchema }}linkedSchema(){{ else }}parsedSchema{{ end }})
+})
+{{- $chunks := .TableInitChunks }}
+
+// The entries of the tables, for the generated files that build them.
+type (
+	tableField        = tableimpl.Field[*executionContext]
+	tableArg          = tableimpl.Arg[*executionContext]
+	tableInputField   = tableimpl.InputField[*executionContext]
+	tableEntry        = tableimpl.Table[*executionContext]
+	tableObject       = tableimpl.Object[*executionContext]
+	tableInput        = tableimpl.Input[*executionContext]
+	tableOut          = *tableimpl.Out[*executionContext]
+	tableIn           = *tableimpl.In[*executionContext]
+)
+
+// tables holds the schema and the directives of the tables that the graphql/tableimpl
+// runtime executes, whose objects and inputs are variables of the package, and the marshalers
+// and unmarshalers they are built from. newTables builds them, once for the package, and
+// they are only read afterwards. What the schema says about them, the runtime reads from
+// the schema.
+type tables struct {
+	schema *tableimpl.Schema[*executionContext]
+	{{- /* An empty line keeps gofmt from aligning a field with the next. */}}
+{{ range $m := .TableMarshalers }}
+	{{- if $m.Name }}
+	{{- template "tableAbsent" $m }}
+	{{- end }}
+	{{- range $f := $m.Fields }}
+	{{ $f.Name }} {{ $f.Type }}
+{{ end }}
+	{{- end }}
+}
+
+{{- /* The parameter and the locals of the generated code have names that a package of the
+   Go types it refers to is unlikely to have, which they would hide. */}}
+func newTables(schemaToLink *ast.Schema) *tables {
+	t := &tables{schema: tableimpl.NewSchema[*executionContext](schemaToLink)}
+	{{- if $.Config.OmitPanicHandler }}
+	t.schema.OmitPanicHandler = true
+	{{- end }}
+	{{- if $.Config.Exec.WorkerLimit }}
+	t.schema.WorkerLimit = {{ $.Config.Exec.WorkerLimit }}
+	{{- end }}
+	{{- if $.Config.CallArgumentDirectivesWithNull }}
+	t.schema.ArgumentDirectivesWithNull = true
+	{{- end }}
+	// The marshalers only take the address of the tables they marshal, so they come
+	// first, each after the marshalers it uses.
+	{{- range $chunk := $chunks }}
+	t.{{ $chunk.Func }}()
+	{{- end }}
+	{{- range .TableInitCalls }}
+	{{- template "tableAbsent" . }}
+	{{- range $call := .Items }}
+	{{- with $directive := $call.Directive }}
+	t.{{ $.TableDirectiveVar $directive }}.Init(t.schema, {{ $directive.Name | quote }}, {{ $.TableDirectiveArgs $directive }}, func(ctx context.Context, ec *executionContext, directiveObj any, n graphql.Resolver, directiveArgs []any) (any, error) {
+		return {{ $directive.CallPath }}({{ $.TableCallArgs $directive }})
+	}, {{ $.TableImplemented $directive }})
+	{{- end }}
+	{{- with $call.Func }}
+	t.{{ . }}()
+	{{- end }}
+	{{- end }}
+	{{- end }}
+	t.schema.Link()
+	t.schema.LinkComplexity(reflect.TypeFor[ComplexityRoot]())
+	return t
+}
+{{- range $chunk := $chunks }}
+
+func (t *tables) {{ $chunk.Func }}() {
+	{{- range $chunk.Lines }}
+	{{ . }}
+	{{- end }}
+}
+{{- end }}
+{{- range $u := .TablePluginCalls }}
+{{- if $u.Marshal }}
+{{- if $u.Method }}
+
+// {{ $u.Name }} is the marshaler of the functions mode that the code of a plugin calls.
+func (ec *executionContext) {{ $u.Name }}(ctx context.Context, sel ast.SelectionSet, v {{ $u.Type.GO | ref }}) graphql.Marshaler {
+	return {{ $u.Call }}(ctx, ec, sel, v)
+}
+{{- end }}
+{{- if $u.Function }}
+
+// {{ $u.Name }} is the marshaler of the functions mode that the code of a plugin calls.
+func {{ $u.Name }}(ctx context.Context, ec *executionContext, sel ast.SelectionSet, v {{ $u.Type.GO | ref }}) graphql.Marshaler {
+	return {{ $u.Call }}(ctx, ec, sel, v)
+}
+{{- end }}
+{{- else }}
+{{- if $u.Method }}
+
+// {{ $u.Name }} is the unmarshaler of the functions mode that the code of a plugin calls.
+func (ec *executionContext) {{ $u.Name }}(ctx context.Context, v any) ({{ $u.Type.GO | ref }}, error) {
+	return {{ $u.Call }}(ctx, ec, v)
+}
+{{- end }}
+{{- if $u.Function }}
+
+// {{ $u.Name }} is the unmarshaler of the functions mode that the code of a plugin calls.
+func {{ $u.Name }}(ctx context.Context, ec *executionContext, v any) ({{ $u.Type.GO | ref }}, error) {
+	return {{ $u.Call }}(ctx, ec, v)
+}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{- define "generatedImports" }}
+{{ reserveImport "reflect" }}
+{{ reserveImport "github.com/99designs/gqlgen/graphql/tableimpl" }}
+{{- if or .Objects .TableFixesImports }}
+
+// A comment with only the name of a field or a type, such as "// id", marks its place in the
+// list around it, which may leave it out. It lets Git merge changes before and after it.
+{{ end }}
+{{- end }}
+
+{{- define "fieldMiddlewareFunc" }}
+// FieldMiddleware applies the FIELD directives of the query to a field. The graphql/tableimpl
+// runtime calls it for every field.
+func (ec *executionContext) FieldMiddleware(ctx context.Context, obj any, next graphql.Resolver) graphql.Resolver {
+{{- end }}
+
+{{- /* The Go type of the input, which the functions mode unmarshals, so that a reference
+   bound to another model fails to compile in the same way. */}}
+{{- define "unmarshalInputCall" }}
+					res, err := tableimpl.Input{{ if .Type.PointersInUnmarshalInput }}Pointer{{ else }}Value{{ end }}[*executionContext, {{ .Data.TableGoType .Type.GQL.Name | ref }}](ctx, ec, &{{ .Data.TableInputVar .Type.GQL.Name }}, v)
+{{- end }}
+
+{{- define "objectMarshalReturn" }}
+					{{ .Data.TableMarshalReference .Type .V }}
+{{- end }}
+
+{{- /* typeChecks checks the methods of the Go types of a type that marshal and unmarshal
+   themselves when the package compiles, as the functions mode does. The parameters have the
+   names that the unmarshalers of the functions mode have. */}}
+{{- define "typeChecks" }}
+{{- if .Data.TableHasChecks .Name }}
+// The type marshals or unmarshals itself.
+func _() {
+	{{- range .Data.TableMarshalChecks .Name }}
+	{{ . }}
+	{{- end }}
+	{{- with .Data.TableUnmarshalChecks .Name }}
+	_ = func(ec *executionContext, ctx context.Context, v any) {
+		{{- range . }}
+		{{ . }}
+		{{- end }}
+	}
+	{{- end }}
+}
+{{- end }}
+{{- end }}
+
+{{- define "implementorMarshalReturn" }}
+			{{ .Data.TableMarshalImplementor .Implementor .Obj }}
+{{- end }}

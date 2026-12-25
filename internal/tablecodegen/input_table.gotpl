@@ -1,0 +1,68 @@
+{{- /* tableInputEntry writes the entry of an input of InitTables. */}}
+{{- define "tableInputEntry" }}
+{{- $data := .Data }}
+{{- $input := .Input }}
+{{- $T := $input.Type | ref }}
+{{- $sparse := $data.TableInputSparse $input }}
+		{Input: &{{ $data.TableVar $input }}, Name: {{ $input.Name | quote }}, Zero: (*{{ $T }})(nil),
+		{{- if not ($data.TableInputOmitGoType $input $T) }} GoType: {{ $T | quote }},{{ end }}
+		{{- if $input.PointersInUnmarshalInput }} Pointer: true,{{ end }}
+		{{- if $input.IsMap }} IsMap: true,{{ end }}
+		{{- if not $sparse }} Dense: true,{{ end }}
+		{{- if $data.TableInputNeedsSet $input }}
+			Set: {{ $data.TableFunc $input }},
+		{{- end }}
+		{{- if or (not $sparse) ($data.TableInputOverrides $input) }}
+			InputFields: []tableInputField{
+	{{- $input = $data.TableWithExtensions $input }}
+	{{- range $field := $input.Fields }}
+		{{- if not ($data.TableInputHasEntry $field $sparse) }}
+		{{- template "tableAbsent" $field }}
+		{{- continue }}
+		{{- end }}
+		{{- /* The runtime reads the default and directives of the field from the schema. */}}
+		{Name: {{ $field.Name | quote }}{{- with $data.TableInputDecl $field }}, Decl: {{ . | quote }}{{ end }}{{- with $data.TableInEntry $field.TypeReference }}, {{ . }}{{ end }}
+		{{- with $data.TableInputGoType $field }}, GoType: {{ . | quote }}{{ end }}
+		{{- if $field.IsResolver }}, SetWith: func(ctx context.Context, ec *executionContext, inputValue, v any) error {
+				fieldValue, ok := v.({{ $field.TypeReference.GO | ref }})
+				if !ok && v != nil { return tableimpl.UnexpectedType(v, "{{ $input.Name }}.{{ $field.Name }}") }
+				return ec.Resolvers.{{ $data.TableInputInvocation $field }}
+			}
+		{{- end }}},
+	{{- end }}
+			},
+		{{- end }}
+		},
+{{- end }}
+
+{{- /* tableInputSet writes the Set of an input, which stores its fields by their
+   names: one function for the input rather than a closure per field, as for the
+   tableimpl.Resolve of an object. See Data.TableSetStmt. */}}
+{{- define "tableInputSet" }}
+{{- $data := .Data }}
+{{- $input := .Input }}
+{{- $T := $input.Type | ref }}
+{{- if $data.TableInputNeedsSet $input }}
+
+func {{ $data.TableFunc $input }}(inputValue any, fieldName string, v any) error {
+	{{- if $input.IsMap }}
+	m := *inputValue.(*map[string]any)
+	{{- else }}
+	p := inputValue.(*{{ $T }})
+	{{- end }}
+	switch fieldName {
+	{{- range $field := ($data.TableWithExtensions $input).Fields }}
+	{{- if or $field.IsResolver (not $field.TypeReference) }}
+	{{- template "tableAbsent" $field }}
+	{{- else }}
+	case {{ $field.Name | quote }}:
+		{{ $data.TableSetStmt $field }}
+	{{- end }}
+	{{- end }}
+	default:
+		return tableimpl.NoField(fieldName)
+	}
+	return nil
+}
+{{- end }}
+{{- end }}

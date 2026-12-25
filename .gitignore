@@ -29,3 +29,7 @@ node_modules
 # fails, named with a timestamp and PID. They are debugging aids for one run,
 # not a corpus rapid reloads later, so they should never be committed.
 **/testdata/rapid/**
+
+# the generation tests write here inside the module, and leave it when they are killed
+/codegen/testserver/tablemode/**/_generated-*/
+/codegen/testserver/tablemode/**/_merge-*/

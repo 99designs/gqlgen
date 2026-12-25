@@ -1,0 +1,3 @@
+# The tests that run gqlgen generate into _generated-* directories next to their configs,
+# which a test removes when it ends. A test that times out or is interrupted leaves them.
+_generated-*/

@@ -1,0 +1,20 @@
+# This schema is generated with omit_panic_handler, once per exec mode, as the schema of
+# the tablemode test server. A panic that no handler recovers reaches the executor, and the
+# test, only from a field that runs in the goroutine of the request, such as a mutation and
+# the fields of the value it returns: a panic of a field that runs concurrently would end
+# the test binary.
+scalar Boom
+
+type Query {
+  ok: String
+}
+
+type Holder {
+  value: Boom!
+}
+
+type Mutation {
+  panics: String
+  parses(v: Boom): String
+  holder(value: Boom!): Holder
+}

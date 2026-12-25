@@ -2433,7 +2433,12 @@ func (ec *executionContext) unmarshalNBoolTyped2githubᚗcomᚋ99designsᚋgqlge
 
 func (ec *executionContext) marshalNBoolTyped2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐBoolTyped(ctx context.Context, sel ast.SelectionSet, v model.BoolTyped) graphql.Marshaler {
 	_ = sel
-	res := graphql.MarshalString(marshalNBoolTyped2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐBoolTyped[v])
+	enumValue, ok := marshalNBoolTyped2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐBoolTyped[v]
+	if !ok {
+		graphql.AddErrorf(ctx, "BoolTyped cannot represent value: %v", v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	if res == graphql.Null {
 		graphql.AddInvalidNullFromMarshaler(ctx, "BoolTyped!")
 	}
@@ -2459,7 +2464,12 @@ func (ec *executionContext) unmarshalNBoolUntyped2bool(ctx context.Context, v an
 
 func (ec *executionContext) marshalNBoolUntyped2bool(ctx context.Context, sel ast.SelectionSet, v bool) graphql.Marshaler {
 	_ = sel
-	res := graphql.MarshalString(marshalNBoolUntyped2bool[v])
+	enumValue, ok := marshalNBoolUntyped2bool[v]
+	if !ok {
+		graphql.AddErrorf(ctx, "BoolUntyped cannot represent value: %v", v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	if res == graphql.Null {
 		graphql.AddInvalidNullFromMarshaler(ctx, "BoolUntyped!")
 	}
@@ -2499,7 +2509,12 @@ func (ec *executionContext) unmarshalNInPackage2githubᚗcomᚋ99designsᚋgqlge
 
 func (ec *executionContext) marshalNInPackage2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋapiᚐInPackage(ctx context.Context, sel ast.SelectionSet, v InPackage) graphql.Marshaler {
 	_ = sel
-	res := graphql.MarshalString(marshalNInPackage2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋapiᚐInPackage[v])
+	enumValue, ok := marshalNInPackage2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋapiᚐInPackage[v]
+	if !ok {
+		graphql.AddErrorf(ctx, "InPackage cannot represent value: %v", v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	if res == graphql.Null {
 		graphql.AddInvalidNullFromMarshaler(ctx, "InPackage!")
 	}
@@ -2525,7 +2540,12 @@ func (ec *executionContext) unmarshalNIntTyped2githubᚗcomᚋ99designsᚋgqlgen
 
 func (ec *executionContext) marshalNIntTyped2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐIntTyped(ctx context.Context, sel ast.SelectionSet, v model.IntTyped) graphql.Marshaler {
 	_ = sel
-	res := graphql.MarshalString(marshalNIntTyped2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐIntTyped[v])
+	enumValue, ok := marshalNIntTyped2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐIntTyped[v]
+	if !ok {
+		graphql.AddErrorf(ctx, "IntTyped cannot represent value: %v", v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	if res == graphql.Null {
 		graphql.AddInvalidNullFromMarshaler(ctx, "IntTyped!")
 	}
@@ -2551,7 +2571,12 @@ func (ec *executionContext) unmarshalNIntUntyped2int(ctx context.Context, v any)
 
 func (ec *executionContext) marshalNIntUntyped2int(ctx context.Context, sel ast.SelectionSet, v int) graphql.Marshaler {
 	_ = sel
-	res := graphql.MarshalString(marshalNIntUntyped2int[v])
+	enumValue, ok := marshalNIntUntyped2int[v]
+	if !ok {
+		graphql.AddErrorf(ctx, "IntUntyped cannot represent value: %v", v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	if res == graphql.Null {
 		graphql.AddInvalidNullFromMarshaler(ctx, "IntUntyped!")
 	}
@@ -2591,7 +2616,12 @@ func (ec *executionContext) unmarshalNStringTyped2githubᚗcomᚋ99designsᚋgql
 
 func (ec *executionContext) marshalNStringTyped2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐStringTyped(ctx context.Context, sel ast.SelectionSet, v model.StringTyped) graphql.Marshaler {
 	_ = sel
-	res := graphql.MarshalString(marshalNStringTyped2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐStringTyped[v])
+	enumValue, ok := marshalNStringTyped2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐStringTyped[v]
+	if !ok {
+		graphql.AddErrorf(ctx, "StringTyped cannot represent value: %v", v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	if res == graphql.Null {
 		graphql.AddInvalidNullFromMarshaler(ctx, "StringTyped!")
 	}
@@ -2617,7 +2647,12 @@ func (ec *executionContext) unmarshalNStringUntyped2string(ctx context.Context, 
 
 func (ec *executionContext) marshalNStringUntyped2string(ctx context.Context, sel ast.SelectionSet, v string) graphql.Marshaler {
 	_ = sel
-	res := graphql.MarshalString(marshalNStringUntyped2string[v])
+	enumValue, ok := marshalNStringUntyped2string[v]
+	if !ok {
+		graphql.AddErrorf(ctx, "StringUntyped cannot represent value: %v", v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	if res == graphql.Null {
 		graphql.AddInvalidNullFromMarshaler(ctx, "StringUntyped!")
 	}
@@ -2643,7 +2678,12 @@ func (ec *executionContext) unmarshalNVarTyped2githubᚗcomᚋ99designsᚋgqlgen
 
 func (ec *executionContext) marshalNVarTyped2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐVarTyped(ctx context.Context, sel ast.SelectionSet, v model.VarTyped) graphql.Marshaler {
 	_ = sel
-	res := graphql.MarshalString(marshalNVarTyped2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐVarTyped[v])
+	enumValue, ok := marshalNVarTyped2githubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐVarTyped[v]
+	if !ok {
+		graphql.AddErrorf(ctx, "VarTyped cannot represent value: %v", v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	if res == graphql.Null {
 		graphql.AddInvalidNullFromMarshaler(ctx, "VarTyped!")
 	}
@@ -2669,7 +2709,12 @@ func (ec *executionContext) unmarshalNVarUntyped2bool(ctx context.Context, v any
 
 func (ec *executionContext) marshalNVarUntyped2bool(ctx context.Context, sel ast.SelectionSet, v bool) graphql.Marshaler {
 	_ = sel
-	res := graphql.MarshalString(marshalNVarUntyped2bool[v])
+	enumValue, ok := marshalNVarUntyped2bool[v]
+	if !ok {
+		graphql.AddErrorf(ctx, "VarUntyped cannot represent value: %v", v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	if res == graphql.Null {
 		graphql.AddInvalidNullFromMarshaler(ctx, "VarUntyped!")
 	}
@@ -2816,7 +2861,12 @@ func (ec *executionContext) marshalOBoolTyped2ᚖgithubᚗcomᚋ99designsᚋgqlg
 	}
 	_ = sel
 	_ = ctx
-	res := graphql.MarshalString(marshalOBoolTyped2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐBoolTyped[*v])
+	enumValue, ok := marshalOBoolTyped2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐBoolTyped[*v]
+	if !ok {
+		graphql.AddErrorf(ctx, "BoolTyped cannot represent value: %v", *v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	return res
 }
 
@@ -2846,7 +2896,12 @@ func (ec *executionContext) marshalOBoolUntyped2ᚖbool(ctx context.Context, sel
 	}
 	_ = sel
 	_ = ctx
-	res := graphql.MarshalString(marshalOBoolUntyped2ᚖbool[*v])
+	enumValue, ok := marshalOBoolUntyped2ᚖbool[*v]
+	if !ok {
+		graphql.AddErrorf(ctx, "BoolUntyped cannot represent value: %v", *v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	return res
 }
 
@@ -2906,7 +2961,12 @@ func (ec *executionContext) marshalOIntTyped2ᚖgithubᚗcomᚋ99designsᚋgqlge
 	}
 	_ = sel
 	_ = ctx
-	res := graphql.MarshalString(marshalOIntTyped2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐIntTyped[*v])
+	enumValue, ok := marshalOIntTyped2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐIntTyped[*v]
+	if !ok {
+		graphql.AddErrorf(ctx, "IntTyped cannot represent value: %v", *v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	return res
 }
 
@@ -2936,7 +2996,12 @@ func (ec *executionContext) marshalOIntUntyped2ᚖint(ctx context.Context, sel a
 	}
 	_ = sel
 	_ = ctx
-	res := graphql.MarshalString(marshalOIntUntyped2ᚖint[*v])
+	enumValue, ok := marshalOIntUntyped2ᚖint[*v]
+	if !ok {
+		graphql.AddErrorf(ctx, "IntUntyped cannot represent value: %v", *v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	return res
 }
 
@@ -3011,7 +3076,12 @@ func (ec *executionContext) marshalOStringTyped2ᚖgithubᚗcomᚋ99designsᚋgq
 	}
 	_ = sel
 	_ = ctx
-	res := graphql.MarshalString(marshalOStringTyped2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐStringTyped[*v])
+	enumValue, ok := marshalOStringTyped2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋ_examplesᚋenumᚋmodelᚐStringTyped[*v]
+	if !ok {
+		graphql.AddErrorf(ctx, "StringTyped cannot represent value: %v", *v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	return res
 }
 
@@ -3041,7 +3111,12 @@ func (ec *executionContext) marshalOStringUntyped2ᚖstring(ctx context.Context,
 	}
 	_ = sel
 	_ = ctx
-	res := graphql.MarshalString(marshalOStringUntyped2ᚖstring[*v])
+	enumValue, ok := marshalOStringUntyped2ᚖstring[*v]
+	if !ok {
+		graphql.AddErrorf(ctx, "StringUntyped cannot represent value: %v", *v)
+		return graphql.Null
+	}
+	res := graphql.MarshalString(enumValue)
 	return res
 }
 

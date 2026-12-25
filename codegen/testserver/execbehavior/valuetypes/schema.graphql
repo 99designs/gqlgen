@@ -11,6 +11,7 @@ type Item {
   name: String!
   note: String
   level: Level!
+  maybeLevel: Level
   levels: [Level!]!
   tags: [String!]
   child: Item

@@ -198,11 +198,21 @@
 						{{- $v = "*v" }}
 					{{- end }}
 					{{- if $type.HasEnumValues }}
-						{{- $v = printf "%v[%v]" ($type.EnumMarshalVar $.Config.UseFunctionSyntaxForExecutionContext) $v }}
+						enumValue, ok := {{ $type.EnumMarshalVar $.Config.UseFunctionSyntaxForExecutionContext }}[{{ $v }}]
+						if !ok {
+							{{- /* An unmapped Go value has no enum value to write, so report it as a field
+							   error and return null to propagate it. The non-null check below is skipped,
+							   since a second error for the same path would add nothing. */ -}}
+							graphql.AddErrorf(ctx, {{ printf "%s cannot represent value: %%v" $type.GQL.Name | quote }}, {{ $v }})
+							return {{- if $eventCtx }} ctx,{{- end }} graphql.Null
+						}
+						res := {{ $type.Marshaler | call }}(enumValue)
 					{{- else if $type.CastType }}
 						{{- $v = printf "%v(%v)" ($type.CastType | ref) $v}}
+						res := {{ $type.Marshaler | call }}({{ $v }})
+					{{- else }}
+						res := {{ $type.Marshaler | call }}({{ $v }})
 					{{- end }}
-					res := {{ $type.Marshaler | call }}({{ $v }})
 					{{- if $type.GQL.NonNull }}
 						if res == graphql.Null {
 							graphql.AddInvalidNullFromMarshaler(ctx, {{ $type.GQL.String | quote }})

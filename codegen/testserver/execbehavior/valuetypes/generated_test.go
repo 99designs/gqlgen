@@ -15,6 +15,7 @@ import (
 
 func TestValueTypes(t *testing.T) {
 	note := "noted"
+	unmapped := Level(99)
 	items := []Item{
 		{
 			Name:      "a",
@@ -28,6 +29,8 @@ func TestValueTypes(t *testing.T) {
 		{Name: "b", Level: LevelLow, Child: &Item{Name: "c", Level: LevelHigh}},
 		// A Level that has no GraphQL value.
 		{Name: "bad", Level: Level(99)},
+		{Name: "badList", Level: LevelLow, Levels: []Level{LevelLow, Level(99)}},
+		{Name: "badMaybe", Level: LevelLow, MaybeLevel: &unmapped},
 	}
 	resolvers := &Stub{}
 	resolvers.QueryResolver.Items = func(ctx context.Context) ([]Item, error) {
@@ -95,14 +98,30 @@ func TestValueTypes(t *testing.T) {
 			want:  `{"data":{"levels":["LOW","HIGH","HIGH"]}}`,
 		},
 		{
-			// KNOWN BUG: a Go value that enum_values does not map is written as an empty
-			// string, without an error.
-			// Expected: a field error, because the spec asks a service to return one of
-			// the values of the enum, and to raise a field error when it cannot.
+			// A Go value that enum_values does not map must produce a field error and
+			// propagate null, because the spec asks a service to return one of the
+			// values of the enum and to raise a field error when it cannot.
 			// Issue: https://github.com/99designs/gqlgen/issues/4463
 			name:  "enum value without a GraphQL value",
 			query: `{ item(name: "bad") { name level } }`,
-			want:  `{"data":{"item":{"name":"bad","level":""}}}`,
+			want: `{"data":{"item":null},"errors":[{"message":"Level cannot represent value: 99",` +
+				`"path":["item","level"]}]}`,
+		},
+		{
+			// The error names the index of the unmapped element, and NullIfAnyNull
+			// propagates the null of the non-null element through the non-null list.
+			name:  "enum list element without a GraphQL value",
+			query: `{ item(name: "badList") { name levels } }`,
+			want: `{"data":{"item":null},"errors":[{"message":"Level cannot represent value: 99",` +
+				`"path":["item","levels",1]}]}`,
+		},
+		{
+			// A nullable field takes the null itself, so the error does not propagate,
+			// and a nil value is a valid null without an error.
+			name:  "nullable enum value without a GraphQL value",
+			query: `{ bad: item(name: "badMaybe") { name maybeLevel } unset: item(name: "b") { maybeLevel } }`,
+			want: `{"data":{"bad":{"name":"badMaybe","maybeLevel":null},"unset":{"maybeLevel":null}},` +
+				`"errors":[{"message":"Level cannot represent value: 99","path":["bad","maybeLevel"]}]}`,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -55,6 +55,7 @@ type Stub struct {
 		CtxMaybeNonNull     func(ctx context.Context, v string) (string, error)
 		MaybeList           func(ctx context.Context, v []string) ([]string, error)
 		CtxMaybeList        func(ctx context.Context, v []string) ([]*string, error)
+		CtxMaybeNonNullList func(ctx context.Context, v []string) ([]string, error)
 		CtxMaybeNested      func(ctx context.Context, v [][]string) ([][]*string, error)
 		Coerce              func(ctx context.Context, input *CoerceInput, numbers []int, nested [][]int) (*string, error)
 		ResolvedInput       func(ctx context.Context, input ResolvedInput) (string, error)
@@ -262,6 +263,9 @@ func (r *stubQuery) MaybeList(ctx context.Context, v []string) ([]string, error)
 }
 func (r *stubQuery) CtxMaybeList(ctx context.Context, v []string) ([]*string, error) {
 	return r.QueryResolver.CtxMaybeList(ctx, v)
+}
+func (r *stubQuery) CtxMaybeNonNullList(ctx context.Context, v []string) ([]string, error) {
+	return r.QueryResolver.CtxMaybeNonNullList(ctx, v)
 }
 func (r *stubQuery) CtxMaybeNested(ctx context.Context, v [][]string) ([][]*string, error) {
 	return r.QueryResolver.CtxMaybeNested(ctx, v)

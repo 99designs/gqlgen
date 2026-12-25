@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/99designs/gqlgen/graphql"
 )
 
 func TestFunctionScalars(t *testing.T) {
@@ -36,6 +38,9 @@ func TestFunctionScalars(t *testing.T) {
 			ret[i] = &v[i]
 		}
 		return ret, nil
+	}
+	resolvers.QueryResolver.CtxMaybeNonNullList = func(ctx context.Context, v []string) ([]string, error) {
+		return v, nil
 	}
 	resolvers.QueryResolver.CtxMaybeNested = func(ctx context.Context, v [][]string) ([][]*string, error) {
 		ret := make([][]*string, len(v))
@@ -93,6 +98,13 @@ func TestFunctionScalars(t *testing.T) {
 				`"errors":[{"message":"err CtxMaybe","path":["ctxMaybeList",1]}]}`,
 		},
 		{
+			"context marshaler returns null for a non-null element",
+			`{ ctxMaybeNonNullList(v: ["a", ""]) }`,
+			`{"data":{"ctxMaybeNonNullList":null},"errors":[{"message":"cannot return null for ` +
+				`non-null element of field Query.ctxMaybeNonNullList (CtxMaybe!): the marshaler ` +
+				`returned null for a non-nil value","path":["ctxMaybeNonNullList",1]}]}`,
+		},
+		{
 			"context marshaler fails when writing an element of a nested list",
 			`{ ctxMaybeNested(v: [["a"], ["err", "b"]]) }`,
 			`{"data":{"ctxMaybeNested":[["ctxMaybeNested:a"],[null,"ctxMaybeNested:b"]]},` +
@@ -107,6 +119,35 @@ func TestFunctionScalars(t *testing.T) {
 			"context unmarshaler fails for a pointer",
 			`{ ctxMaybe(v: "bad") }`,
 			`{"data":{"ctxMaybe":null},"errors":[{"message":"bad CtxMaybe","path":["ctxMaybe","v"]}]}`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.JSONEq(t, tc.want, post(t, srv, tc.query))
+		})
+	}
+}
+
+// TestFunctionScalarsMarkNonNull checks that a context marshaler's null in a field
+// marked non-null with graphql.MarkNonNull propagates to the parent.
+func TestFunctionScalarsMarkNonNull(t *testing.T) {
+	resolvers := &Stub{}
+	resolvers.QueryResolver.CtxMaybe = func(ctx context.Context, v *string) (*string, error) {
+		return v, nil
+	}
+	srv := newServer(resolvers, DirectiveRoot{})
+	srv.AroundFields(func(ctx context.Context, next graphql.Resolver) (any, error) {
+		graphql.MarkNonNull(ctx)
+		return next(ctx)
+	})
+
+	for _, tc := range []struct{ name, query, want string }{
+		{"context marshaler with a value", `{ ctxMaybe(v: "y") }`, `{"data":{"ctxMaybe":"ctxMaybe:y"}}`},
+		{
+			"context marshaler returns null for a marked field",
+			`{ ctxMaybe(v: "") }`,
+			`{"data":null,"errors":[{"message":"cannot return null for non-null field ` +
+				`Query.ctxMaybe (CtxMaybe): the field was marked non-null at runtime and ` +
+				`resolved to nil","path":["ctxMaybe"]}]}`,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

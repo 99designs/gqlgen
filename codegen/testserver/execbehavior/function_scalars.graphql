@@ -2,7 +2,8 @@
 # The marshalers return null for the empty string, which non-null fields report as an
 # error, the marshaler that takes the context fails for "err" when it writes, and the
 # unmarshaler that takes the context fails for "bad". The lists check that each element
-# reports its own index, and that a marshaler taking the context still sees its field.
+# reports its own index, that a marshaler taking the context still sees its field, and
+# that its null in a non-null element nulls the list.
 scalar Maybe
 scalar CtxMaybe
 
@@ -13,5 +14,6 @@ extend type Query {
   ctxMaybeNonNull(v: CtxMaybe!): CtxMaybe!
   maybeList(v: [String!]!): [Maybe!]
   ctxMaybeList(v: [String!]!): [CtxMaybe]
+  ctxMaybeNonNullList(v: [String!]!): [CtxMaybe!]
   ctxMaybeNested(v: [[String!]!]!): [[CtxMaybe]]
 }

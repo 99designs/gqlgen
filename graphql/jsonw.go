@@ -56,7 +56,13 @@ type contextMarshalerAdapter struct {
 	ContextMarshaler
 }
 
+// WrapContextMarshaler returns a Marshaler that writes m with ctx, and records the
+// error m returns, if any, in ctx while writing null in place of the value.
+// Null is returned as is.
 func WrapContextMarshaler(ctx context.Context, m ContextMarshaler) Marshaler {
+	// Null is not wrapped because the executor compares results to Null by
+	// identity to propagate the null of a non-null field or element, or of a field
+	// marked with MarkNonNull. Wrapped, the null would be written but not propagated.
 	if m == Null {
 		return Null
 	}

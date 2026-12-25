@@ -132,8 +132,8 @@ func {{$.FuncReceiver}}_fieldMiddleware(ctx context.Context, {{$.ECFuncParam}}ob
 				rawArgs := d.ArgumentMap(ec.Variables)
 				args, err := {{$.ECDot}}{{ $directive.ArgsFunc }}(ctx,{{$.ECArg}}rawArgs)
 				if err != nil {
-					ec.Error(ctx, err)
-					return nil
+					{{- /* The executor calls the returned resolver, so it must not be nil. */}}
+					return func(ctx context.Context) (any, error) { return nil, err }
 				}
 			{{- end }}
 			n := next

@@ -2218,8 +2218,7 @@ func (ec *executionContext) _fieldMiddleware(ctx context.Context, obj any, next 
 			rawArgs := d.ArgumentMap(ec.Variables)
 			args, err := ec.dir_strictField_args(ctx, rawArgs)
 			if err != nil {
-				ec.Error(ctx, err)
-				return nil
+				return func(ctx context.Context) (any, error) { return nil, err }
 			}
 			n := next
 			next = func(ctx context.Context) (any, error) {
@@ -2240,8 +2239,7 @@ func (ec *executionContext) _fieldMiddleware(ctx context.Context, obj any, next 
 			rawArgs := d.ArgumentMap(ec.Variables)
 			args, err := ec.dir_wrap_args(ctx, rawArgs)
 			if err != nil {
-				ec.Error(ctx, err)
-				return nil
+				return func(ctx context.Context) (any, error) { return nil, err }
 			}
 			n := next
 			next = func(ctx context.Context) (any, error) {

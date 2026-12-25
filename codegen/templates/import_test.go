@@ -96,6 +96,43 @@ turtles "github.com/99designs/gqlgen/codegen/templates/testdata/pkg_mismatch"`,
 bbar "github.com/99designs/gqlgen/codegen/templates/testdata/b/bar"`, a.String())
 	})
 
+	t.Run("a blank or dot import doesn't name the package", func(t *testing.T) {
+		for _, alias := range []string{"_", "."} {
+			a := Imports{destDir: wd, packages: code.NewPackages()}
+
+			_, err := a.Reserve(aBar, alias)
+			require.NoError(t, err)
+			_, err = a.Reserve(bBar, alias)
+			require.NoError(t, err)
+
+			require.Equal(t, "bar", a.Lookup(aBar))
+		}
+	})
+
+	t.Run("the first of two names is used", func(t *testing.T) {
+		a := Imports{destDir: wd, packages: code.NewPackages()}
+
+		_, err := a.Reserve(aBar, "zbar")
+		require.NoError(t, err)
+		_, err = a.Reserve(aBar)
+		require.NoError(t, err)
+
+		require.Equal(t, "zbar", a.Lookup(aBar))
+		require.Equal(t, `zbar "github.com/99designs/gqlgen/codegen/templates/testdata/a/bar"
+"github.com/99designs/gqlgen/codegen/templates/testdata/a/bar"`, a.String())
+	})
+
+	t.Run("two packages can't have the same name", func(t *testing.T) {
+		a := Imports{destDir: wd, packages: code.NewPackages()}
+
+		_, err := a.Reserve(aBar)
+		require.NoError(t, err)
+		_, err = a.Reserve(aBar)
+		require.NoError(t, err)
+		_, err = a.Reserve(bBar)
+		require.Error(t, err)
+	})
+
 	t.Run("alias is omitted only when the path implies the package name", func(t *testing.T) {
 		cases := map[string]struct {
 			imp  Import

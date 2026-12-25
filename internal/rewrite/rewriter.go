@@ -2,11 +2,13 @@ package rewrite
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"go/ast"
 	"go/token"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -185,6 +187,45 @@ func (r *Rewriter) ExistingImports(filename string) []Import {
 		return imps
 	}
 	return nil
+}
+
+// SortImports puts the package's own name before its aliases. The first name of a package is used, so
+// the order can't depend on the formatting of the file.
+func SortImports(imports []Import, pkgs *code.Packages) {
+	for i, imp := range imports {
+		if imp.Alias != "" && imp.Alias == pkgs.NameForPackage(imp.ImportPath) {
+			imports[i].Alias = ""
+		}
+	}
+	slices.SortFunc(imports, func(a, b Import) int {
+		return cmp.Or(cmp.Compare(a.ImportPath, b.ImportPath), cmp.Compare(a.Alias, b.Alias))
+	})
+}
+
+// BodyImports returns the imports that the body of fn refers to and the file that fn is in.
+func (r *Rewriter) BodyImports(fn *ast.FuncDecl, pkgs *code.Packages) ([]Import, string) {
+	used := map[string]bool{}
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		if sel, ok := n.(*ast.SelectorExpr); ok {
+			// Obj is set for a variable or a type of the same name.
+			if pkg, ok := sel.X.(*ast.Ident); ok && pkg.Obj == nil {
+				used[pkg.Name] = true
+			}
+		}
+		return true
+	})
+
+	filename := r.pkg.Fset.Position(fn.Pos()).Filename
+	var imps []Import
+	for _, imp := range r.ExistingImports(filename) {
+		if imp.Alias == "" {
+			imp.Alias = pkgs.NameForPackage(imp.ImportPath)
+		}
+		if used[imp.Alias] {
+			imps = append(imps, imp)
+		}
+	}
+	return imps, filename
 }
 
 func (r *Rewriter) RemainingSource(filename string) string {

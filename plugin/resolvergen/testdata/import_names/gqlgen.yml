@@ -1,0 +1,19 @@
+schema:
+  - "testdata/import_names/*.graphql"
+
+exec:
+  filename: testdata/import_names/out/ignored.go
+model:
+  filename: testdata/import_names/out/generated.go
+resolver:
+  type: CustomResolverType
+  layout: follow-schema
+  dir: testdata/import_names/out
+
+models:
+  Resolver:
+    model: github.com/99designs/gqlgen/plugin/resolvergen/testdata/import_names/out.Resolver
+  Input:
+    model: github.com/99designs/gqlgen/plugin/resolvergen/testdata/import_names/out.Input
+
+omit_gqlgen_version_in_file_notice: true

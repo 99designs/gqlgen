@@ -1,0 +1,17 @@
+package customresolver
+
+import (
+	"context"
+	random "math/rand/v2"
+
+	"github.com/99designs/gqlgen/plugin/resolvergen/testdata/import_names/fmt"
+)
+
+func (r *queryCustomResolverType) Kept(ctx context.Context) (fmt.OldType, error) {
+	fmt := struct{ max int }{3}
+	return random.IntN(fmt.max), nil
+}
+
+func (r *queryCustomResolverType) Removed(ctx context.Context) (string, error) {
+	return "", fmt.Error("removed")
+}

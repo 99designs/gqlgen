@@ -146,7 +146,7 @@ func TestMultipartMixed(t *testing.T) {
 		assert.Equal(t, "Content-Type: application/json\r\n", readLine(br))
 		assert.Equal(t, "\r\n", readLine(br))
 		assert.JSONEq(t,
-			"{\"data\":{\"name\":null},\"hasNext\":true}\r\n",
+			"{\"data\":{},\"hasNext\":true}\r\n",
 			readLine(br),
 		)
 
@@ -218,7 +218,7 @@ func TestMultipartMixed(t *testing.T) {
 		assert.Equal(t, "Content-Type: application/json\r\n", readLine(br))
 		assert.Equal(t, "\r\n", readLine(br))
 		assert.JSONEq(t,
-			"{\"data\":{\"name\":null},\"hasNext\":true}\r\n",
+			"{\"data\":{},\"hasNext\":true}\r\n",
 			readLine(br),
 		)
 

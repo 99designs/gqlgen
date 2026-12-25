@@ -12,9 +12,13 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
+// errDirectedFails is the error of the resolver of the directed field, when it fails.
+var errDirectedFails = errors.New("the resolver of the directed field fails")
+
 // inputFieldResolverServer returns a server whose resolvers of the fields of
 // ResolvedInput record the values they receive in the returned function's result.
-func inputFieldResolverServer() (http.Handler, func() []string) {
+// The resolver of the directed field returns directedErr, after recording its value.
+func inputFieldResolverServer(directedErr error) (http.Handler, func() []string) {
 	describe := func(p *string) string {
 		if p == nil {
 			return "null"
@@ -38,6 +42,9 @@ func inputFieldResolverServer() (http.Handler, func() []string) {
 	}
 	resolvers.ResolvedInputResolver.Directed = func(_ context.Context, obj *ResolvedInput, v *string) error {
 		received = append(received, "directed="+describe(v))
+		if directedErr != nil {
+			return directedErr
+		}
 		obj.Directed = v
 		return nil
 	}
@@ -58,7 +65,7 @@ func inputFieldResolverServer() (http.Handler, func() []string) {
 
 func TestInputFieldResolver(t *testing.T) {
 	t.Run("resolvers set the fields", func(t *testing.T) {
-		srv, received := inputFieldResolverServer()
+		srv, received := inputFieldResolverServer(nil)
 		got := post(t, srv, `{ resolvedInput(input: { plain: "p", resolved: "r" }) }`)
 		require.JSONEq(t, `{"data":{"resolvedInput":
 			"plain=p resolved=set by the resolver from r directed=null"}}`, got)
@@ -66,7 +73,7 @@ func TestInputFieldResolver(t *testing.T) {
 	})
 
 	t.Run("the resolver receives what the directive returns", func(t *testing.T) {
-		srv, received := inputFieldResolverServer()
+		srv, received := inputFieldResolverServer(nil)
 		got := post(t, srv, `{ resolvedInput(input: { directed: "d" }) }`)
 		require.JSONEq(t, `{"data":{"resolvedInput":
 			"plain=null resolved=null directed=replaced"}}`, got)
@@ -74,7 +81,7 @@ func TestInputFieldResolver(t *testing.T) {
 	})
 
 	t.Run("the resolver receives null when the directive returns nil", func(t *testing.T) {
-		srv, received := inputFieldResolverServer()
+		srv, received := inputFieldResolverServer(nil)
 		got := post(t, srv, `{ resolvedInput(input: { directed: "drop" }) }`)
 		require.JSONEq(t, `{"data":{"resolvedInput":
 			"plain=null resolved=null directed=null"}}`, got)
@@ -82,11 +89,29 @@ func TestInputFieldResolver(t *testing.T) {
 	})
 
 	t.Run("error of the resolver", func(t *testing.T) {
-		srv, received := inputFieldResolverServer()
+		srv, received := inputFieldResolverServer(nil)
 		got := post(t, srv, `{ resolvedInput(input: { resolved: "fail" }) }`)
 		require.JSONEq(t, `{"data":null,"errors":[
 			{"message":"the resolver of the input field fails",
 			"path":["resolvedInput","input","resolved"]}]}`, got)
 		require.Equal(t, []string{"resolved=fail"}, received())
+	})
+
+	t.Run("error of the resolver after the directive", func(t *testing.T) {
+		srv, received := inputFieldResolverServer(errDirectedFails)
+		got := post(t, srv, `{ resolvedInput(input: { directed: "d" }) }`)
+		require.JSONEq(t, `{"data":null,"errors":[
+			{"message":"the resolver of the directed field fails",
+			"path":["resolvedInput","input","directed"]}]}`, got)
+		require.Equal(t, []string{"directed=replaced"}, received())
+	})
+
+	t.Run("error of the resolver when the directive returns nil", func(t *testing.T) {
+		srv, received := inputFieldResolverServer(errDirectedFails)
+		got := post(t, srv, `{ resolvedInput(input: { directed: "drop" }) }`)
+		require.JSONEq(t, `{"data":null,"errors":[
+			{"message":"the resolver of the directed field fails",
+			"path":["resolvedInput","input","directed"]}]}`, got)
+		require.Equal(t, []string{"directed=null"}, received())
 	})
 }

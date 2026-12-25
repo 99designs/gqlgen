@@ -110,7 +110,9 @@ func TestResolveConcurrently(t *testing.T) {
 
 		out.ResolveConcurrently(oc, &deferred, 0, true, true, marshalString("bob"))
 
-		assert.Same(t, Null, out.Values[0], "the initial response reports a deferred field as null")
+		var initial bytes.Buffer
+		out.MarshalGQL(&initial)
+		assert.JSONEq(t, `{}`, initial.String(), "the initial response leaves a deferred field out")
 		require.Len(t, deferred.FieldSet.Values, 1)
 		require.Len(t, deferred.Defers, 2, "a field under two labels is registered under both")
 
@@ -123,6 +125,33 @@ func TestResolveConcurrently(t *testing.T) {
 		// The value is not counted against the enclosing object: it is absent
 		// from the initial response by design, not invalid.
 		assert.Zero(t, out.Invalids)
+	})
+
+	t.Run("leaves only the deferred fields out of the initial response", func(t *testing.T) {
+		t.Parallel()
+
+		ctx, oc := newResolveConcurrentlyTestContext()
+		fields := []CollectedField{
+			collectedField("slow", "label"),
+			collectedField("name"),
+			collectedField("slower", "label"),
+			collectedField("missing"),
+		}
+		out := NewFieldSet(fields)
+		deferred := NewDeferredGroup(ctx)
+
+		for i, field := range fields {
+			resolve := marshalString(field.Alias)
+			if field.Alias == "missing" {
+				resolve = func(context.Context) Marshaler { return Null }
+			}
+			out.ResolveConcurrently(oc, &deferred, i, true, false, resolve)
+		}
+		out.Dispatch(ctx)
+
+		var b bytes.Buffer
+		out.MarshalGQL(&b)
+		assert.JSONEq(t, `{"name":"name","missing":null}`, b.String())
 	})
 
 	t.Run("reuses one view per defer label", func(t *testing.T) {

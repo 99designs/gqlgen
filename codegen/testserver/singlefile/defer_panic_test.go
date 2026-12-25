@@ -88,7 +88,7 @@ func TestDeferPanickingResolver(t *testing.T) {
 		require.Equal(t, "1", initial.Data.DeferSingle.ID)
 		assert.Equal(t, "Defer test 1", initial.Data.DeferSingle.Name)
 		assert.Empty(t, initial.Data.DeferSingle.Values,
-			"the initial response reports a deferred field as null")
+			"the initial response holds no value for a deferred field")
 		assert.Empty(t, initial.Errors, "the panic has not happened yet")
 		assert.True(t, initial.HasNext, "the deferred field keeps the response open")
 

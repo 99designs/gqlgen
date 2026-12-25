@@ -57,7 +57,7 @@ func New() *TestServer {
 								initialResponse = false
 								hasNext := true
 								return &graphql.Response{
-									Data:    []byte(`{"name":null}`),
+									Data:    []byte(`{}`),
 									HasNext: &hasNext,
 								}
 							}

@@ -137,6 +137,30 @@ func TestLayoutFollowSchema(t *testing.T) {
 	require.Contains(t, source, "// AUserHelperFunction implementation")
 }
 
+func TestMultilineResolverParameters(t *testing.T) {
+	const dir = "testdata/followschema"
+	const file = dir + "/out/schema.resolvers.go"
+	original, err := os.ReadFile(file)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, os.WriteFile(file, original, 0o644)) })
+
+	// The first signature still matches the schema. The second has a stale argument.
+	const multiline = "Resolver(\n\tctx context.Context,\n)"
+	source := strings.Replace(string(original), "Resolver(ctx context.Context)", multiline, 1)
+	const name = "Name(ctx context.Context, obj *customresolver.Resolver)"
+	const stale = "Name(\n\tctx context.Context,\n\told int,\n)"
+	source = strings.Replace(source, name, stale, 1)
+	require.Contains(t, source, stale)
+	require.NoError(t, os.WriteFile(file, []byte(source), 0o644))
+
+	testFollowSchemaPersistence(t, dir)
+
+	generated, err := os.ReadFile(file)
+	require.NoError(t, err)
+	require.Contains(t, string(generated), multiline+" (_ *customresolver.Resolver, err error)")
+	require.Contains(t, string(generated), name)
+}
+
 func TestLayoutFollowSchemaWithCustomFilename(t *testing.T) {
 	testFollowSchemaPersistence(t, "testdata/filetemplate")
 

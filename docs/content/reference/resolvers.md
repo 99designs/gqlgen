@@ -308,6 +308,16 @@ root package, the file `directory_resolvers.go` and the type `DirectoryResolvers
 4. Fix the compile errors that `gqlgen generate` reports after the move. Resolvers that use fields of the
    root `Resolver`, or helper functions of the root package, need those in their new package.
 
+### Turning it off
+
+`gqlgen generate` does not move resolvers back into the root package. It stops with an error while
+`directory_resolvers.go` is still there. If you can, revert the commit that turned the option on. Otherwise:
+
+1. Remove `package_per_directory`, delete `directory_resolvers.go`, and remove `DirectoryResolvers` from
+   your root resolver.
+2. Run `gqlgen generate`. The root package gets a new resolver for each field, with `panic` as its body.
+3. Copy your code from the directory packages into these resolvers, then delete the directory packages.
+
 ## Batch resolvers
 
 A field marked with `@goField(batch: true)` — or every resolver field, when

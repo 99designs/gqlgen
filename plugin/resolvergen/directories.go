@@ -89,16 +89,24 @@ func newResolverPackages(
 	if err := loadRewriters(p.all); err != nil {
 		return nil, err
 	}
-	if !cfg.Resolver.PackagePerDirectory {
-		return p, nil
-	}
 
 	filename := filepath.Join(root.dir, directoryResolversFile)
 	content, err := os.ReadFile(filename)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
-	if err == nil && !bytes.HasPrefix(content, []byte(templates.GeneratedCodeHeader)) {
+	isGenerated := bytes.HasPrefix(content, []byte(templates.GeneratedCodeHeader))
+	if !cfg.Resolver.PackagePerDirectory {
+		if isGenerated {
+			return nil, fmt.Errorf(
+				"package_per_directory is off, but %s still calls the directory packages, "+
+					"and generate does not move resolvers back. See \"Turning it off\" in the docs",
+				filename,
+			)
+		}
+		return p, nil
+	}
+	if err == nil && !isGenerated {
 		return nil, fmt.Errorf(
 			"package_per_directory generates %s, move the code that is in it now",
 			filename,

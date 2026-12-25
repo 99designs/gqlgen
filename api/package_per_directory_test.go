@@ -92,6 +92,31 @@ func TestGeneratePackagePerDirectory(t *testing.T) {
 	require.NoFileExists(t, "graph/go-tasks/todo.resolvers.go")
 }
 
+func TestGenerateAfterPackagePerDirectoryIsTurnedOff(t *testing.T) {
+	newPackagePerDirectoryProject(t)
+	cfg, err := config.LoadConfigFromDefaultLocations()
+	require.NoError(t, err)
+	require.NoError(t, Generate(cfg))
+
+	cfg, err = config.LoadConfigFromDefaultLocations()
+	require.NoError(t, err)
+	cfg.Resolver.PackagePerDirectory = false
+	require.ErrorContains(t, Generate(cfg), "generate does not move resolvers back")
+	require.NoFileExists(t, "graph/todo.resolvers.go", "generate must stop before it writes")
+
+	require.NoError(t, os.Remove("graph/directory_resolvers.go"))
+	resolver, err := os.ReadFile("graph/resolver.go")
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile("graph/resolver.go", []byte(
+		strings.Replace(string(resolver), "DirectoryResolvers", "", 1),
+	), 0o644))
+	cfg, err = config.LoadConfigFromDefaultLocations()
+	require.NoError(t, err)
+	cfg.Resolver.PackagePerDirectory = false
+	require.NoError(t, Generate(cfg))
+	require.FileExists(t, "graph/todo.resolvers.go")
+}
+
 func TestGeneratePackagePerDirectoryRefusesToMove(t *testing.T) {
 	tests := map[string]struct {
 		filename     string

@@ -285,6 +285,20 @@ func TestFileUpload(t *testing.T) {
 		)
 	})
 
+	t.Run("fail missing variables map", func(t *testing.T) {
+		operations := `{ "query": "mutation ($file: Upload!) { singleUpload(file: $file) }" }`
+		req := createUploadRequest(t, operations, validMap, validFiles)
+
+		resp := httptest.NewRecorder()
+		h.ServeHTTP(resp, req)
+		require.Equal(t, http.StatusUnprocessableEntity, resp.Code, resp.Body.String())
+		require.JSONEq(
+			t,
+			`{"errors":[{"message":"path is missing \"variables.\" prefix, key: 0, path: variables.file"}],"data":null}`,
+			resp.Body.String(),
+		)
+	})
+
 	t.Run("fail map entry with invalid operations paths prefix", func(t *testing.T) {
 		mapData := `{ "0": ["var.file"] }`
 		req := createUploadRequest(t, validOperations, mapData, validFiles)

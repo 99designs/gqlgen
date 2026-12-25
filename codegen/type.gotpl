@@ -200,6 +200,9 @@
 					{{- if $type.HasEnumValues }}
 						enumValue, ok := {{ $type.EnumMarshalVar $.Config.UseFunctionSyntaxForExecutionContext }}[{{ $v }}]
 						if !ok {
+							{{- /* An unmapped Go value has no enum value to write, so report it as a field
+							   error and return null to propagate it. The non-null check below is skipped,
+							   since a second error for the same path would add nothing. */ -}}
 							graphql.AddErrorf(ctx, {{ printf "%s cannot represent value: %%v" $type.GQL.Name | quote }}, {{ $v }})
 							return {{- if $eventCtx }} ctx,{{- end }} graphql.Null
 						}

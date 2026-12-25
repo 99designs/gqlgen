@@ -15,6 +15,7 @@ import (
 
 func TestValueTypes(t *testing.T) {
 	note := "noted"
+	unmapped := Level(99)
 	items := []Item{
 		{
 			Name:      "a",
@@ -28,6 +29,8 @@ func TestValueTypes(t *testing.T) {
 		{Name: "b", Level: LevelLow, Child: &Item{Name: "c", Level: LevelHigh}},
 		// A Level that has no GraphQL value.
 		{Name: "bad", Level: Level(99)},
+		{Name: "badList", Level: LevelLow, Levels: []Level{LevelLow, Level(99)}},
+		{Name: "badMaybe", Level: LevelLow, MaybeLevel: &unmapped},
 	}
 	resolvers := &Stub{}
 	resolvers.QueryResolver.Items = func(ctx context.Context) ([]Item, error) {
@@ -103,6 +106,22 @@ func TestValueTypes(t *testing.T) {
 			query: `{ item(name: "bad") { name level } }`,
 			want: `{"data":{"item":null},"errors":[{"message":"Level cannot represent value: 99",` +
 				`"path":["item","level"]}]}`,
+		},
+		{
+			// The error names the index of the unmapped element, and NullIfAnyNull
+			// propagates the null of the non-null element through the non-null list.
+			name:  "enum list element without a GraphQL value",
+			query: `{ item(name: "badList") { name levels } }`,
+			want: `{"data":{"item":null},"errors":[{"message":"Level cannot represent value: 99",` +
+				`"path":["item","levels",1]}]}`,
+		},
+		{
+			// A nullable field takes the null itself, so the error does not propagate,
+			// and a nil value is a valid null without an error.
+			name:  "nullable enum value without a GraphQL value",
+			query: `{ bad: item(name: "badMaybe") { name maybeLevel } unset: item(name: "b") { maybeLevel } }`,
+			want: `{"data":{"bad":{"name":"badMaybe","maybeLevel":null},"unset":{"maybeLevel":null}},` +
+				`"errors":[{"message":"Level cannot represent value: 99","path":["bad","maybeLevel"]}]}`,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

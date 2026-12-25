@@ -161,6 +161,8 @@ func (ec *executionContext) childFields_Item(ctx context.Context, field graphql.
 		return graphql.NewChildFieldContext(field, "Item", childFields_String, false, false)
 	case "level":
 		return graphql.NewChildFieldContext(field, "Item", childFields_Level, false, false)
+	case "maybeLevel":
+		return graphql.NewChildFieldContext(field, "Item", childFields_Level, false, false)
 	case "levels":
 		return graphql.NewChildFieldContext(field, "Item", childFields_Level, false, false)
 	case "tags":
@@ -505,6 +507,25 @@ func (ec *executionContext) _Item_level(ctx context.Context, field graphql.Colle
 		ec.marshalNLevel2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚋvaluetypesᚐLevel,
 		true,
 		true,
+	)
+}
+
+func (ec *executionContext) _Item_maybeLevel(ctx context.Context, field graphql.CollectedField, obj *Item) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContext(field, "Item", childFields_Level, false, false)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MaybeLevel, nil
+		},
+		nil,
+
+		ec.marshalOLevel2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋexecbehaviorᚋvaluetypesᚐLevel,
+		true,
+		false,
 	)
 }
 
@@ -1590,6 +1611,11 @@ func (ec *executionContext) _Item(ctx context.Context, sel ast.SelectionSet, obj
 		case "level":
 			out.Values[i] = ec._Item_level(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "maybeLevel":
+			out.Values[i] = ec._Item_maybeLevel(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		case "levels":

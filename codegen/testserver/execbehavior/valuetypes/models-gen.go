@@ -3,14 +3,15 @@
 package valuetypes
 
 type Item struct {
-	Name      string   `json:"name"`
-	Note      *string  `json:"note,omitempty"`
-	Level     Level    `json:"level"`
-	Levels    []Level  `json:"levels"`
-	Tags      []string `json:"tags,omitempty"`
-	Child     *Item    `json:"child,omitempty"`
-	Owner     *Owner   `json:"owner,omitempty"`
-	MainOwner Owner    `json:"mainOwner"`
+	Name       string   `json:"name"`
+	Note       *string  `json:"note,omitempty"`
+	Level      Level    `json:"level"`
+	MaybeLevel *Level   `json:"maybeLevel,omitempty"`
+	Levels     []Level  `json:"levels"`
+	Tags       []string `json:"tags,omitempty"`
+	Child      *Item    `json:"child,omitempty"`
+	Owner      *Owner   `json:"owner,omitempty"`
+	MainOwner  Owner    `json:"mainOwner"`
 }
 
 type ItemInput struct {

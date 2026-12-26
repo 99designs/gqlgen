@@ -199,6 +199,25 @@ func TestWebsocketUpgradeErrorResponseHasFallback(t *testing.T) {
 	assert.JSONEq(t, `{"data":null,"errors":[{"message":"unable to upgrade websocket: custom adapter failed"}]}`, rec.Body.String())
 }
 
+type websocketAcceptErrorWithResponse struct{}
+
+func (websocketAcceptErrorWithResponse) Accept(w http.ResponseWriter, _ *http.Request, _ transport.WebsocketAcceptOptions) (transport.WebsocketConn, error) {
+	http.Error(w, "custom adapter response", http.StatusBadGateway)
+	return nil, errors.New("custom adapter failed")
+}
+
+func TestWebsocketUpgradeErrorResponsePreservesCustomAdapterResponse(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "http://example.com/graphql", nil)
+	req.Header.Set("Connection", "Upgrade")
+	req.Header.Set("Upgrade", "websocket")
+
+	rec := httptest.NewRecorder()
+	transport.Websocket{Implementation: websocketAcceptErrorWithResponse{}}.Do(rec, req, nil)
+
+	assert.Equal(t, http.StatusBadGateway, rec.Code)
+	assert.Equal(t, "custom adapter response\n", rec.Body.String())
+}
+
 func TestWebsocketWithKeepAlive(t *testing.T) {
 	h := testserver.New()
 	h.AddTransport(transport.Websocket{

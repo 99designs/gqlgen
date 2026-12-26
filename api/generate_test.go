@@ -146,6 +146,38 @@ func TestGenerate(t *testing.T) {
 	}
 }
 
+func TestFederationVersion(t *testing.T) {
+	const federation = `@link(url: "https://specs.apollo.dev/federation/v2.9", import: ["@key"])`
+
+	tests := []struct {
+		name    string
+		sources []string
+		want    int
+	}{
+		{"no link", []string{`type Query { a: Int }`}, 1},
+		{"federation 2", []string{`extend schema ` + federation}, 2},
+		{"url after import", []string{`extend schema @link(import: ["@key"],
+			url: "https://specs.apollo.dev/federation/v2.0")`}, 2},
+		{"in another source", []string{`type Query { a: Int }`, `extend schema ` + federation}, 2},
+		{"link without version after it", []string{`extend schema ` + federation + `
+			@link(url: "https://example.com", import: ["@owner"])
+			@composeDirective(name: "@owner")`}, 2},
+		{"link with other version after it", []string{`extend schema ` + federation + `
+			@link(url: "https://example.com/owner/v1.0", import: ["@owner"])
+			@composeDirective(name: "@owner")`}, 2},
+		{"only another link", []string{`@link(url: "https://example.com/owner/v2.0")`}, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var sources []*ast.Source
+			for _, input := range tt.sources {
+				sources = append(sources, &ast.Source{Input: input})
+			}
+			require.Equal(t, tt.want, federationVersion(sources))
+		})
+	}
+}
+
 // TestGenerateValidatesOutput pins the fact that Generate compiles what it generates.
 //
 // The fixture's package contains a file that deliberately does not compile. Validation

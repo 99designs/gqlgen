@@ -104,14 +104,26 @@ By applying a query complexity limit and specifying custom complexity functions 
 
 ## Limiting Request Size
 
-gqlgen parses and validates the GraphQL document before it checks the operation's complexity score. Use parser and HTTP request body limits to bound the input to those earlier stages.
+gqlgen reads, parses and validates the GraphQL document before it checks the operation's complexity score. Each transport limits how many bytes it reads, which bounds the work of those earlier stages.
 
-By default, gqlgen reads up to 15,000 tokens when parsing a GraphQL document. If parsing exceeds that limit, gqlgen returns a `GRAPHQL_PARSE_FAILED` error before validation and complexity scoring. If your API accepts larger documents, configure a higher limit with `srv.SetParserTokenLimit` at startup. Call `srv.SetParserTokenLimit(0)` to restore unlimited parsing.
+| Transport                                                    | Setting                                                | Default           |
+| ------------------------------------------------------------ | ------------------------------------------------------ | ----------------- |
+| `POST`, `GRAPHQL`, `UrlEncodedForm`, `MultipartMixed`, `SSE` | `MaxBodySize`                                          | 4 MiB             |
+| `MultipartForm`                                              | `MaxUploadSize`                                        | 32 MiB            |
+| `Websocket`                                                  | `PayloadReadLimit`                                     | 1 MiB per message |
+| `GET`                                                        | `http.Server.MaxHeaderBytes` (the query is in the URL) | 1 MiB             |
 
-For requests with an HTTP body, wrap the server with [`http.MaxBytesHandler`](https://pkg.go.dev/net/http#MaxBytesHandler) or enforce a body-size limit at your reverse proxy. The body limit covers the entire payload, including JSON variables. The parser limit applies to the GraphQL document across transports.
+A request body over `MaxBodySize` is refused with `413 Content Too Large` before it is decoded or parsed. The limit covers the whole body, including JSON variables. The default leaves room for operations that a federation router expands before sending them to a subgraph. Apollo Router limits client request bodies to 2,000,000 bytes by default.
+
+`NewDefaultServer` adds its transports with their defaults. To use a different limit, build the server with `handler.New` and add the transports yourself:
 
 ```go
-r.Handle("/query", http.MaxBytesHandler(srv, 1<<20)) // 1 MiB
+srv := handler.New(es)
+srv.AddTransport(transport.POST{MaxBodySize: 8 << 20}) // 8 MiB
 ```
 
-Choose a body limit that fits the payloads your clients legitimately send. Keep a complexity limit to cap the estimated cost of executing an operation.
+Zero or a negative value means the default. To accept bodies of any size, set `MaxBodySize` to `math.MaxInt64`.
+
+You can also cap the number of tokens the parser reads with `srv.SetParserTokenLimit`. It is off by default. A document over the limit fails with a `GRAPHQL_PARSE_FAILED` error before validation and complexity scoring. Comments are not counted, and a string literal counts as one token, so the token limit complements a body limit rather than replacing it.
+
+Keep a complexity limit to cap the estimated cost of executing an operation.

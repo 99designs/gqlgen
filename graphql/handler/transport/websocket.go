@@ -113,12 +113,16 @@ func (t Websocket) Supports(r *http.Request) bool {
 }
 
 func (t Websocket) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecutor) {
-	ws, err := t.websocketImplementation().Accept(w, r, WebsocketAcceptOptions{
+	trackedWriter := &websocketResponseWriter{ResponseWriter: w}
+	ws, err := t.websocketImplementation().Accept(trackedWriter, r, WebsocketAcceptOptions{
 		ResponseHeader: http.Header{},
 		Subprotocols:   supportedSubprotocols,
 	})
 	if err != nil {
 		log.Printf("unable to upgrade %T to websocket %s: ", w, err.Error())
+		if !trackedWriter.written {
+			SendErrorf(w, http.StatusInternalServerError, "unable to upgrade websocket: %s", err)
+		}
 		return
 	}
 
@@ -164,6 +168,27 @@ func (t Websocket) Do(w http.ResponseWriter, r *http.Request, exec graphql.Graph
 	}
 
 	conn.run()
+}
+
+// websocketResponseWriter records whether an adapter has already sent an HTTP response.
+// Unwrap keeps optional ResponseWriter capabilities available to adapters that support them.
+type websocketResponseWriter struct {
+	http.ResponseWriter
+	written bool
+}
+
+func (w *websocketResponseWriter) WriteHeader(code int) {
+	w.written = true
+	w.ResponseWriter.WriteHeader(code)
+}
+
+func (w *websocketResponseWriter) Write(p []byte) (int, error) {
+	w.written = true
+	return w.ResponseWriter.Write(p)
+}
+
+func (w *websocketResponseWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
 }
 
 func (t Websocket) websocketImplementation() WebsocketImplementation {

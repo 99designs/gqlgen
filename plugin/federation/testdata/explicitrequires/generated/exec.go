@@ -175,7 +175,7 @@ type World @key(fields: "hello { name } foo   ") {
 type Person @key(fields: "name"){
     name: String!
     gender: Gender!
-    welcomeMessage: String @requires(fields:"gender { ... on Male {description} ... on Female {description}}")
+    welcomeMessage: String @requires(fields:"gender { __typename ... on Male {description} ... on Female {description}}")
 }
 
 union Gender = Male | Female

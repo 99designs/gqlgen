@@ -238,7 +238,7 @@ type Person @key(fields: "name") {
     gender: Gender!
     welcomeMessage: String
         @requires(
-            fields: "gender { ... on Male {description} ... on Female {description}}"
+            fields: "gender { __typename ... on Male {description} ... on Female {description}}"
         )
 }
 

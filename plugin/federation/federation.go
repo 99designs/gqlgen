@@ -604,12 +604,9 @@ func (f *Federation) GenerateCode(data *codegen.Data) error {
 				typeString := strings.Split(obj.Type.String(), ".")
 				requiresImports[strings.Join(typeString[:len(typeString)-1], ".")] = true
 
-				if containsUnionField(reqField) {
-					continue
+				if err := populateRequiresFieldType(e, reqField, obj, data.Objects); err != nil {
+					return err
 				}
-
-				cgField := reqField.Field.TypeReference(obj, data.Objects)
-				reqField.Type = cgField.TypeReference
 			}
 			// add type info to entity
 			e.Type = obj.Type
@@ -687,13 +684,28 @@ func (f *Federation) GenerateCode(data *codegen.Data) error {
 	})
 }
 
-func containsUnionField(reqField *Requires) bool {
-	for _, requireFields := range reqField.Field {
-		if strings.HasPrefix(requireFields, "... on") {
-			return true
+// populateRequiresFieldType binds the Go field used to unmarshal a required value.
+// Inline fragments and __typename do not name Go fields. Explicit and computed
+// resolvers read the representation directly, without a generated assignment.
+func populateRequiresFieldType(
+	entity *Entity,
+	req *Requires,
+	obj *codegen.Object,
+	objects codegen.Objects,
+) error {
+	for _, part := range req.Field {
+		if part == "__typename" || strings.HasPrefix(part, "... on ") {
+			if req.Computed || entity.IsExplicitRequires() {
+				return nil
+			}
+			return fmt.Errorf(
+				"entity %q: @requires selection %q needs explicit_requires or computed_requires",
+				entity.Name, selectionText([][]string{req.Field}),
+			)
 		}
 	}
-	return false
+	req.Type = req.Field.TypeReference(obj, objects).TypeReference
+	return nil
 }
 
 // fieldByName returns obj's field with the given GraphQL name, or nil.

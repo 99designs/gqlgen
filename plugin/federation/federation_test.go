@@ -552,6 +552,36 @@ func TestMultiWithOmitSliceElemPointersCfg(t *testing.T) {
 	})
 }
 
+func TestRequiresUnionSelection(t *testing.T) {
+	t.Parallel()
+
+	for _, selection := range []string{
+		"detail { item { __typename } }",
+		"detail { item { ... on Book { title } } }",
+	} {
+		t.Run(selection, func(t *testing.T) {
+			paths := fieldset.New(selection, nil)
+			require.Len(t, paths, 1)
+
+			entity := &Entity{Name: "Product", RequiresStrategy: RequiresDefault}
+			req := &Requires{Field: paths[0]}
+			err := populateRequiresFieldType(entity, req, nil, nil)
+			require.ErrorContains(t, err, "Product")
+			require.ErrorContains(t, err, selection)
+			require.ErrorContains(t, err, "explicit_requires or computed_requires")
+
+			req.Computed = true
+			require.NoError(t, populateRequiresFieldType(entity, req, nil, nil))
+			require.Nil(t, req.Type)
+
+			req.Computed = false
+			entity.RequiresStrategy = RequiresExplicit
+			require.NoError(t, populateRequiresFieldType(entity, req, nil, nil))
+			require.Nil(t, req.Type)
+		})
+	}
+}
+
 func TestHandlesRequiresArgumentCorrectlyIfNoSpace(t *testing.T) {
 	requiresFieldSet := fieldset.New("foo bar baz(limit:4)", nil)
 	assert.Len(t, requiresFieldSet, 3)

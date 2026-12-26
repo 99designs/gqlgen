@@ -222,6 +222,10 @@ data reach the resolver?* — so each entity uses **exactly one**:
 | Computed | `computed_requires` | `@computedRequires` (per field) | Delivered to standalone field resolvers via a `federationRequires` argument (Federation 2 only). |
 | Preloaded | `preloaded_requires` | `"preloaded"` | Unmarshaled onto the resolver's *input* representation, before the resolver runs, so a multi resolver sees every entity's `@requires` data at once. Per key, flat scalar/enum fields only, and requires `multi`; with [one resolver per entity](#one-resolver-per-entity), any entity, nested and list fields included. |
 
+For a union selection such as `@requires(fields: "item { __typename ... on Book { title } }")`,
+use an explicit or computed resolver. Both receive the representation as a map,
+so the resolver can read `__typename` to identify the union member.
+
 The package option sets the **default** for the whole subgraph. The `requires:`
 argument on `@entityResolver` overrides that default **per entity**, choosing
 among `default`, `explicit`, and `preloaded`. (`computed` is not a `requires:`

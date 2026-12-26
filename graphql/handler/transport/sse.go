@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -21,6 +22,12 @@ type (
 		KeepAlivePingInterval time.Duration
 		// MinEventInterval optionally paces SSE event frames for high-throughput streams.
 		MinEventInterval time.Duration
+
+		// MaxBodySize is the maximum size, in bytes, of a request body. A longer
+		// body is refused with 413 Content Too Large before it is decoded or
+		// parsed. Zero or a negative value means 4 MiB. To accept bodies of any
+		// size, set it to math.MaxInt64.
+		MaxBodySize int64
 	}
 
 	sseConnection struct {
@@ -66,8 +73,11 @@ func (t SSE) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecut
 	params := &graphql.RawParams{}
 	start := graphql.Now()
 
-	bodyString, err := getRequestBody(r)
+	body, err := readRequestBody(w, r, t.MaxBodySize)
 	if err != nil {
+		if isBodyTooLarge(err) {
+			w.WriteHeader(http.StatusRequestEntityTooLarge)
+		}
 		gqlErr := gqlerror.Errorf("could not get json request body: %+v", err)
 		resp := exec.DispatchError(ctx, gqlerror.List{gqlErr})
 		log.Printf("could not get json request body: %+v", err.Error())
@@ -75,16 +85,16 @@ func (t SSE) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecut
 		return
 	}
 
-	bodyReader := io.NopCloser(strings.NewReader(bodyString))
+	bodyReader := bytes.NewReader(body)
 	if err = jsonDecode(bodyReader, params); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		gqlErr := gqlerror.Errorf(
 			"json request body could not be decoded: %+v body:%s",
 			err,
-			bodyString,
+			body,
 		)
 		resp := exec.DispatchError(ctx, gqlerror.List{gqlErr})
-		log.Printf("decoding error: %+v body:%s", err.Error(), bodyString)
+		log.Printf("decoding error: %+v body:%s", err.Error(), body)
 		writeJson(w, resp)
 		return
 	}

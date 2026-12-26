@@ -18,6 +18,12 @@ type GRAPHQL struct {
 	// Map of all headers that are added to graphql response. If not
 	// set, only one header: Content-Type: application/json will be set.
 	ResponseHeaders map[string][]string
+
+	// MaxBodySize is the maximum size, in bytes, of a request body. A longer
+	// body is refused with 413 Content Too Large before it is decoded or
+	// parsed. Zero or a negative value means 4 MiB. To accept bodies of any
+	// size, set it to math.MaxInt64.
+	MaxBodySize int64
 }
 
 var _ graphql.Transport = GRAPHQL{}
@@ -41,15 +47,18 @@ func (h GRAPHQL) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphEx
 	params := &graphql.RawParams{}
 	start := graphql.Now()
 
-	bodyString, err := getRequestBody(r)
+	body, err := readRequestBody(w, r, h.MaxBodySize)
 	if err != nil {
+		if isBodyTooLarge(err) {
+			w.WriteHeader(http.StatusRequestEntityTooLarge)
+		}
 		gqlErr := gqlerror.Errorf("could not get request body: %+v", err)
 		resp := exec.DispatchError(ctx, gqlerror.List{gqlErr})
 		writeJson(w, resp)
 		return
 	}
 
-	params.Query, err = cleanupBody(bodyString)
+	params.Query, err = cleanupBody(string(body))
 	if err != nil {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		gqlErr := gqlerror.Errorf("could not cleanup body: %+v", err)

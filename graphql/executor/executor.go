@@ -237,6 +237,10 @@ func (e *Executor) SetRecoverFunc(f graphql.RecoverFunc) {
 	e.recoverFunc = f
 }
 
+// SetParserTokenLimit sets the maximum number of tokens read when parsing a
+// GraphQL document. The default of zero means no limit. Comments are not
+// counted, and a string literal counts as one token, so the limit does not
+// bound the document's size in bytes. Configure it before serving requests.
 func (e *Executor) SetParserTokenLimit(limit int) {
 	e.parserTokenLimit = limit
 }

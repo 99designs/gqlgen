@@ -2,6 +2,7 @@ package transport
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -23,6 +24,12 @@ type POST struct {
 	// as the response content type
 	// when the Accept header is empty or 'application/*' or '*/*'.
 	UseGrapQLResponseJsonByDefault bool
+
+	// MaxBodySize is the maximum size, in bytes, of a request body. A longer
+	// body is refused with 413 Content Too Large before it is decoded or
+	// parsed. Zero or a negative value means 4 MiB. To accept bodies of any
+	// size, set it to math.MaxInt64.
+	MaxBodySize int64
 }
 
 var _ graphql.Transport = POST{}
@@ -40,15 +47,40 @@ func (h POST) Supports(r *http.Request) bool {
 	return r.Method == http.MethodPost && mediaType == "application/json"
 }
 
-func getRequestBody(r *http.Request) (string, error) {
+// defaultMaxBodySize is the request body limit used by the transports whose
+// MaxBodySize is zero or negative. It leaves room for operations that a
+// federation router expands before forwarding them to a subgraph: Apollo
+// Router limits client request bodies to 2,000,000 bytes by default.
+const defaultMaxBodySize = 4 << 20
+
+// readRequestBody reads the whole request body, failing with an error that
+// isBodyTooLarge reports when the body is longer than limit bytes. A limit of
+// zero or less means defaultMaxBodySize. Reading past the limit also tells the
+// server to close the connection, so the client can't keep streaming.
+func readRequestBody(w http.ResponseWriter, r *http.Request, limit int64) ([]byte, error) {
 	if r == nil || r.Body == nil {
-		return "", nil
+		return nil, nil
 	}
-	body, err := io.ReadAll(r.Body)
+	if limit <= 0 {
+		limit = defaultMaxBodySize
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
+	if isBodyTooLarge(err) {
+		// Naming the limit lets an operator tell a limit that is too tight
+		// from a client that sent too much.
+		return nil, fmt.Errorf("request body is larger than %d bytes: %w", limit, err)
+	}
 	if err != nil {
-		return "", fmt.Errorf("unable to get Request Body %w", err)
+		return nil, fmt.Errorf("unable to get Request Body %w", err)
 	}
-	return string(body), nil
+	return body, nil
+}
+
+// isBodyTooLarge reports whether err came from a request body that exceeded
+// its transport's MaxBodySize.
+func isBodyTooLarge(err error) bool {
+	var maxBytesErr *http.MaxBytesError
+	return errors.As(err, &maxBytesErr)
 }
 
 var pool = sync.Pool{
@@ -84,8 +116,11 @@ func (h POST) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecu
 	}()
 	start := graphql.Now()
 
-	bodyBytes, err := io.ReadAll(r.Body)
+	bodyBytes, err := readRequestBody(w, r, h.MaxBodySize)
 	if err != nil {
+		if isBodyTooLarge(err) {
+			w.WriteHeader(http.StatusRequestEntityTooLarge)
+		}
 		gqlErr := gqlerror.Errorf("could not read request body: %+v", err)
 		resp := exec.DispatchError(ctx, gqlerror.List{gqlErr})
 		writeJson(w, resp)

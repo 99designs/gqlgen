@@ -181,6 +181,24 @@ func TestWebsocketUpgradeErrorResponseIsNotOverwritten(t *testing.T) {
 	)
 }
 
+type websocketAcceptError struct{}
+
+func (websocketAcceptError) Accept(http.ResponseWriter, *http.Request, transport.WebsocketAcceptOptions) (transport.WebsocketConn, error) {
+	return nil, errors.New("custom adapter failed")
+}
+
+func TestWebsocketUpgradeErrorResponseHasFallback(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "http://example.com/graphql", nil)
+	req.Header.Set("Connection", "Upgrade")
+	req.Header.Set("Upgrade", "websocket")
+
+	rec := httptest.NewRecorder()
+	transport.Websocket{Implementation: websocketAcceptError{}}.Do(rec, req, nil)
+
+	assert.Equal(t, http.StatusInternalServerError, rec.Code)
+	assert.JSONEq(t, `{"data":null,"errors":[{"message":"unable to upgrade websocket: custom adapter failed"}]}`, rec.Body.String())
+}
+
 func TestWebsocketWithKeepAlive(t *testing.T) {
 	h := testserver.New()
 	h.AddTransport(transport.Websocket{

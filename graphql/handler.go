@@ -139,25 +139,23 @@ type Status int
 // The multipart request spec has clients send a placeholder, usually null, at each file's
 // position in operations, and AddUpload replaces it. When the last segment of path names an
 // object key that operations lacks, AddUpload adds the key, as the spec's reference server
-// graphql-upload does; every earlier segment must already exist. It returns an error,
-// leaving p.Variables unchanged, when path doesn't start with "variables.", when operations
-// has no variables, when a segment before the last is missing or null, or when a segment is
+// graphql-upload does; for the same reason it creates p.Variables when operations has no
+// variables and path puts the file directly in it. Every earlier segment must already
+// exist. It returns an error, leaving p.Variables unchanged, when path doesn't start with
+// "variables.", when a segment before the last is missing or null, or when a segment is
 // out of range or of the wrong type.
 func (p *RawParams) AddUpload(upload Upload, key, path string) *gqlerror.Error {
 	if !strings.HasPrefix(path, "variables.") {
 		return gqlerror.Errorf("invalid operations paths for key %s", key)
 	}
-	// JSON decoding gives a nil map for both an absent and a null "variables",
-	// so the message can't say which one the client sent.
-	if p.Variables == nil {
-		return gqlerror.Errorf(
-			"invalid operations path for key %s, path: %s: operations has no variables",
-			key,
-			path,
-		)
-	}
 
-	var ptr any = p.Variables
+	// Walk a stand-in for a nil p.Variables, and keep it only once the upload is stored in
+	// it, so a failed path leaves p.Variables nil.
+	variables := p.Variables
+	if variables == nil {
+		variables = map[string]any{}
+	}
+	var ptr any = variables
 	parts := strings.Split(path, ".")
 
 	// skip the first part (variables) because we started there
@@ -203,5 +201,6 @@ func (p *RawParams) AddUpload(upload Upload, key, path string) *gqlerror.Error {
 		}
 	}
 
+	p.Variables = variables
 	return nil
 }

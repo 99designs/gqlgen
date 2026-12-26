@@ -70,6 +70,33 @@ func TestFileUpload(t *testing.T) {
 		require.JSONEq(t, `{"data":{"singleUpload":"test"}}`, resp.Body.String())
 	})
 
+	t.Run("valid single file upload without operations variables", func(t *testing.T) {
+		// As with graphql-upload, a file placed directly in variables creates them.
+		es.ExecFunc = func(ctx context.Context) graphql.ResponseHandler {
+			upload, ok := graphql.GetOperationContext(ctx).Variables["file"].(graphql.Upload)
+			require.True(t, ok)
+			require.Equal(t, "a.txt", upload.Filename)
+			return graphql.OneShot(&graphql.Response{Data: []byte(`{"singleUpload":"test"}`)})
+		}
+
+		operations := `{ "query": "mutation ($file: Upload!) { singleUpload(file: $file) }" }`
+		mapData := `{ "0": ["variables.file"] }`
+		files := []file{
+			{
+				mapKey:      "0",
+				name:        "a.txt",
+				content:     "test1",
+				contentType: "text/plain",
+			},
+		}
+		req := createUploadRequest(t, operations, mapData, files)
+
+		resp := httptest.NewRecorder()
+		h.ServeHTTP(resp, req)
+		require.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
+		require.JSONEq(t, `{"data":{"singleUpload":"test"}}`, resp.Body.String())
+	})
+
 	t.Run("valid single file upload with payload", func(t *testing.T) {
 		es.ExecFunc = func(ctx context.Context) graphql.ResponseHandler {
 			op := graphql.GetOperationContext(ctx).Operation
@@ -286,16 +313,17 @@ func TestFileUpload(t *testing.T) {
 		)
 	})
 
-	t.Run("fail map entry for operations without variables", func(t *testing.T) {
-		operations := `{ "query": "mutation ($file: Upload!) { singleUpload(file: $file) }" }`
-		req := createUploadRequest(t, operations, validMap, validFiles)
+	t.Run("fail nested map entry for operations without variables", func(t *testing.T) {
+		operations := `{ "query": "mutation ($req: UploadFile!) { singleUploadWithPayload(req: $req) }" }`
+		mapData := `{ "0": ["variables.req.file"] }`
+		req := createUploadRequest(t, operations, mapData, validFiles)
 
 		resp := httptest.NewRecorder()
 		h.ServeHTTP(resp, req)
 		require.Equal(t, http.StatusUnprocessableEntity, resp.Code, resp.Body.String())
 		require.JSONEq(
 			t,
-			`{"errors":[{"message":"invalid operations path for key 0, path: variables.file: operations has no variables"}],"data":null}`,
+			`{"errors":[{"message":"invalid operations path for key 0, path: variables.req.file: variables.req not found"}],"data":null}`,
 			resp.Body.String(),
 		)
 	})

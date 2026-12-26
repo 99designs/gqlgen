@@ -89,6 +89,16 @@ func TestAddUploadToOperations(t *testing.T) {
 		require.Equal(t, map[string]any{"file": upload}, request.Variables)
 	})
 
+	t.Run("valid variable without operations variables", func(t *testing.T) {
+		// As with graphql-upload, a file placed directly in variables creates them.
+		request := &RawParams{}
+		upload := Upload{Filename: "a.txt"}
+
+		err := request.AddUpload(upload, key, "variables.file")
+		require.Equal(t, (*gqlerror.Error)(nil), err)
+		require.Equal(t, map[string]any{"file": upload}, request.Variables)
+	})
+
 	t.Run("valid variable missing from operations", func(t *testing.T) {
 		// A client that leaves out the placeholder still works, as with graphql-upload.
 		request := &RawParams{
@@ -116,10 +126,15 @@ func TestAddUploadInvalidPath(t *testing.T) {
 		path      string
 		wantErr   string
 	}{
-		"no variables": {
+		"no variables, nested path": {
 			variables: func() map[string]any { return nil },
-			path:      "variables.file",
-			wantErr:   "input: invalid operations path for key 0, path: variables.file: operations has no variables",
+			path:      "variables.input.file",
+			wantErr:   "input: invalid operations path for key 0, path: variables.input.file: variables.input not found",
+		},
+		"no variables, list index": {
+			variables: func() map[string]any { return nil },
+			path:      "variables.0",
+			wantErr:   "input: invalid operations path for key 0, path: variables.0",
 		},
 		"null object": {
 			variables: func() map[string]any { return map[string]any{"input": nil} },

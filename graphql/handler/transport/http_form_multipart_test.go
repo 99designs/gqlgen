@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/textproto"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -351,4 +352,109 @@ func createUploadRequest(t *testing.T, operations, mapData string, files []file)
 
 	req.Header.Set("Content-Type", bodyWriter.FormDataContentType())
 	return req
+}
+
+func TestFileUploadContentTypeLength(t *testing.T) {
+	es := &graphql.ExecutableSchemaMock{
+		ExecFunc: func(ctx context.Context) graphql.ResponseHandler {
+			return graphql.OneShot(&graphql.Response{Data: []byte(`{"singleUpload":"test"}`)})
+		},
+		SchemaFunc: func() *ast.Schema {
+			return gqlparser.MustLoadSchema(&ast.Source{Input: `
+				type Mutation {
+					singleUpload(file: Upload!): String!
+				}
+				scalar Upload
+			`})
+		},
+	}
+	operations := `{ "query": "mutation ($file: Upload!) { singleUpload(file: $file) }", "variables": { "file": null } }`
+	mapData := `{ "0": ["variables.file"] }`
+	files := []file{{mapKey: "0", name: "a.txt", content: "test1", contentType: "text/plain"}}
+
+	// withParams appends n parameters to the Content-Type of a valid upload, so
+	// that only the length of the header differs from an ordinary request.
+	withParams := func(t *testing.T, n int) *http.Request {
+		t.Helper()
+		req := createUploadRequest(t, operations, mapData, files)
+		var contentType strings.Builder
+		contentType.WriteString(req.Header.Get("Content-Type"))
+		for i := range n {
+			fmt.Fprintf(&contentType, "; p%d=v", i)
+		}
+		req.Header.Set("Content-Type", contentType.String())
+		return req
+	}
+
+	tests := []struct {
+		name     string
+		maxLen   int
+		params   int
+		wantCode int
+		wantBody string
+	}{
+		{
+			name:     "default limit accepts an ordinary header",
+			wantCode: http.StatusOK,
+			wantBody: `{"data":{"singleUpload":"test"}}`,
+		},
+		{
+			name:     "default limit refuses a long header",
+			params:   200,
+			wantCode: http.StatusRequestHeaderFieldsTooLarge,
+			wantBody: `{"errors":[{"message":"failed to parse multipart form, ` +
+				`Content-Type header too large"}],"data":null}`,
+		},
+		{
+			name:     "negative limit uses the default",
+			maxLen:   -1,
+			params:   200,
+			wantCode: http.StatusRequestHeaderFieldsTooLarge,
+			wantBody: `{"errors":[{"message":"failed to parse multipart form, ` +
+				`Content-Type header too large"}],"data":null}`,
+		},
+		{
+			name:     "larger limit accepts a long header",
+			maxLen:   1 << 20,
+			params:   200,
+			wantCode: http.StatusOK,
+			wantBody: `{"data":{"singleUpload":"test"}}`,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			h := handler.New(es)
+			h.AddTransport(transport.MultipartForm{MaxContentTypeLength: tc.maxLen})
+
+			resp := httptest.NewRecorder()
+			h.ServeHTTP(resp, withParams(t, tc.params))
+			require.Equal(t, tc.wantCode, resp.Code, resp.Body.String())
+			require.JSONEq(t, tc.wantBody, resp.Body.String())
+		})
+	}
+}
+
+// The client chooses the Content-Type, so refusing a long one must not allocate in
+// proportion to the number of parameters in it, as net/http's parse of it does.
+func TestFileUploadContentTypeAllocs(t *testing.T) {
+	const params = 10000
+	var contentType strings.Builder
+	contentType.WriteString("multipart/form-data; boundary=x")
+	for i := range params {
+		fmt.Fprintf(&contentType, "; p%d*0=v", i)
+	}
+	r := httptest.NewRequest(http.MethodPost, "/graphql", http.NoBody)
+	r.Header.Set("Content-Type", contentType.String())
+
+	f := transport.MultipartForm{}
+	require.True(t, f.Supports(r))
+
+	// Each run needs its own request: net/http refuses a second MultipartReader
+	// call on a request without parsing the header again.
+	allocs := testing.AllocsPerRun(10, func() {
+		f.Do(httptest.NewRecorder(), r.Clone(t.Context()), nil)
+	})
+	// About 20 with the limit, and about 70000 when net/http parses the header.
+	require.LessOrEqualf(t, allocs, 100.0, "Do with %d parameters in Content-Type", params)
 }

@@ -25,12 +25,14 @@ srv := handler.New(generated.NewExecutableSchema(c))
 srv.AddTransport(transport.MultipartForm{})
 ```
 
-There are two options particularly relevant for uploading files:
+There are three options particularly relevant for uploading files:
 
 - `MaxUploadSize` \
   MaxUploadSize sets the maximum number of bytes used to parse a request body as multipart/form-data.
 - `MaxMemory` \
   MaxMemory defines the maximum number of bytes used to parse a request body as multipart/form-data in memory, with the remainder stored on disk in temporary files.
+- `MaxContentTypeLength` \
+  MaxContentTypeLength sets the maximum length, in bytes, of the Content-Type header of a request. A longer header is refused with 431 Request Header Fields Too Large before it is parsed. The default is 1024, which leaves room for a boundary of up to 70 characters and other parameters.
 
 # Examples
 

@@ -14160,11 +14160,6 @@ func (ec *executionContext) _Animal(ctx context.Context, sel ast.SelectionSet, o
 			return graphql.Null
 		}
 		return ec._Horse(ctx, sel, obj)
-	case Mammalian:
-		if obj == nil {
-			return graphql.Null
-		}
-		return ec._Mammalian(ctx, sel, obj)
 	case Dog:
 		return ec._Dog(ctx, sel, &obj)
 	case *Dog:

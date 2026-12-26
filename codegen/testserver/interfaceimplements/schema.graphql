@@ -1,0 +1,32 @@
+# Node is bound to an empty Go interface and Captioned, an interface
+# implementing it, to a Go interface: Node's type switch must have no
+# *Captioned case, which would not compile (#4442).
+interface Node {
+  id: ID!
+}
+
+interface Captioned implements Node {
+  id: ID!
+  caption: String!
+}
+
+type Post implements Node & Captioned {
+  id: ID!
+  caption: String!
+}
+
+# Article is not Captioned, though its Go type satisfies the Captioned Go
+# interface; a Captioned case in Node's type switch would take it first.
+type Article implements Node {
+  id: ID!
+  caption: String!
+}
+
+# Photo is an object bound to a Go interface.
+type Photo implements Node {
+  id: ID!
+}
+
+type Query {
+  node(id: ID!): Node
+}

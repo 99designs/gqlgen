@@ -1,0 +1,27 @@
+schema:
+  - "*.graphql"
+skip_validation: true
+exec:
+  layout: follow-schema
+  dir: .
+  package: interfaceimplements
+model:
+  filename: models-gen.go
+  package: interfaceimplements
+resolver:
+  layout: follow-schema
+  dir: .
+  package: interfaceimplements
+  type: Resolver
+
+models:
+  Node:
+    model: github.com/99designs/gqlgen/codegen/testserver/interfaceimplements.Node
+  Captioned:
+    model: github.com/99designs/gqlgen/codegen/testserver/interfaceimplements.Captioned
+  Post:
+    model: github.com/99designs/gqlgen/codegen/testserver/interfaceimplements.Post
+  Photo:
+    model: github.com/99designs/gqlgen/codegen/testserver/interfaceimplements.Photo
+  Article:
+    model: github.com/99designs/gqlgen/codegen/testserver/interfaceimplements.Article

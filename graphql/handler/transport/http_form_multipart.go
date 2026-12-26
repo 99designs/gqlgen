@@ -3,7 +3,6 @@ package transport
 import (
 	"encoding/json"
 	"io"
-	"mime"
 	"net/http"
 	"os"
 
@@ -22,6 +21,14 @@ type MultipartForm struct {
 	// temporary files.
 	MaxMemory int64
 
+	// MaxContentTypeLength sets the maximum length, in bytes, of the Content-Type
+	// header of a request. A longer header is refused with 431 Request Header
+	// Fields Too Large before it is parsed: net/http parses every parameter of
+	// it, and allocates many times the size of a header with a large number of
+	// them. Zero or a negative value means 1024, which leaves room for a
+	// boundary of up to 70 characters and other parameters.
+	MaxContentTypeLength int
+
 	// Map of all headers that are added to graphql response. If not
 	// set, only one header: Content-Type: application/json will be set.
 	ResponseHeaders map[string][]string
@@ -34,7 +41,7 @@ func (f MultipartForm) Supports(r *http.Request) bool {
 		return false
 	}
 
-	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	mediaType, err := parseMediaType(r.Header.Get("Content-Type"))
 	if err != nil {
 		return false
 	}
@@ -56,12 +63,24 @@ func (f MultipartForm) maxMemory() int64 {
 	return f.MaxMemory
 }
 
+func (f MultipartForm) maxContentTypeLength() int {
+	if f.MaxContentTypeLength <= 0 {
+		return 1024
+	}
+	return f.MaxContentTypeLength
+}
+
 func (f MultipartForm) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecutor) {
 	writeHeaders(w, f.ResponseHeaders)
 
 	start := graphql.Now()
 
 	var err error
+	if len(r.Header.Get("Content-Type")) > f.maxContentTypeLength() {
+		w.WriteHeader(http.StatusRequestHeaderFieldsTooLarge)
+		writeJsonError(w, "failed to parse multipart form, Content-Type header too large")
+		return
+	}
 	if r.ContentLength > f.maxUploadSize() {
 		w.WriteHeader(http.StatusRequestEntityTooLarge)
 		writeJsonError(w, "failed to parse multipart form, request body too large")

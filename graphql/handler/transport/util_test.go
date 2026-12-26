@@ -99,23 +99,29 @@ func TestDetermineResponseContentTypeAcceptAllocs(t *testing.T) {
 		fmt.Fprintf(&accept, "; p%d*0=v", i)
 	}
 
-	r := httptest.NewRequest(http.MethodPost, "/graphql", nil)
+	r := httptest.NewRequest(http.MethodPost, "/graphql", http.NoBody)
 	r.Header.Set("Accept", accept.String())
 
-	assert.Equal(t, acceptApplicationJson, determineResponseContentType(nil, r, false))
+	assert.Equal(t, "application/json", determineResponseContentType(nil, r, false))
 
 	allocs := testing.AllocsPerRun(10, func() {
 		_ = determineResponseContentType(nil, r, false)
 	})
-	assert.LessOrEqualf(t, allocs, 20.0, "determineResponseContentType with %d Accept parameters", params)
+	assert.LessOrEqualf(
+		t,
+		allocs,
+		20.0,
+		"determineResponseContentType with %d Accept parameters",
+		params,
+	)
 }
 
 func TestDetermineResponseContentTypeMalformedParamPrecedence(t *testing.T) {
-	r := httptest.NewRequest(http.MethodPost, "/graphql", nil)
+	r := httptest.NewRequest(http.MethodPost, "/graphql", http.NoBody)
 	// A malformed parameter on the first Accept token must not skip it in favor
 	// of a later token; parseMediaType keeps the type before the first ";".
 	r.Header.Set("Accept", "application/json; broken, application/graphql-response+json")
 
-	assert.Equal(t, acceptApplicationJson, determineResponseContentType(nil, r, false))
-	assert.Equal(t, acceptApplicationJson, determineResponseContentType(nil, r, true))
+	assert.Equal(t, "application/json", determineResponseContentType(nil, r, false))
+	assert.Equal(t, "application/json", determineResponseContentType(nil, r, true))
 }

@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -114,7 +115,14 @@ func (t Websocket) Supports(r *http.Request) bool {
 
 func (t Websocket) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecutor) {
 	trackedWriter := &websocketResponseWriter{ResponseWriter: w}
-	ws, err := t.websocketImplementation().Accept(trackedWriter, r, WebsocketAcceptOptions{
+	var adapterWriter http.ResponseWriter = trackedWriter
+	if hijacker, ok := w.(http.Hijacker); ok {
+		adapterWriter = &websocketHijackWriter{
+			websocketResponseWriter: trackedWriter,
+			hijacker:                hijacker,
+		}
+	}
+	ws, err := t.websocketImplementation().Accept(adapterWriter, r, WebsocketAcceptOptions{
 		ResponseHeader: http.Header{},
 		Subprotocols:   supportedSubprotocols,
 	})
@@ -171,7 +179,7 @@ func (t Websocket) Do(w http.ResponseWriter, r *http.Request, exec graphql.Graph
 }
 
 // websocketResponseWriter records whether an adapter has already sent an HTTP response.
-// Unwrap keeps optional ResponseWriter capabilities available to adapters that support them.
+// Unwrap keeps the underlying writer available to http.ResponseController.
 type websocketResponseWriter struct {
 	http.ResponseWriter
 	written bool
@@ -189,6 +197,19 @@ func (w *websocketResponseWriter) Write(p []byte) (int, error) {
 
 func (w *websocketResponseWriter) Unwrap() http.ResponseWriter {
 	return w.ResponseWriter
+}
+
+type websocketHijackWriter struct {
+	*websocketResponseWriter
+	hijacker http.Hijacker
+}
+
+func (w *websocketHijackWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	conn, buffer, err := w.hijacker.Hijack()
+	if err == nil {
+		w.written = true
+	}
+	return conn, buffer, err
 }
 
 func (t Websocket) websocketImplementation() WebsocketImplementation {

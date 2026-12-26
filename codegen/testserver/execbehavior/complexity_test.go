@@ -91,25 +91,17 @@ func TestComplexity(t *testing.T) {
 		require.JSONEq(t, exceeds("3"), got)
 	})
 
-	// KNOWN BUG: calculating the complexity parses the arguments with their directives,
-	// so a directive of the schema runs once for the complexity, even when the operation
-	// is then rejected, and once more when the field resolves.
-	// Expected: the directive runs once, when the field resolves, because argument
-	// directives belong to executing the field and may check permissions or have other
-	// side effects.
-	// Issue: https://github.com/99designs/gqlgen/issues/4461
-	t.Run("argument directives run when complexity parses arguments", func(t *testing.T) {
-		got, p := complexity(t, `{ wrongTypeArg(value: "v") }`)
-		require.JSONEq(t, exceeds("1000"), got)
-		require.Equal(t, 1, p.directiveCalls)
-		require.Equal(t, 1, p.wrongTypeArgCalls)
-	})
+	t.Run(
+		"argument directives do not run when complexity rejects the operation",
+		func(t *testing.T) {
+			got, p := complexity(t, `{ wrongTypeArg(value: "v") }`)
+			require.JSONEq(t, exceeds("1000"), got)
+			require.Equal(t, 0, p.directiveCalls)
+			require.Equal(t, 1, p.wrongTypeArgCalls)
+		},
+	)
 
-	// KNOWN BUG: as above, the directive runs once for the complexity and once more when
-	// the field resolves.
-	// Expected: the directive runs once, for the same reason.
-	// Issue: https://github.com/99designs/gqlgen/issues/4461
-	t.Run("argument directives run twice when the operation is accepted", func(t *testing.T) {
+	t.Run("argument directives run once when the operation is accepted", func(t *testing.T) {
 		resolvers := &Stub{}
 		resolvers.QueryResolver.WrongTypeArg = func(ctx context.Context, value *string) (*string, error) {
 			return value, nil
@@ -117,6 +109,6 @@ func TestComplexity(t *testing.T) {
 		srv, p := newComplexityServer(resolvers, 10000)
 		got := post(t, srv, `{ wrongTypeArg(value: "v") }`)
 		require.JSONEq(t, `{"data":{"wrongTypeArg":"v"}}`, got)
-		require.Equal(t, 2, p.directiveCalls)
+		require.Equal(t, 1, p.directiveCalls)
 	})
 }

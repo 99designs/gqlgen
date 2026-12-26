@@ -1261,7 +1261,7 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 			break
 		}
 
-		args, err := ec.field_Query_wrongTypeArg_args(ctx, rawArgs)
+		args, err := ec.field_Query_wrongTypeArg_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -3038,6 +3038,20 @@ func (ec *executionContext) field___Type_inputFields_args(ctx context.Context, r
 		return nil, err
 	}
 	args["includeDeprecated"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_wrongTypeArg_complexityArgs(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "value",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["value"] = arg0
 	return args, nil
 }
 

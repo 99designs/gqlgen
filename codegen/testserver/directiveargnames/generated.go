@@ -109,7 +109,7 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 			break
 		}
 
-		args, err := ec.field_Query_literals_args(ctx, rawArgs)
+		args, err := ec.field_Query_literals_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -120,7 +120,7 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 			break
 		}
 
-		args, err := ec.field_Query_probed_args(ctx, rawArgs)
+		args, err := ec.field_Query_probed_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -818,6 +818,42 @@ func (ec *executionContext) field___Type_inputFields_args(ctx context.Context, r
 		return nil, err
 	}
 	args["includeDeprecated"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_literals_complexityArgs(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "x",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["x"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_probed_complexityArgs(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "x",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["x"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (*ProbeInput, error) {
+			return ec.unmarshalOProbeInput2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋdirectiveargnamesᚐProbeInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg1
 	return args, nil
 }
 

@@ -10,8 +10,10 @@ resolver:
 
 models:
   Node:
-    model: github.com/99designs/gqlgen/codegen/testdata/interfaceimplements/model.Node
+    model: github.com/99designs/gqlgen/codegen/testdata/interfaceimplements/model.MarkedNode
   Captioned:
     model: github.com/99designs/gqlgen/codegen/testdata/interfaceimplements/model.Captioned
   Post:
     model: github.com/99designs/gqlgen/codegen/testdata/interfaceimplements/model.Post
+  Photo:
+    model: github.com/99designs/gqlgen/codegen/testdata/interfaceimplements/model.Photo

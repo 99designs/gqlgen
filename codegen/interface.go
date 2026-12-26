@@ -12,7 +12,9 @@ import (
 
 type Interface struct {
 	*ast.Definition
-	Type         types.Type
+	Type types.Type
+	// Implementors are the cases of the interface's type switch: object types only, each
+	// with a value case, a pointer case, or both, depending on which satisfy Type.
 	Implementors []InterfaceImplementor
 	InTypemap    bool
 }
@@ -55,6 +57,13 @@ func (b *builder) buildInterface(typ *ast.Definition) (*Interface, error) {
 	})
 
 	for _, implementor := range implementors {
+		// A value's dynamic type is always an object. The possible types also list the
+		// interfaces implementing this one, but every object implementing those lists this
+		// interface too, so its own case covers it and an interface case is never needed.
+		if implementor.Kind != ast.Object {
+			continue
+		}
+
 		obj, err := b.Binder.DefaultUserObject(implementor.Name)
 		if err != nil {
 			return nil, fmt.Errorf("%s has no backing go type", implementor.Name)
@@ -80,10 +89,10 @@ func (b *builder) buildInterface(typ *ast.Definition) (*Interface, error) {
 		}
 
 		// then check if the pointer receiver can be nil, eg can we type switch on case *Thing:
-		// skipped when the implementor is itself bound to a Go interface (an interface
-		// implementing this one): a pointer to an interface never holds the value, though
-		// it satisfies an empty interface as every type does.
-		if !types.IsInterface(obj) && types.Implements(types.NewPointer(implementorType), interfaceType) {
+		// skipped when the object is bound to a Go interface: a pointer to an interface never
+		// holds the value, though it satisfies an empty interface as every type does.
+		if !types.IsInterface(obj) &&
+			types.Implements(types.NewPointer(implementorType), interfaceType) {
 			i.Implementors = append(i.Implementors, InterfaceImplementor{
 				Definition: implementor,
 				Type:       types.NewPointer(obj),

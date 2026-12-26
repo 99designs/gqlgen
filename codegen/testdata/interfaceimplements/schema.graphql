@@ -12,6 +12,10 @@ type Post implements Node & Captioned {
   caption: String!
 }
 
+type Photo implements Node {
+  id: ID!
+}
+
 type Query {
   node(id: ID!): Node
 }

@@ -3,6 +3,7 @@ package transport_test
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -272,6 +273,33 @@ func TestSSE(t *testing.T) {
 		assert.Contains(t, body, `data: {"data":{"name":"test3"}}`)
 		assert.Contains(t, body, "event: complete\n")
 	})
+
+	t.Run("response cannot be marshaled", func(t *testing.T) {
+		unmarshalable := &graphql.Response{Data: []byte(`{`)}
+		_, marshalErr := json.Marshal(unmarshalable)
+		require.Error(t, marshalErr)
+		wantData, err := json.Marshal(&graphql.Response{Errors: gqlerror.List{
+			{Message: "unable to encode response: " + marshalErr.Error()},
+		}})
+		require.NoError(t, err)
+
+		w := httptest.NewRecorder()
+		transport.SSE{}.Do(
+			w,
+			createHTTPTestRequest(`{"query":"subscription { name }"}`),
+			&sseGraphExecutor{responses: []*graphql.Response{
+				unmarshalable,
+				{Data: []byte(`{"name":"not sent"}`)},
+			}},
+		)
+
+		// The stream ends after the error, so the next response isn't sent.
+		assert.Equal(t, 200, w.Code)
+		assert.Equal(t, ":\n\n"+
+			"event: next\ndata: "+string(wantData)+"\n\n"+
+			"event: complete\n\n",
+			w.Body.String())
+	})
 }
 
 func TestSSEKeepAliveStopsBeforeDoReturns(t *testing.T) {
@@ -325,7 +353,6 @@ func TestSSEKeepAliveStopsBeforeDoReturns(t *testing.T) {
 			next: func(int, context.CancelFunc) *graphql.Response {
 				return &graphql.Response{Data: []byte(`{`)}
 			},
-			wantPanic: true,
 		},
 	}
 
@@ -364,39 +391,51 @@ func TestSSEKeepAliveStopsBeforeDoReturns(t *testing.T) {
 
 	t.Run("ping is due while the last event is written", func(t *testing.T) {
 		// This uses the real clock, because a goroutine that waits for a mutex stops the synctest
-		// one. The write of the last event takes long enough for a ping to queue up behind it.
-		w := &sseResponseWriter{ResponseRecorder: httptest.NewRecorder()}
+		// one.
+		const pingInterval = time.Millisecond
+		w := &sseResponseWriter{ResponseRecorder: httptest.NewRecorder(), late: make(chan struct{})}
 		w.onWrite = func(p []byte) {
 			if strings.HasPrefix(string(p), "event: complete") {
-				<-time.After(10 * time.Millisecond)
+				// Hold the write lock until a ping is due, so that the ping waits for the lock. Nothing
+				// signals that a ping waits for a mutex, so this is a lower bound and not a guess at how
+				// long something takes: holding the lock longer tests the same thing.
+				<-time.After(2 * pingInterval)
 			}
 		}
 
-		transport.SSE{KeepAlivePingInterval: time.Millisecond}.Do(
+		transport.SSE{KeepAlivePingInterval: pingInterval}.Do(
 			w,
 			newRequest(t.Context()),
 			&sseGraphExecutor{},
 		)
 		w.returned.Store(true)
 
-		<-time.After(10 * time.Millisecond)
-		assert.Zero(t, w.lateCalls.Load(), "response used after Do returned")
+		// A keep alive that outlives Do goes on pinging every interval until the test ends.
+		select {
+		case <-w.late:
+			t.Fatal("response used after Do returned")
+		case <-time.After(time.Duration(50*timeMultiplier) * pingInterval):
+		}
 	})
 }
 
-// sseResponseWriter counts the calls that it gets after returned is set.
+// timeMultiplier stretches the timeouts of tests that use the real clock. Raise it on slow
+// machines.
+var timeMultiplier = 1
+
+// sseResponseWriter counts the calls that it gets after returned is set, and closes late, if
+// set, on the first one.
 type sseResponseWriter struct {
 	*httptest.ResponseRecorder
 
 	onWrite   func([]byte)
 	returned  atomic.Bool
 	lateCalls atomic.Int64
+	late      chan struct{}
 }
 
 func (w *sseResponseWriter) Write(p []byte) (int, error) {
-	if w.returned.Load() {
-		w.lateCalls.Add(1)
-	}
+	w.checkLate()
 	if w.onWrite != nil {
 		w.onWrite(p)
 	}
@@ -404,10 +443,17 @@ func (w *sseResponseWriter) Write(p []byte) (int, error) {
 }
 
 func (w *sseResponseWriter) Flush() {
-	if w.returned.Load() {
-		w.lateCalls.Add(1)
-	}
+	w.checkLate()
 	w.ResponseRecorder.Flush()
+}
+
+func (w *sseResponseWriter) checkLate() {
+	if !w.returned.Load() {
+		return
+	}
+	if w.lateCalls.Add(1) == 1 && w.late != nil {
+		close(w.late)
+	}
 }
 
 type sseGraphExecutor struct {

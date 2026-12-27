@@ -104,18 +104,16 @@ func (t SSE) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecut
 	ctx = graphql.WithOperationContext(ctx, rc)
 
 	w.Header().Set("Content-Type", "text/event-stream")
-	c.writeAndFlush(w, func(w io.Writer) {
-		fmt.Fprint(w, ":\n\n")
-	})
+	c.writeAndFlush(w, []byte(":\n\n"))
 
 	lastEventSent := time.Time{}
 	eventCtx := ctx
-	writeEvent := func(ctx context.Context, write func(io.Writer)) bool {
+	writeEvent := func(ctx context.Context, event []byte) bool {
 		if !waitForMinEventInterval(ctx, lastEventSent, t.MinEventInterval) {
 			return false
 		}
 
-		c.writeAndFlush(w, write)
+		c.writeAndFlush(w, event)
 		lastEventSent = time.Now()
 		return true
 	}
@@ -139,10 +137,7 @@ func (t SSE) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecut
 	}
 
 	if opErr != nil {
-		resp := exec.DispatchError(ctx, opErr)
-		if !writeEvent(ctx, func(w io.Writer) {
-			writeJsonWithSSE(w, resp)
-		}) {
+		if !writeEvent(ctx, mustEncodeNextEvent(exec.DispatchError(ctx, opErr))) {
 			return
 		}
 	} else {
@@ -153,19 +148,26 @@ func (t SSE) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecut
 			if response == nil {
 				break
 			}
-			if !writeEvent(dispatchCtx, func(w io.Writer) {
-				writeJsonWithSSE(w, response)
-			}) {
+
+			event, encodeErr := encodeNextEvent(response)
+			if encodeErr != nil {
+				// A response that can't be encoded is a server bug. Tell the client, and end the
+				// stream rather than go on without data that the client would never know it missed.
+				gqlErr := gqlerror.Errorf("unable to encode response: %v", encodeErr)
+				event = mustEncodeNextEvent(exec.DispatchError(ctx, gqlerror.List{gqlErr}))
+			}
+			if !writeEvent(dispatchCtx, event) {
 				return
+			}
+			if encodeErr != nil {
+				break
 			}
 
 			c.resetTicker(t.KeepAlivePingInterval)
 		}
 	}
 
-	writeEvent(eventCtx, func(w io.Writer) {
-		fmt.Fprint(w, "event: complete\n\n")
-	})
+	writeEvent(eventCtx, []byte("event: complete\n\n"))
 }
 
 func waitForMinEventInterval(
@@ -208,9 +210,7 @@ func (c *sseConnection) keepAlive(ctx context.Context, w io.Writer) {
 			c.keepAliveTicker.Stop()
 			return
 		case <-c.keepAliveTicker.C:
-			c.writeAndFlush(w, func(w io.Writer) {
-				fmt.Fprint(w, ": ping\n\n")
-			})
+			c.writeAndFlush(w, []byte(": ping\n\n"))
 		}
 	}
 }
@@ -221,18 +221,29 @@ func (c *sseConnection) flush() {
 	c.mu.Unlock()
 }
 
-func (c *sseConnection) writeAndFlush(w io.Writer, write func(io.Writer)) {
+func (c *sseConnection) writeAndFlush(w io.Writer, event []byte) {
 	c.mu.Lock()
-	// write can panic, and Do needs the lock again while it unwinds.
 	defer c.mu.Unlock()
-	write(w)
+	_, _ = w.Write(event)
 	c.f.Flush()
 }
 
-func writeJsonWithSSE(w io.Writer, response *graphql.Response) {
+// encodeNextEvent fails only when response holds a value that encoding/json can't marshal, such
+// as Data that isn't valid JSON.
+func encodeNextEvent(response *graphql.Response) ([]byte, error) {
 	b, err := json.Marshal(response)
 	if err != nil {
-		panic(err)
+		return nil, err
 	}
-	fmt.Fprintf(w, "event: next\ndata: %s\n\n", b)
+	return fmt.Appendf(nil, "event: next\ndata: %s\n\n", b), nil
+}
+
+// mustEncodeNextEvent is encodeNextEvent for a response that holds only errors, which always
+// encodes unless a response middleware added extensions that can't be marshaled.
+func mustEncodeNextEvent(response *graphql.Response) []byte {
+	event, err := encodeNextEvent(response)
+	if err != nil {
+		panic(fmt.Errorf("unable to encode error response: %w", err))
+	}
+	return event
 }

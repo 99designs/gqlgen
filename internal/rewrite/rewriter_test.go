@@ -14,6 +14,9 @@ func TestRewriter(t *testing.T) {
 	t.Run("default", func(t *testing.T) {
 		r, err := New("testdata")
 		require.NoError(t, err)
+		require.NotEmpty(t, r.pkg.Syntax)
+		// Loading types compiles the resolver package's dependencies.
+		require.Nil(t, r.pkg.Types, "rewriter must not load type information")
 
 		body := r.GetMethodBody("Foo", "Method")
 		require.Equal(t, `

@@ -26,6 +26,10 @@ func New(dir string) (*Rewriter, error) {
 	if importPath == "" {
 		return nil, fmt.Errorf("import path not found for directory: %q", dir)
 	}
+	// The rewriter reads only Syntax and Fset. Requesting NeedTypes would make
+	// go/packages run `go list -export -deps`, compiling every uncached
+	// dependency of the resolver package. NeedFiles is required: with
+	// NeedSyntax alone, go/packages returns no parsed files.
 	pkgs, err := packages.Load(&packages.Config{
 		Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles | packages.NeedSyntax,
 	}, importPath)

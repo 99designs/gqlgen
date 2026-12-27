@@ -11,7 +11,13 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
-// FORM implements the application/x-www-form-urlencoded side of the default HTTP transport
+// UrlEncodedForm implements the application/x-www-form-urlencoded side of the
+// default HTTP transport. It reads the same query, operationName, variables and
+// extensions fields as the GET transport, with variables and extensions holding
+// JSON.
+//
+// For compatibility with older clients it also accepts a JSON request body, and
+// a body that names none of those fields is treated as a raw GraphQL document.
 type UrlEncodedForm struct {
 	// Map of all headers that are added to graphql response. If not
 	// set, only one header: Content-Type: application/json will be set.
@@ -86,33 +92,42 @@ func (h UrlEncodedForm) Do(w http.ResponseWriter, r *http.Request, exec graphql.
 }
 
 func (h UrlEncodedForm) parseBody(bodyString string) (*graphql.RawParams, error) {
-	switch {
-	case strings.Contains(bodyString, "\"query\":"):
-		// body is json
-		return h.parseJson(bodyString)
-	case strings.HasPrefix(bodyString, "query=%7B"):
-		// body is urlencoded
-		return h.parseEncoded(bodyString)
-	default:
-		// body is plain text
-		params := &graphql.RawParams{}
-		params.Query = strings.TrimPrefix(bodyString, "query=")
-
-		return params, nil
+	// Form encoders escape '{', so a body that starts with one is never a form.
+	// It is either a JSON request or a raw anonymous document.
+	if strings.HasPrefix(strings.TrimSpace(bodyString), "{") {
+		if strings.Contains(bodyString, "\"query\":") {
+			return h.parseJson(bodyString)
+		}
+		return &graphql.RawParams{Query: bodyString}, nil
 	}
-}
 
-func (h UrlEncodedForm) parseEncoded(bodyString string) (*graphql.RawParams, error) {
-	params := &graphql.RawParams{}
+	// Classify on the keys alone, so that a form with a malformed escape is
+	// reported as such instead of being reread as a raw document.
+	if !hasGraphQLField(bodyString) {
+		return &graphql.RawParams{Query: bodyString}, nil
+	}
 
-	query, err := url.QueryUnescape(bodyString)
+	form, err := url.ParseQuery(bodyString)
 	if err != nil {
 		return nil, err
 	}
 
-	params.Query = strings.TrimPrefix(query, "query=")
+	return rawParamsFromValues(form)
+}
 
-	return params, nil
+// hasGraphQLField reports whether any field of bodyString, read as a urlencoded
+// form, is a GraphQL request parameter.
+func hasGraphQLField(bodyString string) bool {
+	for field := range strings.SplitSeq(bodyString, "&") {
+		key, _, _ := strings.Cut(field, "=")
+		if key, err := url.QueryUnescape(key); err == nil {
+			switch key {
+			case "query", "operationName", "variables", "extensions":
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (h UrlEncodedForm) parseJson(bodyString string) (*graphql.RawParams, error) {

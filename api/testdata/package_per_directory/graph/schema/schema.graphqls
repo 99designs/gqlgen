@@ -1,0 +1,5 @@
+directive @goField(forceResolver: Boolean, batch: Boolean) on FIELD_DEFINITION
+
+type Query {
+  version: String!
+}

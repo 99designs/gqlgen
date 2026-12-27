@@ -1,0 +1,18 @@
+schema:
+  - graph/schema/**/*.graphqls
+
+exec:
+  filename: graph/generated/generated.go
+  package: generated
+
+model:
+  filename: graph/model/models_gen.go
+  package: model
+
+resolver:
+  layout: follow-schema
+  dir: graph
+  package: graph
+  package_per_directory: true
+
+skip_mod_tidy: true

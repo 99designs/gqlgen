@@ -67,6 +67,33 @@ func TestRewriter(t *testing.T) {
 		assert.Empty(t, logs.String())
 	})
 
+	t.Run("build tags of several packages", func(t *testing.T) {
+		var logs bytes.Buffer
+		log.SetOutput(&logs)
+		t.Cleanup(func() { log.SetOutput(os.Stderr) })
+
+		_, err := NewAll([]string{"testdata", "testdata/tagged"})
+		require.NoError(t, err)
+		assert.Contains(t, logs.String(), "build constraints exclude tagged.go")
+
+		logs.Reset()
+		rewriters, err := NewAll([]string{"testdata", "testdata/tagged"}, "rewrite_test_tag")
+		require.NoError(t, err)
+		assert.Contains(t, rewriters[0].GetMethodBody("Foo", "Method"), "m.Field++")
+		assert.Contains(t, rewriters[1].GetMethodBody("Resolver", "Method"), `return "user code"`)
+		assert.Empty(t, logs.String())
+	})
+
+	t.Run("types next to a copied type are kept", func(t *testing.T) {
+		r, err := New("testdata")
+		require.NoError(t, err)
+		r.MarkStructCopied("barResolver")
+
+		remaining := r.RemainingSource("testdata/types.go")
+		require.NotContains(t, remaining, "barResolver")
+		require.Contains(t, remaining, "struct{ hits int }")
+	})
+
 	t.Run("out of scope dir", func(t *testing.T) {
 		_, err := New("../../../out-of-gomod/package")
 		require.Error(t, err)
@@ -77,7 +104,7 @@ func TestRewriter_GetMethodComment(t *testing.T) {
 	type fields struct {
 		pkg    *packages.Package
 		files  map[string]string
-		copied map[ast.Decl]bool
+		copied map[ast.Node]bool
 	}
 	type args struct {
 		structname string
@@ -120,7 +147,7 @@ func TestRewriter_GetMethodComment(t *testing.T) {
 						},
 					},
 				},
-				copied: map[ast.Decl]bool{},
+				copied: map[ast.Node]bool{},
 			},
 			args: args{
 				structname: "Foo",
@@ -159,7 +186,7 @@ func TestRewriter_GetMethodComment(t *testing.T) {
 						},
 					},
 				},
-				copied: map[ast.Decl]bool{},
+				copied: map[ast.Node]bool{},
 			},
 			args: args{
 				structname: "Foo",

@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"go/token"
 	"go/types"
 	"path/filepath"
 	"strings"
@@ -30,6 +31,11 @@ type ResolverConfig struct {
 	// bodies: dependencies are reached as "r.r.myService" rather than
 	// "r.myService".
 	OmitResolverEmbedding bool `yaml:"omit_resolver_embedding,omitempty"`
+
+	// PackagePerDirectory generates the resolvers of each directory below the schema root
+	// into a Go package of their own, so that a change in one of them does not compile the
+	// others again. It needs the follow-schema layout.
+	PackagePerDirectory bool `yaml:"package_per_directory,omitempty"`
 }
 
 // ResolverBatchConfig enables batch resolver generation for resolver fields as if they
@@ -105,6 +111,10 @@ func (r *ResolverConfig) Check() error {
 		)
 	}
 
+	if err := r.checkPackagePerDirectory(); err != nil {
+		return err
+	}
+
 	if strings.ContainsAny(r.Package, "./\\") {
 		return errors.New(
 			"package should be the output package name only, do not include the output filename",
@@ -115,6 +125,22 @@ func (r *ResolverConfig) Check() error {
 		r.Package = code.NameForDir(r.Dir())
 	}
 
+	return nil
+}
+
+func (r *ResolverConfig) checkPackagePerDirectory() error {
+	switch {
+	case !r.PackagePerDirectory:
+		return nil
+	case r.Layout != LayoutFollowSchema:
+		return fmt.Errorf("package_per_directory needs layout=%s", LayoutFollowSchema)
+	case r.ResolverTemplate != "":
+		return errors.New("package_per_directory cannot be used with resolver_template")
+	case r.PreserveResolver:
+		return errors.New("package_per_directory cannot be used with preserve_resolver")
+	case !token.IsExported(r.Type):
+		return fmt.Errorf("package_per_directory needs an exported resolver type, not %q", r.Type)
+	}
 	return nil
 }
 

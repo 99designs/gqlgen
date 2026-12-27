@@ -1,6 +1,7 @@
 package resolvergen
 
 import (
+	"cmp"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -147,43 +148,63 @@ func (m *Plugin) generateSingleFile(data *codegen.Data) error {
 }
 
 func (m *Plugin) generatePerSchema(data *codegen.Data) error {
-	rewriter, err := rewrite.New(data.Config.Resolver.Dir(), data.Config.GoBuildTags...)
+	objects := make(codegen.Objects, len(data.Objects)+len(data.Inputs))
+	copy(objects, data.Objects)
+	copy(objects[len(data.Objects):], data.Inputs)
+
+	pkgs, err := newResolverPackages(data.Config, objects)
 	if err != nil {
 		return err
 	}
 
 	files := map[string]*File{}
-
-	objects := make(codegen.Objects, len(data.Objects)+len(data.Inputs))
-	copy(objects, data.Objects)
-	copy(objects[len(data.Objects):], data.Inputs)
-
-	for _, o := range objects {
-		if o.HasResolvers() {
-			fnCase := gqlToResolverName(
-				data.Config.Resolver.Dir(),
-				o.Position.Src.Name,
-				data.Config.Resolver.FilenameTemplate,
-			)
-			fn := strings.ToLower(fnCase)
-			if files[fn] == nil {
-				files[fn] = &File{
-					name: fnCase,
-				}
+	fileFor := func(source string) *File {
+		pkg := pkgs.forSource(source)
+		fnCase := gqlToResolverName(pkg.dir, source, data.Config.Resolver.FilenameTemplate)
+		fn := strings.ToLower(fnCase)
+		if files[fn] == nil {
+			files[fn] = &File{
+				name: fnCase,
+				pkg:  pkg,
 			}
-
-			caser := cases.Title(language.English, cases.NoLower)
-			rewriter.MarkStructCopied(
-				templates.LcFirst(o.Name) + templates.UcFirst(data.Config.Resolver.Type),
-			)
-			rewriter.GetMethodBody(data.Config.Resolver.Type, caser.String(o.Name))
-			files[fn].Objects = append(files[fn].Objects, o)
 		}
+		return files[fn]
+	}
+	directoryResolvers := &File{
+		name: filepath.Join(pkgs.root.dir, directoryResolversFile),
+		pkg:  pkgs.root,
+	}
+
+	var allImports []string
+	for _, o := range objects {
+		structName := templates.LcFirst(o.Name) + templates.UcFirst(data.Config.Resolver.Type)
+		if o.HasResolvers() {
+			rootFile := directoryResolvers
+			if pkgs.isRootSource(o.Position.Src.Name) {
+				rootFile = fileFor(o.Position.Src.Name)
+			}
+			rootFile.Objects = append(rootFile.Objects, o)
+		}
+		declaredIn := map[*resolverPackage]bool{pkgs.root: true}
 		for _, f := range o.Fields {
 			if !f.IsResolver {
 				continue
 			}
-			structName := templates.LcFirst(o.Name) + templates.UcFirst(data.Config.Resolver.Type)
+			file := fileFor(f.Position.Src.Name)
+			previous, movedFrom := pkgs.implementation(file, structName, f.GoFieldName)
+			rewriter := previous.rewriter
+			if movedFrom != "" {
+				if err := rewriter.CheckMovable(movedFrom); err != nil {
+					return fmt.Errorf("package_per_directory cannot move resolvers: %w", err)
+				}
+				if file.movedFrom == nil {
+					file.movedFrom = map[*ast.FuncDecl]*rewrite.Rewriter{}
+				}
+				file.movedFrom[rewriter.GetPrevDecl(structName, f.GoFieldName)] = rewriter
+				for _, i := range rewriter.ExistingImports(movedFrom) {
+					allImports = append(allImports, i.ImportPath)
+				}
+			}
 			// TODO(steve): Why do we need to trimLeft "\" here? Some bazel thing?
 			comment := strings.TrimSpace(
 				strings.TrimLeft(rewriter.GetMethodComment(structName, f.GoFieldName), `\`),
@@ -209,26 +230,46 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 				implExists = true
 				resolver.ImplementationRender = rImpl.Implement
 			}
-			fnCase := gqlToResolverName(
-				data.Config.Resolver.Dir(),
-				f.Position.Src.Name,
-				data.Config.Resolver.FilenameTemplate,
-			)
-			fn := strings.ToLower(fnCase)
-			if files[fn] == nil {
-				files[fn] = &File{
-					name: fnCase,
-				}
-			}
+			file.Resolvers = append(file.Resolvers, &resolver)
 
-			files[fn].Resolvers = append(files[fn].Resolvers, &resolver)
+			if file.pkg != pkgs.root {
+				directoryResolvers.Resolvers = append(
+					directoryResolvers.Resolvers,
+					pkgs.forward(file.pkg, o, f),
+				)
+			}
+			if !declaredIn[file.pkg] {
+				declaredIn[file.pkg] = true
+				if pkgs.forSource(o.Position.Src.Name) == file.pkg {
+					file = fileFor(o.Position.Src.Name)
+				}
+				file.Objects = append(file.Objects, file.pkg.localObject(o, structName))
+			}
+		}
+		if o.HasResolvers() {
+			caser := cases.Title(language.English, cases.NoLower)
+			for _, pkg := range pkgs.sources() {
+				// Methods that stay in a package without a new declaration still need the old one.
+				if !declaredIn[pkg] && pkg.rewriter.HasUncopiedMethods(structName) {
+					continue
+				}
+				if data.Config.Resolver.PackagePerDirectory {
+					pkg.rewriter.MarkConstructorCopied(
+						data.Config.Resolver.Type,
+						templates.UcFirst(o.Name),
+						structName,
+					)
+					continue
+				}
+				pkg.rewriter.MarkStructCopied(structName)
+				pkg.rewriter.GetMethodBody(data.Config.Resolver.Type, caser.String(o.Name))
+			}
 		}
 	}
 
-	var allImports []string
 	for _, file := range files {
-		file.imports = rewriter.ExistingImports(file.name)
-		file.RemainingSource = rewriter.RemainingSource(file.name)
+		file.imports = file.pkg.rewriter.ExistingImports(file.name)
+		file.RemainingSource = file.pkg.rewriter.RemainingSource(file.name)
 
 		for _, i := range file.imports {
 			allImports = append(allImports, i.ImportPath)
@@ -236,6 +277,30 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 	}
 	data.Config.Packages.LoadAllNames(
 		allImports...) // Preload all names in one Load call for performance reasons
+	for _, file := range files {
+		file.resolverImports = file.bodyImports(file.pkg.rewriter, data.Config.Packages)
+	}
+
+	var withoutMoved map[string]string
+	if data.Config.Resolver.PackagePerDirectory {
+		if files[strings.ToLower(directoryResolvers.name)] != nil {
+			return fmt.Errorf(
+				"package_per_directory generates %s, rename the schema file with that name",
+				directoryResolvers.name,
+			)
+		}
+		for _, file := range files {
+			if err := pkgs.checkMovedImports(file); err != nil {
+				return err
+			}
+		}
+		withoutMoved, err = pkgs.withoutMoved(func(filename string) bool {
+			return files[strings.ToLower(filename)] != nil
+		})
+		if err != nil {
+			return err
+		}
+	}
 
 	newResolverTemplate := resolverTemplate
 	if data.Config.Resolver.ResolverTemplate != "" {
@@ -248,10 +313,9 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 			// file already exists and config says not to update resolver
 			continue
 		}
-		file.resolverImports = file.bodyImports(rewriter, data.Config.Packages)
 		resolverBuild := &ResolverBuild{
 			File:                  file,
-			PackageName:           data.Config.Resolver.Package,
+			PackageName:           file.pkg.name,
 			ResolverType:          data.Config.Resolver.Type,
 			OmitTemplateComment:   data.Config.Resolver.OmitTemplateComment,
 			OmitResolverEmbedding: data.Config.Resolver.OmitResolverEmbedding,
@@ -272,7 +336,7 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 		}
 
 		err := templates.Render(templates.Options{
-			PackageName:  data.Config.Resolver.Package,
+			PackageName:  file.pkg.name,
 			FileNotice:   fileNotice.String(),
 			Filename:     file.name,
 			Data:         resolverBuild,
@@ -285,16 +349,37 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 		}
 	}
 
-	if !fileExists(data.Config.Resolver.Filename) {
+	if data.Config.Resolver.PackagePerDirectory {
+		if err := writeOrRemove(withoutMoved); err != nil {
+			return err
+		}
+		if err := pkgs.generateRoot(directoryResolvers); err != nil {
+			return err
+		}
+	}
+
+	for _, pkg := range pkgs.all {
+		filename := filepath.Join(pkg.dir, filepath.Base(data.Config.Resolver.Filename))
+		resolverTypeTemplate := `type {{.}} struct {}`
+		if pkg == pkgs.root {
+			filename = data.Config.Resolver.Filename
+			if data.Config.Resolver.PackagePerDirectory {
+				resolverTypeTemplate = `type {{.}} struct { ` + directoryResolversType + ` }`
+			}
+		}
+		if fileExists(filename) || data.Config.Resolver.PackagePerDirectory &&
+			pkg.rewriter.GetStruct(data.Config.Resolver.Type) != nil {
+			continue
+		}
 		err := templates.Render(templates.Options{
-			PackageName: data.Config.Resolver.Package,
+			PackageName: pkg.name,
 			FileNotice: `
 				// This file will not be regenerated automatically.
 				//
 				// It serves as dependency injection for your app, add any dependencies you require
 				// here.`,
-			Template:     `type {{.}} struct {}`,
-			Filename:     data.Config.Resolver.Filename,
+			Template:     resolverTypeTemplate,
+			Filename:     filename,
 			Data:         data.Config.Resolver.Type,
 			Packages:     data.Config.Packages,
 			PruneOptions: data.Config.GetPruneOptions(),
@@ -364,6 +449,7 @@ func (b *ResolverBuild) resolverStructType() string {
 
 type File struct {
 	name string
+	pkg  *resolverPackage
 	// These are separated because the type definition of the resolver object may live in a
 	// different file from the resolver method implementations, for example when extending a type in
 	// a different graphql schema file
@@ -371,6 +457,9 @@ type File struct {
 	Resolvers       []*Resolver
 	imports         []rewrite.Import
 	resolverImports []rewrite.Import
+	movedImports    []rewrite.Import
+	// movedFrom has the package of each resolver that package_per_directory moves here.
+	movedFrom       map[*ast.FuncDecl]*rewrite.Rewriter
 	RemainingSource string
 }
 
@@ -401,19 +490,22 @@ func (f *File) bodyImports(rewriter *rewrite.Rewriter, pkgs *code.Packages) []re
 		if r.PrevDecl == nil {
 			continue
 		}
-		imps, filename := rewriter.BodyImports(r.PrevDecl, pkgs)
-		if filepath.Base(filename) == filepath.Base(f.name) {
+		from := cmp.Or(f.movedFrom[r.PrevDecl], rewriter)
+		imps, filename := from.BodyImports(r.PrevDecl, pkgs)
+		if from == rewriter && filepath.Base(filename) == filepath.Base(f.name) {
 			own = append(own, imps...)
 		} else {
 			moved = append(moved, movedResolver{imports: imps, names: rewrite.Idents(r.PrevDecl)})
 			movedFrom = append(movedFrom, r)
+			f.movedImports = append(f.movedImports, imps...)
 		}
 	}
 
 	claimed, renames := claimImports(own, moved, rewriter.PackageIdents())
 	for i, r := range movedFrom {
 		if renames[i] != nil {
-			r.ImplementationStr = strings.TrimSpace(rewriter.RenamedBody(r.PrevDecl, renames[i]))
+			from := cmp.Or(f.movedFrom[r.PrevDecl], rewriter)
+			r.ImplementationStr = strings.TrimSpace(from.RenamedBody(r.PrevDecl, renames[i]))
 		}
 	}
 	return rewrite.SortedImports(claimed, pkgs)

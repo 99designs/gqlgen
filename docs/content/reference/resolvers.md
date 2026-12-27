@@ -315,6 +315,16 @@ move out of.
 5. Move code that stayed in a `*.resolvers.go` file of the root package to a file with another name. gqlgen
    can generate that file again, and then it does not keep other code.
 
+### Turning it off
+
+`gqlgen generate` does not move resolvers back into the root package. It stops with an error while
+`directory_resolvers.go` is still there. If you can, revert the commit that turned the option on. Otherwise:
+
+1. Remove `package_per_directory`, delete `directory_resolvers.go`, and remove `DirectoryResolvers` from
+   your root resolver.
+2. Run `gqlgen generate`. The root package gets a new resolver for each field, with `panic` as its body.
+3. Copy your code from the directory packages into these resolvers, then delete the directory packages.
+
 ## Batch resolvers
 
 A field marked with `@goField(batch: true)` — or every resolver field, when

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
+	"log"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -21,23 +22,46 @@ type Rewriter struct {
 	copied map[ast.Decl]bool
 }
 
-func New(dir string) (*Rewriter, error) {
+// New parses the Go files of the package in dir. buildTags are the tags
+// gqlgen generates with (go_build_tags); files they exclude are invisible to
+// the rewriter, so New logs a warning naming them.
+func New(dir string, buildTags ...string) (*Rewriter, error) {
 	importPath := code.ImportPathForDir(dir)
 	if importPath == "" {
 		return nil, fmt.Errorf("import path not found for directory: %q", dir)
+	}
+	var buildFlags []string
+	if len(buildTags) > 0 {
+		buildFlags = []string{"-tags", strings.Join(buildTags, ",")}
 	}
 	// The rewriter reads only Syntax and Fset. Requesting NeedTypes would make
 	// go/packages run `go list -export -deps`, compiling every uncached
 	// dependency of the resolver package. NeedFiles is required: with
 	// NeedSyntax alone, go/packages returns no parsed files.
 	pkgs, err := packages.Load(&packages.Config{
-		Mode: packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles | packages.NeedSyntax,
+		Mode:       packages.NeedName | packages.NeedFiles | packages.NeedCompiledGoFiles | packages.NeedSyntax,
+		BuildFlags: buildFlags,
 	}, importPath)
 	if err != nil {
 		return nil, err
 	}
 	if len(pkgs) == 0 {
 		return nil, fmt.Errorf("package not found for importPath: %s", importPath)
+	}
+
+	// Code in an excluded file is never copied, so regenerating would replace
+	// any resolvers it implements with stubs.
+	var ignored []string
+	for _, f := range pkgs[0].IgnoredFiles {
+		if strings.HasSuffix(f, ".go") {
+			ignored = append(ignored, filepath.Base(f))
+		}
+	}
+	if len(ignored) > 0 {
+		log.Printf("warning: %s: build constraints exclude %s; "+
+			"resolvers implemented there will not be preserved "+
+			"(set go_build_tags to include them)",
+			importPath, strings.Join(ignored, ", "))
 	}
 
 	return &Rewriter{

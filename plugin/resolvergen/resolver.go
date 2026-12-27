@@ -61,7 +61,7 @@ func (m *Plugin) generateSingleFile(data *codegen.Data) error {
 		return nil
 	}
 
-	rewriter, err := rewrite.New(data.Config.Resolver.Dir())
+	rewriter, err := rewrite.New(data.Config.Resolver.Dir(), data.Config.GoBuildTags...)
 	if err != nil {
 		return err
 	}
@@ -141,7 +141,7 @@ func (m *Plugin) generateSingleFile(data *codegen.Data) error {
 }
 
 func (m *Plugin) generatePerSchema(data *codegen.Data) error {
-	rewriter, err := rewrite.New(data.Config.Resolver.Dir())
+	rewriter, err := rewrite.New(data.Config.Resolver.Dir(), data.Config.GoBuildTags...)
 	if err != nil {
 		return err
 	}

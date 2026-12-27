@@ -1296,7 +1296,7 @@ func (f *Federation) generateExplicitRequires(
 	}
 	populators := make([]Populator, 0)
 
-	rewriter, err := rewrite.New(data.Config.Federation.Dir())
+	rewriter, err := rewrite.New(data.Config.Federation.Dir(), data.Config.GoBuildTags...)
 	if err != nil {
 		return err
 	}

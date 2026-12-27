@@ -56,29 +56,15 @@ func (h GET) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecut
 	)
 	writeHeaders(w, responseHeaders)
 
-	raw := &graphql.RawParams{
-		Query:         query.Get("query"),
-		OperationName: query.Get("operationName"),
-		Headers:       r.Header,
+	start := graphql.Now()
+	raw, err := rawParamsFromValues(query)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		writeJsonError(w, err.Error())
+		return
 	}
-	raw.ReadTime.Start = graphql.Now()
-
-	if variables := query.Get("variables"); variables != "" {
-		if err := jsonDecode(strings.NewReader(variables), &raw.Variables); err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			writeJsonError(w, "variables could not be decoded")
-			return
-		}
-	}
-
-	if extensions := query.Get("extensions"); extensions != "" {
-		if err := jsonDecode(strings.NewReader(extensions), &raw.Extensions); err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			writeJsonError(w, "extensions could not be decoded")
-			return
-		}
-	}
-
+	raw.Headers = r.Header
+	raw.ReadTime.Start = start
 	raw.ReadTime.End = graphql.Now()
 
 	opCtx, gqlError := exec.CreateOperationContext(r.Context(), raw)
@@ -101,6 +87,47 @@ func (h GET) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecut
 
 	responses, ctx := exec.DispatchOperation(r.Context(), opCtx)
 	writeJson(w, responses(ctx))
+}
+
+// rawParamsFromValues reads the request parameters from the query,
+// operationName, variables and extensions fields of a URL query string or
+// urlencoded form, decoding the last two as JSON. The GET and urlencoded form
+// transports share it so the same fields are read the same way.
+func rawParamsFromValues(values url.Values) (*graphql.RawParams, error) {
+	params := &graphql.RawParams{
+		Query:         values.Get("query"),
+		OperationName: values.Get("operationName"),
+	}
+
+	if variables := values.Get("variables"); variables != "" {
+		if err := jsonDecode(strings.NewReader(variables), &params.Variables); err != nil {
+			return nil, paramDecodeError{field: "variables", err: err}
+		}
+	}
+
+	if extensions := values.Get("extensions"); extensions != "" {
+		if err := jsonDecode(strings.NewReader(extensions), &params.Extensions); err != nil {
+			return nil, paramDecodeError{field: "extensions", err: err}
+		}
+	}
+
+	return params, nil
+}
+
+// paramDecodeError reports a request parameter whose value is not valid JSON.
+// Its message names only the field, which is what clients have always been
+// shown; the decoder's error is kept for errors.Is and errors.As.
+type paramDecodeError struct {
+	field string
+	err   error
+}
+
+func (e paramDecodeError) Error() string {
+	return e.field + " could not be decoded"
+}
+
+func (e paramDecodeError) Unwrap() error {
+	return e.err
 }
 
 func jsonDecode(r io.Reader, val any) error {

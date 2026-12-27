@@ -1,7 +1,10 @@
 package rewrite
 
 import (
+	"bytes"
 	"go/ast"
+	"log"
+	"os"
 	"strings"
 	"testing"
 
@@ -14,6 +17,9 @@ func TestRewriter(t *testing.T) {
 	t.Run("default", func(t *testing.T) {
 		r, err := New("testdata")
 		require.NoError(t, err)
+		require.NotEmpty(t, r.pkg.Syntax)
+		// Loading types compiles the resolver package's dependencies.
+		require.Nil(t, r.pkg.Types, "rewriter must not load type information")
 
 		body := r.GetMethodBody("Foo", "Method")
 		require.Equal(t, `
@@ -37,6 +43,23 @@ func TestRewriter(t *testing.T) {
 				ImportPath: "fmt",
 			},
 		}, imps)
+	})
+
+	t.Run("build tags", func(t *testing.T) {
+		var logs bytes.Buffer
+		log.SetOutput(&logs)
+		t.Cleanup(func() { log.SetOutput(os.Stderr) })
+
+		r, err := New("testdata/tagged")
+		require.NoError(t, err)
+		assert.Empty(t, r.GetMethodBody("Resolver", "Method"))
+		assert.Contains(t, logs.String(), "build constraints exclude tagged.go")
+
+		logs.Reset()
+		r, err = New("testdata/tagged", "rewrite_test_tag")
+		require.NoError(t, err)
+		assert.Contains(t, r.GetMethodBody("Resolver", "Method"), `return "user code"`)
+		assert.Empty(t, logs.String())
 	})
 
 	t.Run("out of scope dir", func(t *testing.T) {

@@ -3,12 +3,15 @@ package transport_test
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -270,10 +273,193 @@ func TestSSE(t *testing.T) {
 		assert.Contains(t, body, `data: {"data":{"name":"test3"}}`)
 		assert.Contains(t, body, "event: complete\n")
 	})
+
+	t.Run("response cannot be marshaled", func(t *testing.T) {
+		unmarshalable := &graphql.Response{Data: []byte(`{`)}
+		_, marshalErr := json.Marshal(unmarshalable)
+		require.Error(t, marshalErr)
+		wantData, err := json.Marshal(&graphql.Response{Errors: gqlerror.List{
+			{Message: "unable to encode response: " + marshalErr.Error()},
+		}})
+		require.NoError(t, err)
+
+		w := httptest.NewRecorder()
+		transport.SSE{}.Do(
+			w,
+			createHTTPTestRequest(`{"query":"subscription { name }"}`),
+			&sseGraphExecutor{responses: []*graphql.Response{
+				unmarshalable,
+				{Data: []byte(`{"name":"not sent"}`)},
+			}},
+		)
+
+		// The stream ends after the error, so the next response isn't sent.
+		assert.Equal(t, 200, w.Code)
+		assert.Equal(t, ":\n\n"+
+			"event: next\ndata: "+string(wantData)+"\n\n"+
+			"event: complete\n\n",
+			w.Body.String())
+	})
+}
+
+func TestSSEKeepAliveStopsBeforeDoReturns(t *testing.T) {
+	const pingInterval = time.Second
+
+	newRequest := func(ctx context.Context) *http.Request {
+		return httptest.NewRequestWithContext(
+			ctx,
+			http.MethodPost,
+			"/graphql",
+			strings.NewReader(`{"query":"subscription { name }"}`),
+		)
+	}
+	validResponse := &graphql.Response{Data: []byte(`{"name":"test"}`)}
+
+	tests := []struct {
+		name string
+		sse  transport.SSE
+		// next returns the responses of the operation. cancel disconnects the client.
+		next      func(call int, cancel context.CancelFunc) *graphql.Response
+		wantPanic bool
+	}{
+		{
+			name: "operation completes",
+			next: func(call int, _ context.CancelFunc) *graphql.Response {
+				if call > 0 {
+					return nil
+				}
+				return validResponse
+			},
+		},
+		{
+			name: "client disconnects between paced events",
+			sse:  transport.SSE{MinEventInterval: time.Hour},
+			next: func(call int, cancel context.CancelFunc) *graphql.Response {
+				if call > 0 {
+					cancel()
+				}
+				return validResponse
+			},
+		},
+		{
+			name: "operation panics",
+			next: func(int, context.CancelFunc) *graphql.Response {
+				panic("operation failed")
+			},
+			wantPanic: true,
+		},
+		{
+			name: "response cannot be marshaled",
+			next: func(int, context.CancelFunc) *graphql.Response {
+				return &graphql.Response{Data: []byte(`{`)}
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+
+				calls := 0
+				exec := &sseGraphExecutor{next: func() *graphql.Response {
+					// Let a ping through, so that the keep alive is known to be running.
+					time.Sleep(pingInterval + pingInterval/2)
+					calls++
+					return tt.next(calls-1, cancel)
+				}}
+				sse := tt.sse
+				sse.KeepAlivePingInterval = pingInterval
+				w := &sseResponseWriter{ResponseRecorder: httptest.NewRecorder()}
+
+				do := func() { sse.Do(w, newRequest(ctx), exec) }
+				if tt.wantPanic {
+					assert.Panics(t, do)
+				} else {
+					do()
+				}
+				w.returned.Store(true)
+				assert.Contains(t, w.Body.String(), ": ping\n\n")
+
+				// This is the synctest clock: it advances only once every goroutine is blocked.
+				time.Sleep(10 * pingInterval)
+				assert.Zero(t, w.lateCalls.Load(), "response used after Do returned")
+			})
+		})
+	}
+
+	t.Run("ping is due while the last event is written", func(t *testing.T) {
+		// This uses the real clock, because a goroutine that waits for a mutex stops the synctest
+		// one.
+		const pingInterval = time.Millisecond
+		w := &sseResponseWriter{ResponseRecorder: httptest.NewRecorder(), late: make(chan struct{})}
+		w.onWrite = func(p []byte) {
+			if strings.HasPrefix(string(p), "event: complete") {
+				// Hold the write lock until a ping is due, so that the ping waits for the lock. Nothing
+				// signals that a ping waits for a mutex, so this is a lower bound and not a guess at how
+				// long something takes: holding the lock longer tests the same thing.
+				<-time.After(2 * pingInterval)
+			}
+		}
+
+		transport.SSE{KeepAlivePingInterval: pingInterval}.Do(
+			w,
+			newRequest(t.Context()),
+			&sseGraphExecutor{},
+		)
+		w.returned.Store(true)
+
+		// A keep alive that outlives Do goes on pinging every interval until the test ends.
+		select {
+		case <-w.late:
+			t.Fatal("response used after Do returned")
+		case <-time.After(time.Duration(50*timeMultiplier) * pingInterval):
+		}
+	})
+}
+
+// timeMultiplier stretches the timeouts of tests that use the real clock. Raise it on slow
+// machines.
+var timeMultiplier = 1
+
+// sseResponseWriter counts the calls that it gets after returned is set, and closes late, if
+// set, on the first one.
+type sseResponseWriter struct {
+	*httptest.ResponseRecorder
+
+	onWrite   func([]byte)
+	returned  atomic.Bool
+	lateCalls atomic.Int64
+	late      chan struct{}
+}
+
+func (w *sseResponseWriter) Write(p []byte) (int, error) {
+	w.checkLate()
+	if w.onWrite != nil {
+		w.onWrite(p)
+	}
+	return w.ResponseRecorder.Write(p)
+}
+
+func (w *sseResponseWriter) Flush() {
+	w.checkLate()
+	w.ResponseRecorder.Flush()
+}
+
+func (w *sseResponseWriter) checkLate() {
+	if !w.returned.Load() {
+		return
+	}
+	if w.lateCalls.Add(1) == 1 && w.late != nil {
+		close(w.late)
+	}
 }
 
 type sseGraphExecutor struct {
 	responses []*graphql.Response
+	// next, if set, is used instead of responses.
+	next func() *graphql.Response
 }
 
 func (e *sseGraphExecutor) CreateOperationContext(
@@ -287,6 +473,10 @@ func (e *sseGraphExecutor) DispatchOperation(
 	ctx context.Context,
 	_ *graphql.OperationContext,
 ) (graphql.ResponseHandler, context.Context) {
+	if e.next != nil {
+		return func(context.Context) *graphql.Response { return e.next() }, ctx
+	}
+
 	index := 0
 	return func(context.Context) *graphql.Response {
 		if index >= len(e.responses) {

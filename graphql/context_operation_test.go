@@ -267,7 +267,7 @@ func TestCollectFields(t *testing.T) {
 		require.Equal(t, []string{"fieldA1", "fieldB1", "fieldC1"}, getNames(collected))
 	})
 
-	t.Run("collect inline fragments with same field name on different types", func(t *testing.T) {
+	t.Run("collect same field name from fragments on different types", func(t *testing.T) {
 		ctx := testContext(ast.SelectionSet{
 			&ast.InlineFragment{
 				TypeCondition: "ExampleTypeA",
@@ -289,14 +289,47 @@ func TestCollectFields(t *testing.T) {
 			},
 		})
 		resCtx := GetFieldContext(ctx)
+		opCtx := GetOperationContext(ctx)
+
+		collected := CollectFields(opCtx, resCtx.Field.Selections, []string{"ExampleTypeB"})
+		require.Len(t, collected, 1)
+		require.Equal(t, "ExampleTypeB", collected[0].ObjectDefinition.Name)
+
+		// nil satisfies applies both fragments, and the first field selected wins.
+		collected = CollectFields(opCtx, resCtx.Field.Selections, nil)
+		require.Len(t, collected, 1)
+		require.Equal(t, "ExampleTypeA", collected[0].ObjectDefinition.Name)
+	})
+
+	t.Run("merge same field from two interfaces the object implements", func(t *testing.T) {
+		ctx := testContext(ast.SelectionSet{
+			&ast.Field{
+				Name:             "fieldA",
+				ObjectDefinition: &ast.Definition{Name: "InterfaceA", Kind: ast.Interface},
+				SelectionSet:     ast.SelectionSet{&ast.Field{Name: "id"}},
+			},
+			&ast.InlineFragment{
+				TypeCondition: "InterfaceB",
+				SelectionSet: ast.SelectionSet{
+					&ast.Field{
+						Name:             "fieldA",
+						ObjectDefinition: &ast.Definition{Name: "InterfaceB", Kind: ast.Interface},
+						SelectionSet:     ast.SelectionSet{&ast.Field{Name: "name"}},
+					},
+				},
+			},
+		})
+		resCtx := GetFieldContext(ctx)
 		collected := CollectFields(
 			GetOperationContext(ctx),
 			resCtx.Field.Selections,
-			[]string{"ExampleTypeA", "ExampleTypeB"},
+			[]string{"ExampleType", "InterfaceA", "InterfaceB"},
 		)
-		require.Len(t, collected, 2)
-		require.NotEqual(t, collected[0], collected[1])
-		require.Equal(t, collected[0].Name, collected[1].Name)
+		require.Len(t, collected, 1)
+		require.Equal(t,
+			[]string{"id", "name"},
+			getNames(CollectFields(GetOperationContext(ctx), collected[0].Selections, nil)),
+		)
 	})
 
 	t.Run("collect inline fragments with same field name and different alias", func(t *testing.T) {

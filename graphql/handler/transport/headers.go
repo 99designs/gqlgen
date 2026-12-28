@@ -1,7 +1,6 @@
 package transport
 
 import (
-	"maps"
 	"net/http"
 	"strings"
 )
@@ -18,7 +17,10 @@ func determineResponseContentType(
 ) string {
 	for k, v := range explicitHeaders {
 		if strings.EqualFold(k, "Content-Type") {
-			return v[0]
+			if len(v) > 0 && v[0] != "" {
+				return v[0]
+			}
+			continue
 		}
 	}
 
@@ -68,8 +70,16 @@ func writeHeaders(w http.ResponseWriter, headers map[string][]string) {
 }
 
 func mergeHeaders(baseHeaders, additionalHeaders map[string][]string) map[string][]string {
-	result := make(map[string][]string)
-	maps.Copy(result, baseHeaders)
-	maps.Copy(result, additionalHeaders)
+	result := make(map[string][]string, len(baseHeaders)+len(additionalHeaders))
+	for key, values := range baseHeaders {
+		result[http.CanonicalHeaderKey(key)] = values
+	}
+	for key, values := range additionalHeaders {
+		ck := http.CanonicalHeaderKey(key)
+		if len(values) == 0 || (ck == "Content-Type" && values[0] == "") {
+			continue
+		}
+		result[ck] = values
+	}
 	return result
 }

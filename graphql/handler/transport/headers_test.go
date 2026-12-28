@@ -246,3 +246,94 @@ func TestHeadersWithMULTIPART(t *testing.T) {
 		assert.Equal(t, "dummy-multipart", resp.Header().Get("Other-Header"))
 	})
 }
+
+func TestResponseHeadersContentType(t *testing.T) {
+	t.Run("lowercase content-type is not duplicated", func(t *testing.T) {
+		headers := map[string][]string{
+			"content-type": {"application/vnd.custom+json"},
+		}
+
+		postHandler := testserver.New()
+		postHandler.AddTransport(transport.POST{ResponseHeaders: headers})
+		postResp := doRequest(
+			postHandler,
+			http.MethodPost,
+			"/graphql",
+			`{"query":"{ name }"}`,
+			"application/json",
+			"application/json",
+		)
+		require.Equal(t, http.StatusOK, postResp.Code)
+		assert.Equal(
+			t,
+			[]string{"application/vnd.custom+json"},
+			postResp.Header().Values("Content-Type"),
+		)
+
+		getHandler := testserver.New()
+		getHandler.AddTransport(transport.GET{ResponseHeaders: headers})
+		getResp := doRequest(
+			getHandler,
+			http.MethodGet,
+			"/graphql?query={name}",
+			"",
+			"application/json",
+			"",
+		)
+		require.Equal(t, http.StatusOK, getResp.Code)
+		assert.Equal(
+			t,
+			[]string{"application/vnd.custom+json"},
+			getResp.Header().Values("Content-Type"),
+		)
+	})
+
+	t.Run("nil or empty content-type falls back to negotiated type", func(t *testing.T) {
+		cases := []struct {
+			name  string
+			key   string
+			value []string
+		}{
+			{name: "nil slice", key: "Content-Type", value: nil},
+			{name: "empty slice lowercase", key: "content-type", value: []string{}},
+			{name: "empty string value", key: "Content-Type", value: []string{""}},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				headers := map[string][]string{tc.key: tc.value}
+
+				postHandler := testserver.New()
+				postHandler.AddTransport(transport.POST{ResponseHeaders: headers})
+				var postResp *httptest.ResponseRecorder
+				require.NotPanics(t, func() {
+					postResp = doRequest(
+						postHandler,
+						http.MethodPost,
+						"/graphql",
+						`{"query":"{ name }"}`,
+						"application/json",
+						"application/json",
+					)
+				})
+				require.Equal(t, http.StatusOK, postResp.Code)
+				assert.Equal(t, []string{"application/json"}, postResp.Header().Values("Content-Type"))
+
+				getHandler := testserver.New()
+				getHandler.AddTransport(transport.GET{ResponseHeaders: headers})
+				var getResp *httptest.ResponseRecorder
+				require.NotPanics(t, func() {
+					getResp = doRequest(
+						getHandler,
+						http.MethodGet,
+						"/graphql?query={name}",
+						"",
+						"application/json",
+						"",
+					)
+				})
+				require.Equal(t, http.StatusOK, getResp.Code)
+				assert.Equal(t, []string{"application/json"}, getResp.Header().Values("Content-Type"))
+			})
+		}
+	})
+}

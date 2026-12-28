@@ -1,6 +1,7 @@
 package graphql
 
 import (
+	"bytes"
 	"context"
 	"io"
 )
@@ -56,22 +57,35 @@ type contextMarshalerAdapter struct {
 	ContextMarshaler
 }
 
-// WrapContextMarshaler returns a Marshaler that writes m with ctx, and records the
-// error m returns, if any, in ctx while writing null in place of the value.
-// Null is returned as is.
+// WrapContextMarshaler runs m with ctx and writes the bytes it produced when m is
+// marshaled. If m returns an error, the bytes it wrote are discarded, the error is
+// recorded on ctx's path, and Null is returned so non-null fields and non-null
+// list elements propagate it (and ResolveField turns it into RequiredNull for a
+// field marked with MarkNonNull). m == Null and m == RequiredNull are returned
+// unchanged.
 func WrapContextMarshaler(ctx context.Context, m ContextMarshaler) Marshaler {
-	// Null is not wrapped because the executor compares results to Null by
-	// identity to propagate the null of a non-null field or element, or of a field
-	// marked with MarkNonNull. Wrapped, the null would be written but not propagated.
-	if m == Null {
+	// Null and RequiredNull are not wrapped because the executor compares results
+	// to them by identity to propagate null of non-null and marked fields.
+	if m == Null || m == RequiredNull {
+		return m.(Marshaler)
+	}
+	var buf bytes.Buffer
+	if err := m.MarshalGQLContext(ctx, &buf); err != nil {
+		AddError(ctx, err)
 		return Null
 	}
-	return contextMarshalerAdapter{Context: ctx, ContextMarshaler: m}
+	data := buf.Bytes()
+	return contextMarshalerAdapter{
+		Context: ctx,
+		ContextMarshaler: ContextWriterFunc(func(_ context.Context, w io.Writer) error {
+			_, err := w.Write(data)
+			return err
+		}),
+	}
 }
 
 func (a contextMarshalerAdapter) MarshalGQL(w io.Writer) {
-	err := a.MarshalGQLContext(a.Context, w)
-	if err != nil {
+	if err := a.MarshalGQLContext(a.Context, w); err != nil {
 		AddError(a.Context, err)
 		Null.MarshalGQL(w)
 	}

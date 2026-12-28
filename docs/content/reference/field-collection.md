@@ -52,6 +52,8 @@ union Shapes = Circle
 
 The type `Circle` would satisfy `Circle`, `Shape`, and `Shapes` — these values should be passed to `CollectFieldsCtx` to get the set of collected fields for a resolved `Circle` object.
 
+A field selected more than once under the same response key, whether directly or through fragments on different interfaces and unions the resolved type belongs to, is returned once, and its `Selections` holds the sub-selections of every occurrence. Pass a single object type and its abstract types: with several object types, or with `nil`, same-named fields from fragments on different object types are merged too, and the result keeps the first one's arguments.
+
 > Note
 >
 > `CollectFieldsCtx` is just a convenience wrapper around `CollectFields` that calls the later with the selection set automatically passed through from the resolver context.

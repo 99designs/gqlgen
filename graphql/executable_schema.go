@@ -37,9 +37,19 @@ type ExecutableSchemaWithEventContext interface {
 	ExecWithEventContext(ctx context.Context) ResponseHandlerWithContext
 }
 
-// CollectFields returns the set of fields from an ast.SelectionSet where all collected fields
-// satisfy at least one of the GraphQL types passed through satisfies. Providing an empty slice for
-// satisfies will collect all fields regardless of fragment type conditions.
+// CollectFields returns the fields of selSet that apply to an object, following the GraphQL
+// spec's CollectFields: fragments whose type condition is not in satisfies are skipped, and the
+// remaining fields are grouped into one [CollectedField] per response key.
+//
+// satisfies names the resolved object type plus every interface and union it belongs to, as
+// generated code passes it. Validation then guarantees that fields sharing a response key can be
+// merged, whichever fragment or abstract type they were selected through. A nil or empty
+// satisfies applies every fragment regardless of its type condition; use it only to discover
+// which fields were selected, since fields with the same name and alias from fragments on
+// different object types are then merged too and the entry keeps the first one's arguments.
+//
+// Each entry holds the first field selected with its name and alias, and Selections holds the
+// sub-selections of every field merged into it, in document order.
 func CollectFields(
 	reqCtx *OperationContext,
 	selSet ast.SelectionSet,
@@ -71,16 +81,7 @@ func collectFields(
 			if !shouldIncludeNode(sel.Directives, reqCtx.Variables) {
 				continue
 			}
-			f := getOrCreateAndAppendField(
-				&groupedFields,
-				sel.Name,
-				sel.Alias,
-				sel.ObjectDefinition,
-				satisfies,
-				func() CollectedField {
-					return CollectedField{Field: sel}
-				},
-			)
+			f, _ := getOrCreateAndAppendField(&groupedFields, CollectedField{Field: sel})
 
 			if !parentIsDeferredFragment {
 				f.IsNonDeferrable = true
@@ -103,28 +104,7 @@ func collectFields(
 				visited,
 				shouldDefer || parentIsDeferredFragment,
 			)
-			for _, childField := range childFields {
-				var isChildField bool
-				f := getOrCreateAndAppendField(
-					&groupedFields, childField.Name, childField.Alias, childField.ObjectDefinition,
-					satisfies,
-					func() CollectedField {
-						isChildField = true
-						return childField
-					})
-
-				if !isChildField {
-					f.Selections = append(f.Selections, childField.Selections...)
-					for _, d := range childField.Deferrables {
-						f.Deferrables = appendDeferrable(f.Deferrables, d)
-					}
-					f.IsNonDeferrable = f.IsNonDeferrable || childField.IsNonDeferrable
-				}
-
-				if shouldDefer {
-					f.Deferrables = appendDeferrable(f.Deferrables, &Deferrable{Label: label})
-				}
-			}
+			mergeFragmentFields(&groupedFields, childFields, shouldDefer, label)
 
 		case *ast.FragmentSpread:
 			fragmentName := sel.Name
@@ -154,27 +134,7 @@ func collectFields(
 				visited,
 				shouldDefer || parentIsDeferredFragment,
 			)
-			for _, childField := range childFields {
-				var isChildField bool
-				f := getOrCreateAndAppendField(&groupedFields,
-					childField.Name, childField.Alias, childField.ObjectDefinition, satisfies,
-					func() CollectedField {
-						isChildField = true
-						return childField
-					})
-
-				if !isChildField {
-					f.Selections = append(f.Selections, childField.Selections...)
-					for _, d := range childField.Deferrables {
-						f.Deferrables = appendDeferrable(f.Deferrables, d)
-					}
-					f.IsNonDeferrable = f.IsNonDeferrable || childField.IsNonDeferrable
-				}
-
-				if shouldDefer {
-					f.Deferrables = appendDeferrable(f.Deferrables, &Deferrable{Label: label})
-				}
-			}
+			mergeFragmentFields(&groupedFields, childFields, shouldDefer, label)
 
 		default:
 			panic(fmt.Errorf("unsupported %T", sel))
@@ -182,6 +142,32 @@ func collectFields(
 	}
 
 	return groupedFields
+}
+
+// mergeFragmentFields adds the fields collected from one fragment to
+// groupedFields, merging each into the entry with its response key. When the
+// fragment is deferred, every field it selects also records label.
+func mergeFragmentFields(
+	groupedFields *[]CollectedField,
+	childFields []CollectedField,
+	shouldDefer bool,
+	label string,
+) {
+	for _, childField := range childFields {
+		f, created := getOrCreateAndAppendField(groupedFields, childField)
+
+		if !created {
+			f.Selections = append(f.Selections, childField.Selections...)
+			for _, d := range childField.Deferrables {
+				f.Deferrables = appendDeferrable(f.Deferrables, d)
+			}
+			f.IsNonDeferrable = f.IsNonDeferrable || childField.IsNonDeferrable
+		}
+
+		if shouldDefer {
+			f.Deferrables = appendDeferrable(f.Deferrables, &Deferrable{Label: label})
+		}
+	}
 }
 
 // appendDeferrable appends d to ds unless ds already holds d's label. See
@@ -253,47 +239,22 @@ func doesFragmentConditionMatch(typeCondition string, satisfies []string) bool {
 	return slices.Contains(satisfies, typeCondition)
 }
 
+// getOrCreateAndAppendField returns the entry in c with f's name and alias,
+// appending f as a new entry when there is none. created reports whether f
+// was appended. It does not compare the types fields were selected on; see
+// [CollectFields] for why that is safe.
 func getOrCreateAndAppendField(
 	c *[]CollectedField,
-	name, alias string,
-	objectDefinition *ast.Definition,
-	satisfies []string,
-	creator func() CollectedField,
-) *CollectedField {
+	f CollectedField,
+) (_ *CollectedField, created bool) {
 	for i, cf := range *c {
-		if cf.Name == name && cf.Alias == alias {
-			if cf.ObjectDefinition == objectDefinition {
-				return &(*c)[i]
-			}
-
-			if cf.ObjectDefinition == nil || objectDefinition == nil {
-				continue
-			}
-
-			if cf.ObjectDefinition.Name == objectDefinition.Name {
-				return &(*c)[i]
-			}
-
-			if slices.Contains(objectDefinition.Interfaces, cf.ObjectDefinition.Name) {
-				return &(*c)[i]
-			}
-			if slices.Contains(cf.ObjectDefinition.Interfaces, objectDefinition.Name) {
-				return &(*c)[i]
-			}
-			// satisfies holds one object and its abstract types, so that object implements both.
-			if cf.ObjectDefinition.Kind == ast.Interface &&
-				objectDefinition.Kind == ast.Interface &&
-				slices.Contains(satisfies, cf.ObjectDefinition.Name) &&
-				slices.Contains(satisfies, objectDefinition.Name) {
-				return &(*c)[i]
-			}
+		if cf.Name == f.Name && cf.Alias == f.Alias {
+			return &(*c)[i], false
 		}
 	}
 
-	f := creator()
-
 	*c = append(*c, f)
-	return &(*c)[len(*c)-1]
+	return &(*c)[len(*c)-1], true
 }
 
 func shouldIncludeNode(directives ast.DirectiveList, variables map[string]any) bool {

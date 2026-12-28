@@ -24,19 +24,22 @@ func ErrorOnPath(ctx context.Context, err error) error {
 		return nil
 	}
 	if gqlErr, ok := errors.AsType[*gqlerror.Error](err); ok {
-		if gqlErr.Path == nil {
-			gqlErr.Path = GetPath(ctx)
+		if gqlErr.Path != nil {
+			return err
 		}
-		// Return the original error to avoid losing any attached annotation
-		return err
+		if _, ok := err.(*gqlerror.Error); ok {
+			cloned := *gqlErr
+			cloned.Path = GetPath(ctx)
+			return &cloned
+		}
+		cloned := *gqlErr
+		cloned.Path = GetPath(ctx)
+		// Keep wrappers around the error (e.g. annotations) without mutating the shared gqlerror.
+		return withGqlError{err: err, gqlErr: &cloned}
 	}
 	return gqlerror.WrapPath(GetPath(ctx), err)
 }
 
-// AddFieldLocationToError attaches the source location of the current field
-// to a resolver error. Called from resolveField after a resolver returns an error.
-// This ensures resolver errors include the locations field as required by the
-// GraphQL spec (https://spec.graphql.org/October2021/#sec-Errors).
 func AddFieldLocationToError(ctx context.Context, err error) error {
 	if err == nil {
 		return nil
@@ -54,14 +57,46 @@ func AddFieldLocationToError(ctx context.Context, err error) error {
 	loc := gqlerror.Location{Line: pos.Line, Column: pos.Column}
 
 	if gqlErr, ok := errors.AsType[*gqlerror.Error](err); ok {
-		if gqlErr.Locations == nil {
-			gqlErr.Locations = []gqlerror.Location{loc}
+		cloned := *gqlErr
+		if cloned.Locations == nil {
+			cloned.Locations = []gqlerror.Location{loc}
 		}
-		return err
+		if cloned.Path == nil {
+			cloned.Path = GetPath(ctx)
+		}
+		if _, ok := err.(*gqlerror.Error); ok {
+			return &cloned
+		}
+		return withGqlError{err: err, gqlErr: &cloned}
 	}
 
 	// Wrap non-gqlerror errors
 	wrapped := gqlerror.WrapPath(GetPath(ctx), err)
 	wrapped.Locations = []gqlerror.Location{loc}
 	return wrapped
+}
+
+type withGqlError struct {
+	err    error
+	gqlErr *gqlerror.Error
+}
+
+func (e withGqlError) Error() string {
+	return e.err.Error()
+}
+
+func (e withGqlError) Unwrap() error {
+	return e.err
+}
+
+func (e withGqlError) As(target any) bool {
+	if p, ok := target.(**gqlerror.Error); ok {
+		*p = e.gqlErr
+		return true
+	}
+	return false
+}
+
+func (e withGqlError) Is(target error) bool {
+	return e.err == target || e.gqlErr == target
 }

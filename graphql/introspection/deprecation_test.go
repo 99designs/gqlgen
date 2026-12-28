@@ -61,3 +61,63 @@ func inputValueNames(values []InputValue) []string {
 	}
 	return names
 }
+
+func TestDefaultDeprecationReasonOnInputAndEnumValues(t *testing.T) {
+	schema := WrapSchema(gqlparser.MustLoadSchema(&ast.Source{Name: "schema.graphql", Input: `
+		directive @dir(old: Int @deprecated) on FIELD_DEFINITION
+		input In {
+			old: Int @deprecated
+			explicit: Int @deprecated(reason: "custom")
+		}
+		enum E {
+			OLD @deprecated
+			EXPLICIT @deprecated(reason: "custom")
+		}
+		type Query {
+			f(x: Int @deprecated): E @deprecated
+		}
+	`}))
+
+	defaultReason := "No longer supported"
+	customReason := "custom"
+
+	var field *Field
+	for _, f := range schema.QueryType().Fields(true) {
+		if f.Name == "f" {
+			field = &f
+			break
+		}
+	}
+	require.NotNil(t, field)
+	require.Equal(t, defaultReason, *field.DeprecationReason(), "field @deprecated without reason")
+	require.Equal(t, defaultReason, *field.VisibleArgs(true)[0].DeprecationReason(), "argument @deprecated without reason")
+
+	var dir *Directive
+	for _, d := range schema.Directives() {
+		if d.Name == "dir" {
+			dir = &d
+		}
+	}
+	require.NotNil(t, dir)
+	require.Equal(t, defaultReason, *dir.VisibleArgs(true)[0].DeprecationReason(), "directive argument @deprecated without reason")
+
+	var input, enumType *Type
+	for _, typ := range schema.Types() {
+		switch *typ.Name() {
+		case "In":
+			input = &typ
+		case "E":
+			enumType = &typ
+		}
+	}
+	require.NotNil(t, input)
+	require.NotNil(t, enumType)
+
+	inVals := input.VisibleInputFields(true)
+	require.Equal(t, &defaultReason, inVals[0].DeprecationReason(), "input field @deprecated without reason")
+	require.Equal(t, &customReason, inVals[1].DeprecationReason(), "input field @deprecated with explicit reason")
+
+	enumVals := enumType.EnumValues(true)
+	require.Equal(t, &defaultReason, enumVals[0].DeprecationReason(), "enum value @deprecated without reason")
+	require.Equal(t, &customReason, enumVals[1].DeprecationReason(), "enum value @deprecated with explicit reason")
+}

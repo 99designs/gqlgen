@@ -58,16 +58,7 @@ func (f *EnumValue) IsDeprecated() bool {
 }
 
 func (f *EnumValue) DeprecationReason() *string {
-	if f.deprecation == nil {
-		return nil
-	}
-
-	reason := f.deprecation.Arguments.ForName("reason")
-	if reason == nil {
-		return nil
-	}
-
-	return &reason.Value.Raw
+	return deprecationReason(f.deprecation)
 }
 
 func (f *Field) Description() *string {
@@ -101,13 +92,20 @@ func (f *InputValue) IsDeprecated() bool {
 }
 
 func (f *InputValue) DeprecationReason() *string {
-	if f.deprecation == nil {
+	return deprecationReason(f.deprecation)
+}
+
+// deprecationReason returns the reason of a @deprecated directive, defaulting
+// to the prelude's "No longer supported" when @deprecated has no reason argument.
+func deprecationReason(deprecation *ast.Directive) *string {
+	if deprecation == nil {
 		return nil
 	}
 
-	reason := f.deprecation.Arguments.ForName("reason")
+	reason := deprecation.Arguments.ForName("reason")
 	if reason == nil {
-		return nil
+		defaultReason := "No longer supported"
+		return &defaultReason
 	}
 
 	return &reason.Value.Raw

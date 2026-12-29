@@ -144,9 +144,13 @@ func statusFor(errs gqlerror.List) int {
 
 // statusForContentType picks the status for a request error by the media type
 // the response is sent as: application/graphql-response+json has its own
-// status rules, while application/json keeps the original ones.
+// status rules, while application/json keeps the original ones. Only the media
+// type counts: RFC 9110 makes it case-insensitive and parameters such as
+// charset do not change it, so a configured
+// "application/graphql-response+json; charset=utf-8" gets the same rules.
 func statusForContentType(contentType string, errs gqlerror.List) int {
-	if contentType == acceptApplicationGraphqlResponseJson {
+	mediaType, err := parseMediaType(contentType)
+	if err == nil && mediaType == acceptApplicationGraphqlResponseJson {
 		return statusForGraphQLResponse(errs)
 	}
 	return statusFor(errs)

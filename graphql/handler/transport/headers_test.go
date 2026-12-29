@@ -410,6 +410,22 @@ func TestResponseHeadersContentType(t *testing.T) {
 			wantStatus:      http.StatusBadRequest,
 			wantContentType: []string{responseJson},
 		},
+		"parse error as configured application/graphql-response+json with charset": {
+			headers: map[string][]string{
+				"Content-Type": {responseJson + "; charset=utf-8"},
+			},
+			query:           "!",
+			wantStatus:      http.StatusBadRequest,
+			wantContentType: []string{responseJson + "; charset=utf-8"},
+		},
+		"parse error as configured application/graphql-response+json in mixed case": {
+			headers: map[string][]string{
+				"Content-Type": {"Application/GraphQL-Response+JSON"},
+			},
+			query:           "!",
+			wantStatus:      http.StatusBadRequest,
+			wantContentType: []string{"Application/GraphQL-Response+JSON"},
+		},
 	}
 
 	for transportName, tr := range transports {

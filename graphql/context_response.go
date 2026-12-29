@@ -80,9 +80,10 @@ func AddError(ctx context.Context, err error) {
 	c.errors = append(c.errors, presentedError)
 }
 
+// Recover is [OperationContext.Recover] for the RecoverFunc of the response context in ctx.
 func Recover(ctx context.Context, err any) (userMessage error) {
 	c := getResponseContext(ctx)
-	return ErrorOnPath(ctx, c.recover(ctx, err))
+	return ErrorOnPath(ctx, recoveredError(ctx, err, c.recover))
 }
 
 // HasFieldError returns true if the given field has already errored

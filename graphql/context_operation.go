@@ -199,6 +199,9 @@ func (c *OperationContext) Error(ctx context.Context, err error) {
 	AddError(ctx, err)
 }
 
+// Recover returns the error to report for a panic recovered while resolving the field in ctx, with
+// the field's path. A panic of [CollectFields] gives the error it carries; any other panic is
+// passed to the RecoverFunc.
 func (c *OperationContext) Recover(ctx context.Context, err any) error {
-	return ErrorOnPath(ctx, c.RecoverFunc(ctx, err))
+	return ErrorOnPath(ctx, recoveredError(ctx, err, c.RecoverFunc))
 }

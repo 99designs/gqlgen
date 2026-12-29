@@ -574,7 +574,7 @@ func BuildData(cfg *config.Config, plugins ...any) (*Data, error) {
 		}
 		relative = filepath.ToSlash(relative)
 		embeddable := true
-		if strings.HasPrefix(relative, "..") || s.BuiltIn {
+		if strings.HasPrefix(relative, "..") || s.BuiltIn || s.Name == transformedSchemaName {
 			embeddable = false
 		}
 		aSources = append(aSources, AugmentedSource{

@@ -3415,7 +3415,7 @@ type asdfIt {
 type iIt {
 	id: ID!
 }
-`, BuiltIn: true},
+`, BuiltIn: false},
 }
 var parsedSchema = gqlparser.MustLoadSchema(sources...)
 

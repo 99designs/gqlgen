@@ -1,11 +1,13 @@
 package codegen
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/formatter"
 )
 
 func TestExpandInlineArguments(t *testing.T) {
@@ -74,6 +76,37 @@ func TestExpandInlineArguments(t *testing.T) {
 	require.Equal(t, "SearchArgs", metadata.OriginalType)
 	require.Equal(t, "map[string]any", metadata.GoType)
 	require.Equal(t, []string{"query", "category", "minPrice"}, metadata.ExpandedArgs)
+}
+
+func TestSerializeTransformedSchemaIsNotBuiltIn(t *testing.T) {
+	ClearInlineArgsMetadata()
+	t.Cleanup(ClearInlineArgsMetadata)
+
+	schema, err := gqlparser.LoadSchema(&ast.Source{Input: `
+		directive @inlineArguments on ARGUMENT_DEFINITION
+
+		input SearchArgs {
+			query: String
+			category: String
+		}
+
+		type Query {
+			search(args: SearchArgs @inlineArguments): String
+		}
+	`})
+	require.NoError(t, err)
+	require.NoError(t, ExpandInlineArguments(schema))
+
+	sources, err := SerializeTransformedSchema(schema, nil)
+	require.NoError(t, err)
+
+	reloaded, err := gqlparser.LoadSchema(sources...)
+	require.NoError(t, err)
+
+	// The formatter leaves out built-in definitions unless told otherwise.
+	var sdl strings.Builder
+	formatter.NewFormatter(&sdl).FormatSchema(reloaded)
+	require.Contains(t, sdl.String(), "search(query: String, category: String): String")
 }
 
 func TestExpandInlineArgumentsError(t *testing.T) {

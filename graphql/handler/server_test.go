@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -188,13 +189,82 @@ func TestErrorServer(t *testing.T) {
 	})
 }
 
-type panicTransport struct{}
+func TestAddTransportBeforePOST(t *testing.T) {
+	// A query that fails to parse gets an immediate answer from either
+	// transport, and its Content-Type shows which one took the request: only
+	// SSE replies with an event stream.
+	const body = `{"query":"{{ name }"}`
 
-var _ graphql.Transport = panicTransport{}
+	cases := map[string]struct {
+		addTransports   func(srv *testserver.TestServer)
+		accept          string
+		wantCode        int
+		wantContentType string
+	}{
+		"SSE added before POST takes event-stream requests": {
+			addTransports: func(srv *testserver.TestServer) {
+				srv.AddTransport(transport.POST{})
+				srv.AddTransportBeforePOST(transport.SSE{})
+			},
+			accept:          "text/event-stream",
+			wantCode:        http.StatusOK,
+			wantContentType: "text/event-stream",
+		},
+		"SSE added before pointer POST takes event-stream requests": {
+			addTransports: func(srv *testserver.TestServer) {
+				srv.AddTransport(&transport.POST{})
+				srv.AddTransportBeforePOST(transport.SSE{})
+			},
+			accept:          "text/event-stream",
+			wantCode:        http.StatusOK,
+			wantContentType: "text/event-stream",
+		},
+		"SSE added without POST is added last": {
+			addTransports: func(srv *testserver.TestServer) {
+				srv.AddTransport(transport.GET{})
+				srv.AddTransportBeforePOST(transport.SSE{})
+			},
+			accept:          "text/event-stream",
+			wantCode:        http.StatusOK,
+			wantContentType: "text/event-stream",
+		},
+		"POST still takes plain JSON requests": {
+			addTransports: func(srv *testserver.TestServer) {
+				srv.AddTransport(transport.POST{})
+				srv.AddTransportBeforePOST(transport.SSE{})
+			},
+			accept:          "application/json",
+			wantCode:        http.StatusUnprocessableEntity,
+			wantContentType: "application/json",
+		},
+		"SSE added after POST never sees event-stream requests": {
+			addTransports: func(srv *testserver.TestServer) {
+				srv.AddTransport(transport.POST{})
+				srv.AddTransport(transport.SSE{})
+			},
+			accept:          "text/event-stream",
+			wantCode:        http.StatusBadRequest,
+			wantContentType: "application/graphql-response+json",
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			srv := testserver.New()
+			tc.addTransports(srv)
 
-func (t panicTransport) String() string {
-	return "panicTransport"
+			r := httptest.NewRequest(http.MethodPost, "/graphql", strings.NewReader(body))
+			r.Header.Set("Content-Type", "application/json")
+			r.Header.Set("Accept", tc.accept)
+			w := httptest.NewRecorder()
+			srv.ServeHTTP(w, r)
+
+			assert.Equal(t, tc.wantCode, w.Code, w.Body.String())
+			assert.Equal(t, tc.wantContentType, w.Header().Get("Content-Type"))
+		})
+	}
 }
+
+type panicTransport struct{}
 
 func (t panicTransport) Supports(r *http.Request) bool {
 	return true

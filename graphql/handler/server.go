@@ -60,8 +60,7 @@ func NewDefaultServer(es graphql.ExecutableSchema) *Server {
 	})
 	srv.AddTransport(transport.Options{})
 	srv.AddTransport(transport.GET{})
-	// To enable Server-Sent-Events, must insert here:
-	// srv.AddTransport(transport.SSE{})
+	// SSE must come before POST; see Server.AddTransportBeforePOST.
 	srv.AddTransport(transport.POST{})
 	srv.AddTransport(transport.MultipartForm{})
 
@@ -75,27 +74,35 @@ func NewDefaultServer(es graphql.ExecutableSchema) *Server {
 	return srv
 }
 
-// AddTransport adds a transport to the Server. The server picks the first
-// supported transport. Adding a transport which has already been added has no
-// effect.
+// AddTransport adds a transport to the end of the Server's transports. For each
+// request the Server uses the first transport that supports it, so a transport
+// added later never sees requests an earlier one accepts. Adding a transport
+// again adds a second copy, which those earlier copies shadow.
 func (s *Server) AddTransport(transport graphql.Transport) {
 	s.transports = append(s.transports, transport)
 }
 
-func (s *Server) PrependTransport(transport graphql.Transport) {
-	s.transports = append([]graphql.Transport{transport}, s.transports...)
-}
-
-// AddPrePostTransport is primarily for adding experimental transports like
-// SSE so that the usual POST transport doesn't respond
-func (s *Server) AddPrePostTransport(transport graphql.Transport) {
-	postIndex := slices.IndexFunc(s.transports, func(n graphql.Transport) bool {
-		return n.String() == "POST"
+// AddTransportBeforePOST adds t to the Server just before the first
+// [transport.POST], so t is offered requests that POST would also accept.
+// Use it to add [transport.SSE] to a Server built by [NewDefaultServer]:
+// [transport.POST] supports any JSON POST, including SSE requests, and the
+// Server uses the first supporting transport. With no POST transport, t is
+// added last, as by [Server.AddTransport].
+func (s *Server) AddTransportBeforePOST(t graphql.Transport) {
+	postIndex := slices.IndexFunc(s.transports, func(existing graphql.Transport) bool {
+		switch existing.(type) {
+		case transport.POST, *transport.POST:
+			return true
+		default:
+			return false
+		}
 	})
-
-	if postIndex != -1 {
-		s.transports = slices.Insert(s.transports, postIndex, transport)
+	if postIndex == -1 {
+		s.transports = append(s.transports, t)
+		return
 	}
+
+	s.transports = slices.Insert(s.transports, postIndex, t)
 }
 
 func (s *Server) SetErrorPresenter(f graphql.ErrorPresenterFunc) {
@@ -152,7 +159,6 @@ func (s *Server) AroundResponses(f graphql.ResponseMiddleware) {
 	s.exec.AroundResponses(f)
 }
 
-// Transport choice is first acceptable
 func (s *Server) getTransport(r *http.Request) graphql.Transport {
 	for _, t := range s.transports {
 		if t.Supports(r) {
@@ -181,13 +187,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	r = r.WithContext(graphql.StartOperationTrace(r.Context()))
 
-	gqlTransport := s.getTransport(r)
-	if gqlTransport == nil {
+	transport := s.getTransport(r)
+	if transport == nil {
 		sendErrorf(w, http.StatusBadRequest, "transport not supported")
 		return
 	}
 
-	gqlTransport.Do(w, r, s.exec)
+	transport.Do(w, r, s.exec)
 }
 
 func sendError(w http.ResponseWriter, code int, errors ...*gqlerror.Error) {

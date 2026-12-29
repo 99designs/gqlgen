@@ -6,11 +6,11 @@ replace github.com/99designs/gqlgen => ../
 
 require (
 	github.com/99designs/gqlgen v0.17.98
-	github.com/coder/websocket v1.8.16
-	github.com/go-viper/mapstructure/v2 v2.5.0
+	github.com/coder/websocket v1.8.17
+	github.com/go-viper/mapstructure/v2 v2.6.0
 	github.com/goccy/go-yaml v1.19.2
 	github.com/google/uuid v1.6.0
-	github.com/jub0bs/cors v1.3.0
+	github.com/jub0bs/cors v1.4.0
 	github.com/stretchr/testify v1.12.1
 	github.com/vektah/dataloaden v0.3.0
 	github.com/vektah/gqlparser/v2 v2.5.67

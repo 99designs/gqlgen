@@ -37,6 +37,11 @@ type MultipartForm struct {
 	// missing Accept header gives application/json, and when nothing matches
 	// the result is application/graphql-response+json.
 	ResponseHeaders map[string][]string
+
+	// ResponseStatus, if set, picks the status code of the response of an
+	// executed operation; see ResponseStatusFunc for when it is called. When it
+	// is nil, that response is sent with 200 OK.
+	ResponseStatus ResponseStatusFunc
 }
 
 var _ graphql.Transport = MultipartForm{}
@@ -249,5 +254,5 @@ func (f MultipartForm) Do(w http.ResponseWriter, r *http.Request, exec graphql.G
 		return
 	}
 	responses, ctx := exec.DispatchOperation(r.Context(), rc)
-	writeJson(w, responses(ctx))
+	writeExecutedResponse(ctx, w, contentType, responses(ctx), f.ResponseStatus)
 }

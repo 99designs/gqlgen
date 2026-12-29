@@ -37,6 +37,11 @@ type POST struct {
 	// parsed. Zero or a negative value means 4 MiB. To accept bodies of any
 	// size, set it to math.MaxInt64.
 	MaxBodySize int64
+
+	// ResponseStatus, if set, picks the status code of the response of an
+	// executed operation; see ResponseStatusFunc for when it is called. When it
+	// is nil, that response is sent with 200 OK.
+	ResponseStatus ResponseStatusFunc
 }
 
 var _ graphql.Transport = POST{}
@@ -157,5 +162,5 @@ func (h POST) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecu
 
 	var responses graphql.ResponseHandler
 	responses, ctx = exec.DispatchOperation(ctx, rc)
-	writeJson(w, responses(ctx))
+	writeExecutedResponse(ctx, w, contentType, responses(ctx), h.ResponseStatus)
 }

@@ -19,8 +19,13 @@ import (
 // For compatibility with older clients it also accepts a JSON request body, and
 // a body that names none of those fields is treated as a raw GraphQL document.
 type UrlEncodedForm struct {
-	// Map of all headers that are added to graphql response. If not
-	// set, only one header: Content-Type: application/json will be set.
+	// ResponseHeaders are added to every response; keys match in any letter
+	// case. A Content-Type entry with a non-empty first value is sent as is.
+	// Otherwise the Content-Type is negotiated from the Accept header, trying
+	// its media types in order: application/json and
+	// application/graphql-response+json are used as named, a wildcard or a
+	// missing Accept header gives application/json, and when nothing matches
+	// the result is application/graphql-response+json.
 	ResponseHeaders map[string][]string
 
 	// MaxBodySize is the maximum size, in bytes, of a request body. A longer
@@ -47,7 +52,8 @@ func (h UrlEncodedForm) Supports(r *http.Request) bool {
 
 func (h UrlEncodedForm) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecutor) {
 	ctx := r.Context()
-	writeHeaders(w, h.ResponseHeaders)
+	contentType := determineResponseContentType(h.ResponseHeaders, r, false)
+	writeResponseHeaders(w, h.ResponseHeaders, contentType)
 	start := graphql.Now()
 
 	body, err := readRequestBody(w, r, h.MaxBodySize)
@@ -80,7 +86,7 @@ func (h UrlEncodedForm) Do(w http.ResponseWriter, r *http.Request, exec graphql.
 
 	rc, opErr := exec.CreateOperationContext(ctx, params)
 	if opErr != nil {
-		w.WriteHeader(statusFor(opErr))
+		w.WriteHeader(statusForContentType(contentType, opErr))
 		resp := exec.DispatchError(graphql.WithOperationContext(ctx, rc), opErr)
 		writeJson(w, resp)
 		return

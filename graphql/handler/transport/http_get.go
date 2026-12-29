@@ -17,8 +17,15 @@ import (
 // GET implements the GET side of the default HTTP transport
 // defined in https://github.com/APIs-guru/graphql-over-http#get
 type GET struct {
-	// Map of all headers that are added to graphql response. If not
-	// set, only one header: Content-Type: application/graphql-response+json will be set.
+	// ResponseHeaders are added to every response; keys match in any letter
+	// case. A Content-Type entry with a non-empty first value is sent as is.
+	// Otherwise the Content-Type is negotiated from the Accept header, trying
+	// its media types in order: application/json and
+	// application/graphql-response+json are used as named, a wildcard or a
+	// missing Accept header gives application/json (or
+	// application/graphql-response+json when UseGrapQLResponseJsonByDefault is
+	// set), and when nothing matches the result is
+	// application/graphql-response+json.
 	ResponseHeaders map[string][]string
 	// UseGrapQLResponseJsonByDefault determines whether to use 'application/graphql-response+json'
 	// as the response content type
@@ -48,13 +55,7 @@ func (h GET) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecut
 		r,
 		h.UseGrapQLResponseJsonByDefault,
 	)
-	responseHeaders := mergeHeaders(
-		map[string][]string{
-			"Content-Type": {contentType},
-		},
-		h.ResponseHeaders,
-	)
-	writeHeaders(w, responseHeaders)
+	writeResponseHeaders(w, h.ResponseHeaders, contentType)
 
 	start := graphql.Now()
 	raw, err := rawParamsFromValues(query)
@@ -69,11 +70,7 @@ func (h GET) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecut
 
 	opCtx, gqlError := exec.CreateOperationContext(r.Context(), raw)
 	if gqlError != nil {
-		if contentType == acceptApplicationGraphqlResponseJson {
-			w.WriteHeader(statusForGraphQLResponse(gqlError))
-		} else {
-			w.WriteHeader(statusFor(gqlError))
-		}
+		w.WriteHeader(statusForContentType(contentType, gqlError))
 		resp := exec.DispatchError(graphql.WithOperationContext(r.Context(), opCtx), gqlError)
 		writeJson(w, resp)
 		return
@@ -143,6 +140,20 @@ func statusFor(errs gqlerror.List) int {
 	default:
 		return http.StatusOK
 	}
+}
+
+// statusForContentType picks the status for a request error by the media type
+// the response is sent as: application/graphql-response+json has its own
+// status rules, while application/json keeps the original ones. Only the media
+// type counts: RFC 9110 makes it case-insensitive and parameters such as
+// charset do not change it, so a configured
+// "application/graphql-response+json; charset=utf-8" gets the same rules.
+func statusForContentType(contentType string, errs gqlerror.List) int {
+	mediaType, err := parseMediaType(contentType)
+	if err == nil && mediaType == acceptApplicationGraphqlResponseJson {
+		return statusForGraphQLResponse(errs)
+	}
+	return statusFor(errs)
 }
 
 func statusForGraphQLResponse(errs gqlerror.List) int {

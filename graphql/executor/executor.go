@@ -186,6 +186,13 @@ func (e *Executor) DispatchOperation(
 // code passes for the root type, so that the generated code finds the result in the cache of
 // collected fields, and returns the error that collecting gives.
 func (e *Executor) collectRootFields(opCtx *graphql.OperationContext) error {
+	if !hasNullVariable(opCtx.Variables) {
+		// Collecting fails only for a null variable, so the requests without one skip the
+		// collection. A schema that does not call CollectFields would never reuse it, and
+		// even a generated one would hash the cache key twice.
+		return nil
+	}
+
 	schema := e.es.Schema()
 	var root *ast.Definition
 	switch opCtx.Operation.Operation {
@@ -208,6 +215,15 @@ func (e *Executor) collectRootFields(opCtx *graphql.OperationContext) error {
 	}
 	_, err := graphql.TryCollectFields(opCtx, opCtx.Operation.SelectionSet, satisfies)
 	return err
+}
+
+func hasNullVariable(variables map[string]any) bool {
+	for _, v := range variables {
+		if v == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // dispatchWithEventContext runs the event-aware dispatch loop used when the

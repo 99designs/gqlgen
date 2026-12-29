@@ -70,8 +70,9 @@ func CollectFields(
 }
 
 // TryCollectFields is [CollectFields] for callers that can report an error. When the request's
-// variables leave a selection that cannot be collected, such as a null variable in
-// @include(if:), it returns the error the GraphQL spec raises for it instead of panicking.
+// variables leave a selection that cannot be collected, it returns the error the GraphQL spec
+// raises for it instead of panicking. Only a null variable does that, as in @include(if:), so
+// collecting cannot fail when no variable of the request is null.
 func TryCollectFields(
 	reqCtx *OperationContext,
 	selSet ast.SelectionSet,

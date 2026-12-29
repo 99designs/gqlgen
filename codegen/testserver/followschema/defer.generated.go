@@ -183,13 +183,7 @@ func (ec *executionContext) _DeferModel(ctx context.Context, sel ast.SelectionSe
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
-		if path := graphql.GetPath(ctx); len(path) > 0 {
-			ec.FilterDeferredUnder(path)
-		} else {
-			// Operation root: GetPath is empty, but sibling fields may already
-			// have registered deferred groups under data that is becoming null.
-			ec.FilterAllDeferred()
-		}
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -223,7 +217,7 @@ func (ec *executionContext) marshalODeferModel2ᚕᚖgithubᚗcomᚋ99designsᚋ
 		return ec.marshalNDeferModel2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐDeferModel(ctx, sel, v[i])
 	})
 	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
-		ec.FilterDeferredUnder(graphql.GetPath(ctx))
+		ec.FilterDeferredUnder(ctx)
 		return res
 	}
 	return ret

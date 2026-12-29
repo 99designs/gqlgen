@@ -1098,13 +1098,7 @@ func _Article(ctx context.Context, ec *executionContext, sel ast.SelectionSet, o
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
-		if path := graphql.GetPath(ctx); len(path) > 0 {
-			ec.FilterDeferredUnder(path)
-		} else {
-			// Operation root: GetPath is empty, but sibling fields may already
-			// have registered deferred groups under data that is becoming null.
-			ec.FilterAllDeferred()
-		}
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -1148,13 +1142,7 @@ func _Author(ctx context.Context, ec *executionContext, sel ast.SelectionSet, ob
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
-		if path := graphql.GetPath(ctx); len(path) > 0 {
-			ec.FilterDeferredUnder(path)
-		} else {
-			// Operation root: GetPath is empty, but sibling fields may already
-			// have registered deferred groups under data that is becoming null.
-			ec.FilterAllDeferred()
-		}
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -1208,13 +1196,7 @@ func _Book(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj 
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
-		if path := graphql.GetPath(ctx); len(path) > 0 {
-			ec.FilterDeferredUnder(path)
-		} else {
-			// Operation root: GetPath is empty, but sibling fields may already
-			// have registered deferred groups under data that is becoming null.
-			ec.FilterAllDeferred()
-		}
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -1258,13 +1240,7 @@ func _Comment(ctx context.Context, ec *executionContext, sel ast.SelectionSet, o
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
-		if path := graphql.GetPath(ctx); len(path) > 0 {
-			ec.FilterDeferredUnder(path)
-		} else {
-			// Operation root: GetPath is empty, but sibling fields may already
-			// have registered deferred groups under data that is becoming null.
-			ec.FilterAllDeferred()
-		}
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -1315,13 +1291,7 @@ func _Invoice(ctx context.Context, ec *executionContext, sel ast.SelectionSet, o
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
-		if path := graphql.GetPath(ctx); len(path) > 0 {
-			ec.FilterDeferredUnder(path)
-		} else {
-			// Operation root: GetPath is empty, but sibling fields may already
-			// have registered deferred groups under data that is becoming null.
-			ec.FilterAllDeferred()
-		}
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -1408,13 +1378,7 @@ func _Query(ctx context.Context, ec *executionContext, sel ast.SelectionSet) gra
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
-		if path := graphql.GetPath(ctx); len(path) > 0 {
-			ec.FilterDeferredUnder(path)
-		} else {
-			// Operation root: GetPath is empty, but sibling fields may already
-			// have registered deferred groups under data that is becoming null.
-			ec.FilterAllDeferred()
-		}
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -1463,13 +1427,7 @@ func _Review(ctx context.Context, ec *executionContext, sel ast.SelectionSet, ob
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
-		if path := graphql.GetPath(ctx); len(path) > 0 {
-			ec.FilterDeferredUnder(path)
-		} else {
-			// Operation root: GetPath is empty, but sibling fields may already
-			// have registered deferred groups under data that is becoming null.
-			ec.FilterAllDeferred()
-		}
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -1518,13 +1476,7 @@ func _Task(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj 
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
-		if path := graphql.GetPath(ctx); len(path) > 0 {
-			ec.FilterDeferredUnder(path)
-		} else {
-			// Operation root: GetPath is empty, but sibling fields may already
-			// have registered deferred groups under data that is becoming null.
-			ec.FilterAllDeferred()
-		}
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -1603,13 +1555,7 @@ func _User(ctx context.Context, ec *executionContext, sel ast.SelectionSet, obj 
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
-		if path := graphql.GetPath(ctx); len(path) > 0 {
-			ec.FilterDeferredUnder(path)
-		} else {
-			// Operation root: GetPath is empty, but sibling fields may already
-			// have registered deferred groups under data that is becoming null.
-			ec.FilterAllDeferred()
-		}
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 

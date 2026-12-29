@@ -73,13 +73,7 @@ func (ec *executionContext) _NestedQueryPayload(ctx context.Context, sel ast.Sel
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
-		if path := graphql.GetPath(ctx); len(path) > 0 {
-			ec.FilterDeferredUnder(path)
-		} else {
-			// Operation root: GetPath is empty, but sibling fields may already
-			// have registered deferred groups under data that is becoming null.
-			ec.FilterAllDeferred()
-		}
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 

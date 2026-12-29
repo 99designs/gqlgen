@@ -172,12 +172,28 @@ func TestDefer(t *testing.T) {
 		]`, got)
 	})
 
-	// KNOWN BUG: label b is sent for ["deferItem","child"], under the payload of
-	// label a, which nonNullFailing nulled.
-	// Expected: as in graphql-js 17 ("Cancels deferred fields when deferred result
-	// exhibits null bubbling"), no payload follows for a location under a null, so
-	// only the first response and label a are sent.
-	// Issue: not filed yet
+	// KNOWN BUG: as in "deferred field", the first response holds the deferred fields
+	// as null.
+	// Expected: the first response leaves them out, for the same reason.
+	// Issue: https://github.com/99designs/gqlgen/issues/4458
+	//
+	// A fragment deferred inside a deferred fragment is sent after it, at the
+	// location its payload delivered.
+	t.Run("a deferred fragment nested in a deferred payload", func(t *testing.T) {
+		got := execute(t, es, `{ deferItem {
+			id
+			... @defer(label: "a") { child { id ... @defer(label: "b") { slow } } }
+		} }`)
+		require.JSONEq(t, `[
+			{"data":{"deferItem":{"id":1,"child":null}},"hasNext":true},
+			{"data":{"child":{"id":1,"slow":null}},"label":"a","path":["deferItem"]},
+			{"data":{"slow":"slow"},"label":"b","path":["deferItem","child"]}
+		]`, got)
+	})
+
+	// As in graphql-js 17 ("Cancels deferred fields when deferred result exhibits
+	// null bubbling"), no payload follows for a location under a null: label b
+	// would be placed in the child of label a, which nonNullFailing nulled.
 	t.Run("a deferred fragment nested in a nulled deferred payload", func(t *testing.T) {
 		got := execute(t, es, `{ deferItem {
 			id
@@ -186,8 +202,7 @@ func TestDefer(t *testing.T) {
 		require.JSONEq(t, `[
 			{"data":{"deferItem":{"id":1,"child":null,"nonNullFailing":null}},"hasNext":true},
 			{"data":null,"label":"a","path":["deferItem"],
-			 "errors":[{"message":"non-null field failed","path":["deferItem","nonNullFailing"]}]},
-			{"data":{"slow":"slow"},"label":"b","path":["deferItem","child"]}
+			 "errors":[{"message":"non-null field failed","path":["deferItem","nonNullFailing"]}]}
 		]`, got)
 	})
 }

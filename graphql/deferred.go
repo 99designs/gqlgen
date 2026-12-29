@@ -2,7 +2,6 @@ package graphql
 
 import (
 	"context"
-	"errors"
 	"io"
 	"sync"
 
@@ -132,10 +131,11 @@ func newDeferredClaims(dg DeferredGroup) *deferredClaims {
 }
 
 // claim returns the payload and errors of view, whose fields have all
-// resolved. nulled reports that its payload is null. The payload holds the
-// values claimed now, so the order in which payloads are marshaled no longer
-// decides which of them delivers a shared field.
-func (c *deferredClaims) claim(view *FieldSetView, nulled bool) (Marshaler, gqlerror.List) {
+// resolved. nulled reports that its payload is null, in which case the payload
+// holds no values and must not be sent. The payload holds the values claimed
+// now, so the order in which payloads are marshaled no longer decides which of
+// them delivers a shared field.
+func (c *deferredClaims) claim(view *FieldSetView, nulled bool) (deferredPayload, gqlerror.List) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -150,7 +150,7 @@ func (c *deferredClaims) claim(view *FieldSetView, nulled bool) (Marshaler, gqle
 		}
 	}
 	if nulled {
-		return Null, errs
+		return deferredPayload{}, errs
 	}
 	return deferredPayload{view: view, values: view.fieldSet.takeValues(view.indices)}, errs
 }
@@ -165,6 +165,18 @@ func (p deferredPayload) MarshalGQL(writer io.Writer) {
 	p.view.writeValues(writer, p.values)
 }
 
+// delivered returns the indices of the fields whose values p holds: a field an
+// earlier label took has no value here.
+func (p deferredPayload) delivered() []int {
+	var indices []int
+	for k, value := range p.values {
+		if value != nil {
+			indices = append(indices, p.view.indices[k])
+		}
+	}
+	return indices
+}
+
 type DeferredResult struct {
 	Path   ast.Path
 	Label  string
@@ -172,25 +184,10 @@ type DeferredResult struct {
 	Errors gqlerror.List
 }
 
-// deferExpect tracks one ProcessDeferredGroup registration: n results at path
-// still owed by producers. When dead, pending has already been reduced and a
-// late push must not touch pending again.
-type deferExpect struct {
-	path ast.Path
-	left int
-	dead bool
-	// cancel stops the group's resolvers when it is filtered, so work whose
-	// results can no longer be delivered does not run to completion.
-	cancel context.CancelCauseFunc
-}
-
-// errDeferFiltered is the cause given to the context of a deferred group
-// whose location null propagation removed from the response.
-var errDeferFiltered = errors.New("graphql: deferred group filtered by null propagation")
-
 // deferQueue carries deferred results from the goroutines that resolve them to
-// the response handler. A push never blocks. Results whose path has been
-// filtered by null bubbling are dropped without being delivered.
+// the response handler. A push never blocks and never drops a result, so a
+// producer cannot strand the consumer by giving up on a send, and cannot leak
+// by waiting for a consumer that has gone away.
 type deferQueue struct {
 	// A mutex and slice rather than a buffered channel: the number of results
 	// is unknown until the groups resolve, so no channel can be sized to keep
@@ -198,25 +195,10 @@ type deferQueue struct {
 	mu sync.Mutex
 	// pending counts the results expected but not yet taken, so it is never
 	// less than len(ready). It is the execution's one record of whether more
-	// results are coming, and changes only together with ready / expects,
-	// under mu.
+	// results are coming, and changes only together with ready, under mu.
 	pending int
 	ready   []DeferredResult
-	// expects holds the registrations that may still be owed results, so
-	// filterUnder can drop in-flight counts by path without waiting for
-	// producers to push. Each filter's scan removes the registrations it
-	// drops and those that have finished, so between filters it holds only
-	// the groups still resolving plus those finished since the last scan.
-	expects []*deferExpect
-	// filtered holds the path prefixes nulled by bubbling under which a group
-	// was still resolving, so expect can refuse the groups it nests. Compared
-	// segment by segment, never as strings, so [1] does not match [10].
-	filtered []ast.Path
-	// dropAll is set when the operation root itself was nulled; every path is
-	// then treated as filtered.
-	dropAll bool
-	// notify holds at most one wake-up, sent after each push or filter that
-	// may unblock next.
+	// notify holds at most one wake-up, sent after each push.
 	notify chan struct{}
 }
 
@@ -224,131 +206,13 @@ func newDeferQueue() *deferQueue {
 	return &deferQueue{notify: make(chan struct{}, 1)}
 }
 
-func (q *deferQueue) wake() {
-	select {
-	case q.notify <- struct{}{}:
-	default:
-	}
-}
-
-// pathAtOrUnder reports whether path equals ancestor or is nested under it.
-// An empty ancestor never matches (filter no-op), so a stray empty path cannot
-// wipe the queue — use filterAll for root invalidation instead.
-func pathAtOrUnder(path, ancestor ast.Path) bool {
-	if len(ancestor) == 0 {
-		return false
-	}
-	if len(path) < len(ancestor) {
-		return false
-	}
-	for i := range ancestor {
-		if path[i] != ancestor[i] {
-			return false
-		}
-	}
-	return true
-}
-
-func (q *deferQueue) isFilteredLocked(path ast.Path) bool {
-	if q.dropAll {
-		return true
-	}
-	for _, prefix := range q.filtered {
-		if pathAtOrUnder(path, prefix) {
-			return true
-		}
-	}
-	return false
-}
-
-// expect records that n more results will be pushed at path, by a group whose
-// resolvers cancel stops. It returns the registration token, or false when
-// path is already filtered; the caller must not dispatch when ok is false.
-func (q *deferQueue) expect(
-	path ast.Path,
-	n int,
-	cancel context.CancelCauseFunc,
-) (exp *deferExpect, ok bool) {
-	if n <= 0 {
-		return nil, false
-	}
+// expect records that n more results will be pushed. A group must call it
+// before it starts resolving, so the count covers every result before that
+// result can arrive.
+func (q *deferQueue) expect(n int) {
 	q.mu.Lock()
-	defer q.mu.Unlock()
-	if q.isFilteredLocked(path) {
-		return nil, false
-	}
-	exp = &deferExpect{path: path, left: n, cancel: cancel}
-	q.expects = append(q.expects, exp)
 	q.pending += n
-	return exp, true
-}
-
-// filterUnder drops ready and in-flight results at or under ancestor and wakes
-// a consumer blocked in next. An empty ancestor is a no-op.
-func (q *deferQueue) filterUnder(ancestor ast.Path) {
-	if len(ancestor) == 0 {
-		return
-	}
-	q.mu.Lock()
-	dropped := q.dropMatchingLocked(func(path ast.Path) bool {
-		return pathAtOrUnder(path, ancestor)
-	})
-	// Only a group still resolving under ancestor can register another there:
-	// every other group under it has already registered all it nests. When
-	// none was resolving, there is nothing for expect to refuse later.
-	if dropped {
-		q.filtered = append(q.filtered, ancestor)
-	}
 	q.mu.Unlock()
-	q.wake()
-}
-
-// filterAll drops every deferred result, used when the operation root itself
-// becomes null and GetPath is empty.
-func (q *deferQueue) filterAll() {
-	q.mu.Lock()
-	q.dropAll = true
-	q.dropMatchingLocked(func(ast.Path) bool { return true })
-	q.mu.Unlock()
-	q.wake()
-}
-
-// dropMatchingLocked drops the ready results and the resolving groups whose
-// path matches, cancels the dropped groups' resolvers, and reports whether any
-// resolving group was dropped.
-//
-// Cancelling under q.mu is safe: cancellation only closes channels and
-// propagates to child contexts, and context.AfterFunc callbacks run on their
-// own goroutines, so nothing it runs can call back into the queue here.
-func (q *deferQueue) dropMatchingLocked(match func(ast.Path) bool) (droppedResolving bool) {
-	kept := q.ready[:0]
-	for _, r := range q.ready {
-		if match(r.Path) {
-			q.pending--
-			continue
-		}
-		kept = append(kept, r)
-	}
-	clear(q.ready[len(kept):])
-	q.ready = kept
-
-	resolving := q.expects[:0]
-	for _, exp := range q.expects {
-		switch {
-		case exp.left == 0:
-			// Finished: every result was pushed, so forget it.
-		case match(exp.path):
-			q.pending -= exp.left
-			exp.dead = true
-			exp.cancel(errDeferFiltered)
-			droppedResolving = true
-		default:
-			resolving = append(resolving, exp)
-		}
-	}
-	clear(q.expects[len(resolving):])
-	q.expects = resolving
-	return droppedResolving
 }
 
 // hasNext reports whether any expected result has not been taken yet.
@@ -358,27 +222,14 @@ func (q *deferQueue) hasNext() bool {
 	return q.pending > 0
 }
 
-// push delivers r for exp. A dead registration absorbs the push without
-// changing pending or enqueueing. A live one is never under a filtered path:
-// filterUnder kills every live registration it matches, and expect refuses
-// later ones.
-func (q *deferQueue) push(exp *deferExpect, r DeferredResult) {
-	if exp == nil {
-		return
-	}
+func (q *deferQueue) push(r DeferredResult) {
 	q.mu.Lock()
-	if exp.left <= 0 {
-		q.mu.Unlock()
-		return
-	}
-	exp.left--
-	if exp.dead {
-		q.mu.Unlock()
-		return
-	}
 	q.ready = append(q.ready, r)
 	q.mu.Unlock()
-	q.wake()
+	select {
+	case q.notify <- struct{}{}:
+	default:
+	}
 }
 
 // next takes the oldest pushed result, waiting for one if none is ready. It
@@ -412,19 +263,16 @@ func (q *deferQueue) next(ctx, operation context.Context) (DeferredResult, bool)
 
 // detachTo returns a context with the values of values and the cancellation,
 // cause and deadline of lifetime. stop stops lifetime from cancelling the
-// returned context; it does not cancel it. cancel cancels it with a cause.
-func detachTo(
-	values, lifetime context.Context,
-) (ctx context.Context, stop func(), cancel context.CancelCauseFunc) {
-	ctx, cancelCause := context.WithCancelCause(context.WithoutCancel(values))
+// returned context; it does not cancel it.
+func detachTo(values, lifetime context.Context) (ctx context.Context, stop func()) {
+	ctx, cancel := context.WithCancelCause(context.WithoutCancel(values))
 	cancelDeadline := context.CancelFunc(func() {})
 	if deadline, ok := lifetime.Deadline(); ok {
 		ctx, cancelDeadline = context.WithDeadline(ctx, deadline)
 	}
-	cancel = func(cause error) {
-		cancelCause(cause)
+	stopAfter := context.AfterFunc(lifetime, func() {
+		cancel(context.Cause(lifetime))
 		cancelDeadline()
-	}
-	stopAfter := context.AfterFunc(lifetime, func() { cancel(context.Cause(lifetime)) })
-	return ctx, func() { stopAfter() }, cancel
+	})
+	return ctx, func() { stopAfter() }
 }

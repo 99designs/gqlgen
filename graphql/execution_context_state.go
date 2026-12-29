@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 
 	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/gqlerror"
 
 	"github.com/99designs/gqlgen/graphql/introspection"
 )
@@ -49,6 +50,9 @@ type ExecutionContextState[R any, D any, C any] struct {
 	// deferred is created by the first deferred group, so an operation that
 	// uses no @defer allocates nothing for deferred delivery.
 	deferred atomic.Pointer[deferQueue]
+	// firstResponse holds the deferred groups registered while the first
+	// response is built, until ReleaseDeferred starts them.
+	firstResponse deferHold
 }
 
 func NewExecutionContextState[R any, D any, C any](
@@ -98,8 +102,8 @@ func (ec *ExecutionContextState[R, D, C]) NextDeferredResult(
 
 // HasNextDeferred reports whether a deferred result is still pending, which is
 // what a response's hasNext field reports. A deferred group nested in another
-// is counted while its parent resolves, so it is pending before the parent's
-// result can be taken.
+// is counted before its parent's result is queued, so it is pending before the
+// parent's result can be taken.
 func (ec *ExecutionContextState[R, D, C]) HasNextDeferred() bool {
 	if ec.deferOperation == nil {
 		return atomic.LoadInt32(&ec.PendingDeferred) > 0
@@ -108,31 +112,44 @@ func (ec *ExecutionContextState[R, D, C]) HasNextDeferred() bool {
 	return q != nil && q.hasNext()
 }
 
-// FilterDeferredUnder drops the deferred payloads at or under path, a location
-// that null propagation removed from the response, and cancels the contexts of
-// the groups still resolving there. An empty path is a no-op; use
-// FilterAllDeferred when the operation root itself is nulled.
+// FilterDeferredUnder reports that null propagation removed the location at
+// ctx's path from the payload being built, the first response or the value of
+// a deferred field, so that no deferred group registered under that location
+// is started. At the operation root, where the path is empty, every group the
+// first response holds is dropped.
 //
-// Call it only after every deferred group at or under path has registered,
-// which generated code does by filtering once an object's or a list's children
-// have all been marshalled. A deferred group registers only from an object
-// under path or from another deferred group, so if no group has registered
-// yet, none can register under path later and there is nothing to record.
-func (ec *ExecutionContextState[R, D, C]) FilterDeferredUnder(path ast.Path) {
-	if q := ec.deferred.Load(); q != nil {
-		q.filterUnder(path)
+// Generated code calls it when an object or a list resolves to null after its
+// children have resolved, so every group under the location is already held.
+// Before BindDeferred it does nothing: groups then start as they register.
+func (ec *ExecutionContextState[R, D, C]) FilterDeferredUnder(ctx context.Context) {
+	if ec.deferOperation == nil {
+		return
 	}
+	ec.holdFor(ctx).dropUnder(GetPath(ctx))
 }
 
-// FilterAllDeferred drops every deferred payload and cancels the contexts of
-// the groups still resolving. It is called when the operation root object is
-// invalid: GetPath is empty there, so FilterDeferredUnder would be a no-op, yet
-// sibling fields may already have registered groups under data that is about
-// to become null. The precondition of FilterDeferredUnder applies.
-func (ec *ExecutionContextState[R, D, C]) FilterAllDeferred() {
-	if q := ec.deferred.Load(); q != nil {
-		q.filterAll()
+// ReleaseDeferred starts resolving the deferred groups registered while the
+// first response was built, except those under a location null propagation
+// removed from it. Call it once, after the first response's data is built and
+// before HasNextDeferred reports on it, so that hasNext counts exactly the
+// payloads that follow. Before BindDeferred there is nothing to release.
+func (ec *ExecutionContextState[R, D, C]) ReleaseDeferred() {
+	groups := ec.firstResponse.take()
+	if len(groups) == 0 {
+		return
 	}
+	q := ec.queue()
+	q.expect(labelCount(groups))
+	ec.start(q, groups)
+}
+
+// holdFor returns the hold of the payload being built at ctx: the deferred
+// field ctx resolves under, or else the first response.
+func (ec *ExecutionContextState[R, D, C]) holdFor(ctx context.Context) *deferHold {
+	if h, ok := ctx.Value(deferHoldKey{}).(*deferHold); ok {
+		return h
+	}
+	return &ec.firstResponse
 }
 
 // queue returns the execution's deferred queue, creating it on first use. Groups
@@ -153,18 +170,25 @@ func (ec *ExecutionContextState[R, D, C]) Schema() *ast.Schema {
 	return ec.ParsedSchema
 }
 
-// ProcessDeferredGroup resolves the deferred fields owned by dg and sends one
-// DeferredResult per view to ec.DeferredResults.
+// ProcessDeferredGroup registers the deferred fields owned by dg, which send
+// one DeferredResult per view.
+//
+// After BindDeferred a group does not start when it registers. It is held
+// until the payload it was registered in is complete: ReleaseDeferred starts
+// the groups of the first response, and a group registered while a deferred
+// field resolves starts once the label that delivers that field is queued.
+// A group under a location that null propagation removed from its payload
+// never starts, so no payload is sent for a location the response nulled. As
+// in graphql-js 17 by default, deferred work therefore begins only after the
+// work it is deferred from.
+//
+// Before BindDeferred, as in code generated earlier, a group starts at once and
+// sends its results on ec.DeferredResults.
 //
 // Each field's errors are delivered with its value. When labels share a
 // field, the first label to complete with a valid payload delivers both, and a
 // label nulled by an invalid field reports the errors that nulled it; see
 // [deferredClaims].
-//
-// After BindDeferred, a group at or under a path already filtered by
-// FilterDeferredUnder or FilterAllDeferred is ignored, and a group filtered
-// while it resolves has its context cancelled with a cause, so no payload is
-// sent for a location the response nulled.
 func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup) {
 	if len(dg.Defers) == 0 {
 		return
@@ -173,64 +197,98 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 	if path == nil {
 		path = GetPath(dg.Context)
 	}
-
-	groupCtx, stop := dg.Context, func() {}
-	var (
-		q   *deferQueue
-		exp *deferExpect
-	)
 	if ec.deferOperation != nil {
-		q = ec.queue()
-		// Detach before registering, so a filter that drops the group the
-		// moment it registers can already cancel its resolvers.
-		var cancel context.CancelCauseFunc
-		groupCtx, stop, cancel = detachTo(dg.Context, ec.deferOperation)
-		var ok bool
-		exp, ok = q.expect(path, len(dg.Defers), cancel)
-		if !ok {
-			stop()
-			cancel(errDeferFiltered)
-			return
-		}
-	} else {
-		atomic.AddInt32(&ec.PendingDeferred, int32(len(dg.Defers)))
+		ec.holdFor(dg.Context).hold(heldGroup{group: dg, path: path})
+		return
 	}
-	ctx := WithFreshResponseContext(groupCtx)
+
+	atomic.AddInt32(&ec.PendingDeferred, int32(len(dg.Defers)))
+	ctx := WithFreshResponseContext(dg.Context)
 	var claims *deferredClaims
 	if len(dg.Defers) > 1 {
 		claims = newDeferredClaims(dg)
 	}
-
 	for label, view := range dg.Defers {
 		// Runs once, on the goroutine that resolves the view's last field.
 		view.SetOnComplete(func(ctx context.Context) {
 			ds := DeferredResult{Path: path, Label: label}
-			// An invalid non-null field nulls its label's payload, the
-			// incremental form of bubbling null to the parent.
-			nulled := view.payloadInvalid()
-			switch {
-			case claims != nil:
-				ds.Result, ds.Errors = claims.claim(view, nulled)
-			case nulled:
-				ds.Result, ds.Errors = Null, GetErrors(ctx)
-			default:
-				ds.Result, ds.Errors = view, GetErrors(ctx)
-			}
-			if q != nil {
-				q.push(exp, ds)
-				return
-			}
+			ds.Result, ds.Errors, _ = labelResult(ctx, view, claims)
 			select {
 			case ec.DeferredResults <- ds:
 			case <-ctx.Done():
 			}
 		})
 	}
+	go dg.FieldSet.Dispatch(ctx)
+}
 
+// start starts resolving groups, whose results q already expects.
+func (ec *ExecutionContextState[R, D, C]) start(q *deferQueue, groups []heldGroup) {
+	for _, g := range groups {
+		ec.startGroup(q, g)
+	}
+}
+
+// startGroup resolves g's fields under a context detached from the response
+// that registered it and queues one result per label. Each field holds the
+// groups registered while it resolves; the label that delivers the field
+// starts them, and the groups of a field that no label delivers never start.
+func (ec *ExecutionContextState[R, D, C]) startGroup(q *deferQueue, g heldGroup) {
+	dg := g.group
+	groupCtx, stop := detachTo(dg.Context, ec.deferOperation)
+	ctx := WithFreshResponseContext(groupCtx)
+	holds := holdFields(dg.FieldSet)
+	var claims *deferredClaims
+	if len(dg.Defers) > 1 {
+		claims = newDeferredClaims(dg)
+	}
+	for label, view := range dg.Defers {
+		// Runs once, on the goroutine that resolves the view's last field. The
+		// groups held by the fields the label delivers are counted before its
+		// result is queued, so hasNext stays true while they are pending, and
+		// started after it, so none of their results precedes it.
+		view.SetOnComplete(func(ctx context.Context) {
+			ds := DeferredResult{Path: g.path, Label: label}
+			var delivered []int
+			ds.Result, ds.Errors, delivered = labelResult(ctx, view, claims)
+			var nested []heldGroup
+			for _, i := range delivered {
+				nested = append(nested, holds[i].take()...)
+			}
+			q.expect(labelCount(nested))
+			q.push(ds)
+			ec.start(q, nested)
+		})
+	}
 	go func() {
 		defer stop()
 		dg.FieldSet.Dispatch(ctx)
 	}()
+}
+
+// labelResult returns the payload and errors of view, whose fields have all
+// resolved under ctx, and the indices of the fields whose values the payload
+// delivers.
+func labelResult(
+	ctx context.Context,
+	view *FieldSetView,
+	claims *deferredClaims,
+) (result Marshaler, errs gqlerror.List, delivered []int) {
+	// An invalid non-null field nulls its label's payload, the incremental
+	// form of bubbling null to the parent.
+	nulled := view.payloadInvalid()
+	switch {
+	case claims != nil:
+		payload, claimed := claims.claim(view, nulled)
+		if nulled {
+			return Null, claimed, nil
+		}
+		return payload, claimed, payload.delivered()
+	case nulled:
+		return Null, GetErrors(ctx), nil
+	default:
+		return view, GetErrors(ctx), view.indices
+	}
 }
 
 func (ec *ExecutionContextState[R, D, C]) IntrospectSchema() (*introspection.Schema, error) {

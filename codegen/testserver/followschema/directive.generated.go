@@ -659,6 +659,7 @@ func (ec *executionContext) _ObjectDirectives(ctx context.Context, sel ast.Selec
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -692,6 +693,7 @@ func (ec *executionContext) _ObjectDirectivesWithCustomGoModel(ctx context.Conte
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 

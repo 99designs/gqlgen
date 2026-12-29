@@ -25,6 +25,12 @@ func TestDefer(t *testing.T) {
 	resolvers.DeferItemResolver.NonNullFailing = func(ctx context.Context, obj *DeferItem) (string, error) {
 		return "", errors.New("non-null field failed")
 	}
+	resolvers.DeferItemResolver.Child = func(ctx context.Context, obj *DeferItem) (*DeferChild, error) {
+		return &DeferChild{ID: obj.ID}, nil
+	}
+	resolvers.DeferChildResolver.Slow = func(ctx context.Context, obj *DeferChild) (string, error) {
+		return "slow", nil
+	}
 	es := NewExecutableSchema(Config{Resolvers: resolvers})
 
 	t.Run("without defer", func(t *testing.T) {
@@ -146,6 +152,57 @@ func TestDefer(t *testing.T) {
 			{"data":{"deferItems":[{"id":1,"slow":null},{"id":2,"slow":null}]},"hasNext":true},
 			{"data":{"slow":"slow"},"label":"later","path":["deferItems",0]},
 			{"data":{"slow":"slow"},"label":"later","path":["deferItems",1]}
+		]`, got)
+	})
+
+	// As in graphql-js 17 ("Cancels deferred fields when initial result exhibits
+	// null bubbling cancelling the defer"), a null that bubbles over a deferred
+	// fragment's location leaves the first response as the only one.
+	t.Run("a null over a deferred fragment's location drops its payload", func(t *testing.T) {
+		got := execute(
+			t,
+			es,
+			`{ deferItems { id nonNullFailing ... @defer(label: "later") { slow } } }`,
+		)
+		require.JSONEq(t, `[
+			{"data":null,"errors":[
+				{"message":"non-null field failed","path":["deferItems",0,"nonNullFailing"]},
+				{"message":"non-null field failed","path":["deferItems",1,"nonNullFailing"]}
+			]}
+		]`, got)
+	})
+
+	// KNOWN BUG: as in "deferred field", the first response holds the deferred fields
+	// as null.
+	// Expected: the first response leaves them out, for the same reason.
+	// Issue: https://github.com/99designs/gqlgen/issues/4458
+	//
+	// A fragment deferred inside a deferred fragment is sent after it, at the
+	// location its payload delivered.
+	t.Run("a deferred fragment nested in a deferred payload", func(t *testing.T) {
+		got := execute(t, es, `{ deferItem {
+			id
+			... @defer(label: "a") { child { id ... @defer(label: "b") { slow } } }
+		} }`)
+		require.JSONEq(t, `[
+			{"data":{"deferItem":{"id":1,"child":null}},"hasNext":true},
+			{"data":{"child":{"id":1,"slow":null}},"label":"a","path":["deferItem"]},
+			{"data":{"slow":"slow"},"label":"b","path":["deferItem","child"]}
+		]`, got)
+	})
+
+	// As in graphql-js 17 ("Cancels deferred fields when deferred result exhibits
+	// null bubbling"), no payload follows for a location under a null: label b
+	// would be placed in the child of label a, which nonNullFailing nulled.
+	t.Run("a deferred fragment nested in a nulled deferred payload", func(t *testing.T) {
+		got := execute(t, es, `{ deferItem {
+			id
+			... @defer(label: "a") { child { id ... @defer(label: "b") { slow } } nonNullFailing }
+		} }`)
+		require.JSONEq(t, `[
+			{"data":{"deferItem":{"id":1,"child":null,"nonNullFailing":null}},"hasNext":true},
+			{"data":null,"label":"a","path":["deferItem"],
+			 "errors":[{"message":"non-null field failed","path":["deferItem","nonNullFailing"]}]}
 		]`, got)
 	})
 }

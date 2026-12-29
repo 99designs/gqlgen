@@ -186,6 +186,7 @@ func (ec *executionContext) _OverlappingFields(ctx context.Context, sel ast.Sele
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 

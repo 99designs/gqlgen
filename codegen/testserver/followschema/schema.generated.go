@@ -4309,6 +4309,7 @@ func (ec *executionContext) _Autobind(ctx context.Context, sel ast.SelectionSet,
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -4347,6 +4348,7 @@ func (ec *executionContext) _EmbeddedPointer(ctx context.Context, sel ast.Select
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -4381,6 +4383,7 @@ func (ec *executionContext) _ForcedResolver(ctx context.Context, sel ast.Selecti
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -4414,6 +4417,7 @@ func (ec *executionContext) _InnerObject(ctx context.Context, sel ast.SelectionS
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -4447,6 +4451,7 @@ func (ec *executionContext) _InvalidIdentifier(ctx context.Context, sel ast.Sele
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -4480,6 +4485,7 @@ func (ec *executionContext) _It(ctx context.Context, sel ast.SelectionSet, obj *
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -4525,6 +4531,7 @@ func (ec *executionContext) _ModelMethods(ctx context.Context, sel ast.Selection
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -4558,6 +4565,7 @@ func (ec *executionContext) _OuterObject(ctx context.Context, sel ast.SelectionS
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -4597,6 +4605,7 @@ func (ec *executionContext) _Pet(ctx context.Context, sel ast.SelectionSet, obj 
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -5157,6 +5166,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -5703,6 +5713,7 @@ func (ec *executionContext) nestedRoot_Query(ctx context.Context, sel ast.Select
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -5792,6 +5803,7 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -5877,7 +5889,11 @@ func (ec *executionContext) marshalNUser2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgen
 		fc.Result = &v[i]
 		return ec.marshalNUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐUser(ctx, sel, v[i])
 	})
-	return graphql.NullIfAnyNull(ret)
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
+		ec.FilterDeferredUnder(ctx)
+	}
+	return res
 }
 
 func (ec *executionContext) marshalNUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐUser(ctx context.Context, sel ast.SelectionSet, v *User) graphql.Marshaler {
@@ -6006,7 +6022,11 @@ func (ec *executionContext) marshalOPet2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgen�
 		fc.Result = &v[i]
 		return ec.marshalNPet2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐPet(ctx, sel, v[i])
 	})
-	return graphql.NullIfAnyNull(ret)
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
+		ec.FilterDeferredUnder(ctx)
+	}
+	return res
 }
 
 func (ec *executionContext) marshalOQuery2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐQuery(ctx context.Context, sel ast.SelectionSet, v *Query) graphql.Marshaler {

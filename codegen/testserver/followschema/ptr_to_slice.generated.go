@@ -77,6 +77,7 @@ func (ec *executionContext) _PtrToSliceContainer(ctx context.Context, sel ast.Se
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 

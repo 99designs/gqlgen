@@ -76,6 +76,7 @@ func (ec *executionContext) __Service(ctx context.Context, sel ast.SelectionSet,
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 

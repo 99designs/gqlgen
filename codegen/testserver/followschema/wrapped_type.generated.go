@@ -179,6 +179,7 @@ func (ec *executionContext) _WrappedMap(ctx context.Context, sel ast.SelectionSe
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -213,6 +214,7 @@ func (ec *executionContext) _WrappedSlice(ctx context.Context, sel ast.Selection
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -251,6 +253,7 @@ func (ec *executionContext) _WrappedStruct(ctx context.Context, sel ast.Selectio
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 

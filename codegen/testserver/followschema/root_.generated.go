@@ -2740,6 +2740,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 				data = ec._queryMiddleware(ctx, opCtx.Operation, func(ctx context.Context) (any, error) {
 					return ec._Query(ctx, opCtx.Operation.SelectionSet), nil
 				})
+				ec.ReleaseDeferred()
 			} else {
 				result, ok := ec.NextDeferredResult(ctx)
 				if !ok {

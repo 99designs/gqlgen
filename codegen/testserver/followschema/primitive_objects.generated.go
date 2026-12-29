@@ -176,6 +176,7 @@ func (ec *executionContext) _Primitive(ctx context.Context, sel ast.SelectionSet
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -221,6 +222,7 @@ func (ec *executionContext) _PrimitiveString(ctx context.Context, sel ast.Select
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -246,7 +248,11 @@ func (ec *executionContext) marshalNPrimitive2ᚕgithubᚗcomᚋ99designsᚋgqlg
 		fc.Result = &v[i]
 		return ec.marshalNPrimitive2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐPrimitive(ctx, sel, v[i])
 	})
-	return graphql.NullIfAnyNull(ret)
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
+		ec.FilterDeferredUnder(ctx)
+	}
+	return res
 }
 
 func (ec *executionContext) marshalNPrimitiveString2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐPrimitiveString(ctx context.Context, sel ast.SelectionSet, v PrimitiveString) graphql.Marshaler {
@@ -259,7 +265,11 @@ func (ec *executionContext) marshalNPrimitiveString2ᚕgithubᚗcomᚋ99designs�
 		fc.Result = &v[i]
 		return ec.marshalNPrimitiveString2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐPrimitiveString(ctx, sel, v[i])
 	})
-	return graphql.NullIfAnyNull(ret)
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
+		ec.FilterDeferredUnder(ctx)
+	}
+	return res
 }
 
 // endregion ***************************** type.gotpl *****************************

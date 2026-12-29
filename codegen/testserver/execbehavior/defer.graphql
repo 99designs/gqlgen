@@ -5,6 +5,12 @@ type DeferItem {
   slow: String!
   failing: String
   nonNullFailing: String!
+  child: DeferChild
+}
+
+type DeferChild {
+  id: Int!
+  slow: String!
 }
 
 extend type Query {

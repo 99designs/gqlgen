@@ -390,6 +390,7 @@ func TestExecutionContextState_ProcessDeferredGroup_DeliversErrorsWithTheirField
 						})
 				}
 				ec.ProcessDeferredGroup(deferred)
+				ec.ReleaseDeferred()
 
 				for i, want := range tc.want {
 					got, ok := ec.NextDeferredResult(t.Context())
@@ -567,6 +568,7 @@ func TestExecutionContextState_NextDeferredResult_CancelBeforeAndDuringWait(t *t
 				FieldSet: fs,
 				Context:  groupCtx,
 			})
+			ec.ReleaseDeferred()
 
 			ctx, cancel := context.WithCancel(context.Background())
 			cancel()
@@ -611,6 +613,7 @@ func TestExecutionContextState_NextDeferredResult_CancelBeforeAndDuringWait(t *t
 				FieldSet: fs,
 				Context:  groupCtx,
 			})
+			ec.ReleaseDeferred()
 
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
@@ -669,6 +672,7 @@ func TestExecutionContextState_BindDeferred_IgnoresCancelledGroupContext(t *test
 			FieldSet: fs,
 			Context:  groupCtx,
 		})
+		ec.ReleaseDeferred()
 
 		// Cancel the per-response/group context before the deferred field completes,
 		// simulating an AroundResponses middleware that cancels its derived context.
@@ -716,6 +720,7 @@ func TestExecutionContextState_NextDeferredResult_ReturnsFalseWhenOperationEnds(
 			FieldSet: fs,
 			Context:  groupCtx,
 		})
+		ec.ReleaseDeferred()
 
 		done := make(chan bool, 1)
 		go func() {
@@ -768,6 +773,7 @@ func TestExecutionContextState_BindDeferred_DeferredFieldContext(t *testing.T) {
 				FieldSet: fs,
 				Context:  groupCtx,
 			})
+			ec.ReleaseDeferred()
 
 			cancelGroup()
 			close(release)
@@ -808,6 +814,7 @@ func TestExecutionContextState_BindDeferred_DeferredFieldContext(t *testing.T) {
 				FieldSet: fs,
 				Context:  WithResponseContext(opCtx, DefaultErrorPresenter, DefaultRecover),
 			})
+			ec.ReleaseDeferred()
 
 			cancelOp(errClientGone)
 			synctest.Wait() // context.AfterFunc cancels on its own goroutine
@@ -853,6 +860,7 @@ func TestExecutionContextState_BindDeferred_DeferredFieldContext(t *testing.T) {
 					DefaultRecover,
 				),
 			})
+			ec.ReleaseDeferred()
 
 			_, ok := ec.NextDeferredResult(opCtx)
 			require.True(t, ok)
@@ -909,6 +917,7 @@ func TestExecutionContextState_HasNextDeferred(t *testing.T) {
 					DefaultRecover,
 				),
 			})
+			ec.ReleaseDeferred()
 			assert.True(t, ec.HasNextDeferred(), "pending before the result arrives")
 
 			close(release)
@@ -963,6 +972,7 @@ func TestExecutionContextState_HasNextDeferred(t *testing.T) {
 					DefaultRecover,
 				),
 			})
+			ec.ReleaseDeferred()
 			synctest.Wait()
 
 			labels := make([]string, 0, 2)
@@ -994,7 +1004,7 @@ func TestExecutionContextState_ProcessDeferredGroup_ConcurrentFirstGroups(t *tes
 		assert.False(t, ec.HasNextDeferred(), "nothing is pending before a group registers")
 
 		// Concurrent resolvers can register the first groups at once; they
-		// must all land in the same queue.
+		// must all be held, and released into the same queue.
 		const groups = 64
 		start := make(chan struct{})
 		var wg sync.WaitGroup
@@ -1021,6 +1031,7 @@ func TestExecutionContextState_ProcessDeferredGroup_ConcurrentFirstGroups(t *tes
 		synctest.Wait() // every goroutine is parked on start
 		close(start)
 		wg.Wait()
+		ec.ReleaseDeferred()
 
 		labels := make([]string, 0, groups)
 		for range groups {

@@ -162,7 +162,12 @@
 					})
 				{{- end }}
 				{{- if $type.Elem.GQL.NonNull }}
-					return {{- if $eventCtx }} ctx,{{- end}} graphql.NullIfAnyNull(ret)
+					{{- /* Return res, not ret: converting ret to a Marshaler again would allocate a second time. */}}
+					res := graphql.NullIfAnyNull(ret)
+					if res == graphql.Null {
+						ec.FilterDeferredUnder(ctx)
+					}
+					return {{- if $eventCtx }} ctx,{{- end}} res
 				{{- else }}
 					return {{- if $eventCtx }} ctx,{{- end}} ret
 				{{- end }}

@@ -12,10 +12,14 @@ type Stub struct {
 	ArgObjectResolver struct {
 		Echo func(ctx context.Context, obj *ArgObject, strict Strict) (*string, error)
 	}
+	DeferChildResolver struct {
+		Slow func(ctx context.Context, obj *DeferChild) (string, error)
+	}
 	DeferItemResolver struct {
 		Slow           func(ctx context.Context, obj *DeferItem) (string, error)
 		Failing        func(ctx context.Context, obj *DeferItem) (*string, error)
 		NonNullFailing func(ctx context.Context, obj *DeferItem) (string, error)
+		Child          func(ctx context.Context, obj *DeferItem) (*DeferChild, error)
 	}
 	ErrorProbeResolver struct {
 		Failing        func(ctx context.Context, obj *ErrorProbe) (*string, error)
@@ -119,6 +123,9 @@ type Stub struct {
 func (r *Stub) ArgObject() ArgObjectResolver {
 	return &stubArgObject{r}
 }
+func (r *Stub) DeferChild() DeferChildResolver {
+	return &stubDeferChild{r}
+}
 func (r *Stub) DeferItem() DeferItemResolver {
 	return &stubDeferItem{r}
 }
@@ -151,6 +158,12 @@ func (r *stubArgObject) Echo(ctx context.Context, obj *ArgObject, strict Strict)
 	return r.ArgObjectResolver.Echo(ctx, obj, strict)
 }
 
+type stubDeferChild struct{ *Stub }
+
+func (r *stubDeferChild) Slow(ctx context.Context, obj *DeferChild) (string, error) {
+	return r.DeferChildResolver.Slow(ctx, obj)
+}
+
 type stubDeferItem struct{ *Stub }
 
 func (r *stubDeferItem) Slow(ctx context.Context, obj *DeferItem) (string, error) {
@@ -161,6 +174,9 @@ func (r *stubDeferItem) Failing(ctx context.Context, obj *DeferItem) (*string, e
 }
 func (r *stubDeferItem) NonNullFailing(ctx context.Context, obj *DeferItem) (string, error) {
 	return r.DeferItemResolver.NonNullFailing(ctx, obj)
+}
+func (r *stubDeferItem) Child(ctx context.Context, obj *DeferItem) (*DeferChild, error) {
+	return r.DeferItemResolver.Child(ctx, obj)
 }
 
 type stubErrorProbe struct{ *Stub }

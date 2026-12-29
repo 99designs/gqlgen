@@ -119,7 +119,10 @@ func {{$.Data.FuncReceiver}}{{$.FuncName}}(ctx context.Context, {{$.Data.ECFuncP
 		}
 	}
 	out.Dispatch(ctx)
-	if out.Invalids > 0 { return graphql.Null }
+	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
+		return graphql.Null
+	}
 
 	{{/*
 	   The guard looks redundant, because ProcessDeferredGroup already returns

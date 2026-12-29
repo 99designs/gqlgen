@@ -131,10 +131,11 @@ func newDeferredClaims(dg DeferredGroup) *deferredClaims {
 }
 
 // claim returns the payload and errors of view, whose fields have all
-// resolved. nulled reports that its payload is null. The payload holds the
-// values claimed now, so the order in which payloads are marshaled no longer
-// decides which of them delivers a shared field.
-func (c *deferredClaims) claim(view *FieldSetView, nulled bool) (Marshaler, gqlerror.List) {
+// resolved. nulled reports that its payload is null, in which case the payload
+// holds no values and must not be sent. The payload holds the values claimed
+// now, so the order in which payloads are marshaled no longer decides which of
+// them delivers a shared field.
+func (c *deferredClaims) claim(view *FieldSetView, nulled bool) (deferredPayload, gqlerror.List) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -149,7 +150,7 @@ func (c *deferredClaims) claim(view *FieldSetView, nulled bool) (Marshaler, gqle
 		}
 	}
 	if nulled {
-		return Null, errs
+		return deferredPayload{}, errs
 	}
 	return deferredPayload{view: view, values: view.fieldSet.takeValues(view.indices)}, errs
 }
@@ -162,6 +163,18 @@ type deferredPayload struct {
 
 func (p deferredPayload) MarshalGQL(writer io.Writer) {
 	p.view.writeValues(writer, p.values)
+}
+
+// delivered returns the indices of the fields whose values p holds: a field an
+// earlier label took has no value here.
+func (p deferredPayload) delivered() []int {
+	var indices []int
+	for k, value := range p.values {
+		if value != nil {
+			indices = append(indices, p.view.indices[k])
+		}
+	}
+	return indices
 }
 
 type DeferredResult struct {
@@ -189,8 +202,8 @@ type deferQueue struct {
 	notify chan struct{}
 }
 
-func newDeferQueue() *deferQueue {
-	return &deferQueue{notify: make(chan struct{}, 1)}
+func newDeferQueue() deferQueue {
+	return deferQueue{notify: make(chan struct{}, 1)}
 }
 
 // expect records that n more results will be pushed. A group must call it

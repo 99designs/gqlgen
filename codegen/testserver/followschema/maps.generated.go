@@ -396,6 +396,7 @@ func (ec *executionContext) _MapNested(ctx context.Context, sel ast.SelectionSet
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 
@@ -444,6 +445,7 @@ func (ec *executionContext) _MapStringInterfaceType(ctx context.Context, sel ast
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
 		return graphql.Null
 	}
 

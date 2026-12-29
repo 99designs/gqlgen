@@ -313,58 +313,76 @@ func TestErrorServer(t *testing.T) {
 	})
 }
 
-func TestExecutorNullIfArgument(t *testing.T) {
+// A nullable variable with a default may be used in the if argument of @skip and @include, so
+// validation accepts an explicit null for it. In the root selection set, the spec then fails the
+// operation with an execution error and null data, as graphql-js does.
+func TestExecutorNullIfVariableInRootSelectionSet(t *testing.T) {
 	exec := testexecutor.New()
-	create := func(q string, variables map[string]any) (*graphql.OperationContext, gqlerror.List) {
+	dispatch := func(t *testing.T, q string) *graphql.Response {
+		t.Helper()
 		ctx := graphql.StartOperationTrace(context.Background())
-		return exec.CreateOperationContext(ctx, &graphql.RawParams{Query: q, Variables: variables})
-	}
-
-	for name, q := range map[string]string{
-		"include on a field":   `query($v: Boolean = true) { name @include(if: $v) }`,
-		"skip on a field":      `query($v: Boolean = true) { name @skip(if: $v) }`,
-		"inline fragment":      `query($v: Boolean = true) { ... @include(if: $v) { name } }`,
-		"fragment spread":      `query($v: Boolean = true) { ...F @include(if: $v) } fragment F on Query { name }`,
-		"inside a fragment":    `query($v: Boolean = true) { ...F } fragment F on Query { name @skip(if: $v) }`,
-		"next to a false skip": `query($v: Boolean = true) { name @skip(if: false) @include(if: $v) }`,
-		"next to a true skip":  `query($v: Boolean = true) { name @skip(if: true) @include(if: $v) }`,
-	} {
-		t.Run("explicit null is rejected: "+name, func(t *testing.T) {
-			_, errs := create(q, map[string]any{"v": nil})
-			require.Len(t, errs, 1)
-			assert.Equal(t, "input: variable.v cannot be null", errs[0].Error())
-			assert.Equal(t, errcode.ValidationFailed, errs[0].Extensions["code"])
+		opCtx, errs := exec.CreateOperationContext(ctx, &graphql.RawParams{
+			Query:     q,
+			Variables: map[string]any{"v": nil},
 		})
+		require.Empty(t, errs, "the operation is valid")
+		handler, ctx := exec.DispatchOperation(ctx, opCtx)
+		return handler(ctx)
 	}
 
-	for name, tc := range map[string]struct {
-		query     string
-		variables map[string]any
+	cases := map[string]struct {
+		query    string
+		location gqlerror.Location // of the null variable
 	}{
-		"omitted variable uses its default": {
-			query: `query($v: Boolean = true) { name @include(if: $v) }`,
+		"include on a field": {
+			query:    `query($v: Boolean = true) { name @include(if: $v) }`,
+			location: gqlerror.Location{Line: 1, Column: 47},
 		},
-		"boolean value": {
-			query:     `query($v: Boolean = true) { name @include(if: $v) }`,
-			variables: map[string]any{"v": false},
+		"skip on an inline fragment": {
+			query:    `query($v: Boolean = true) { ... @skip(if: $v) { name } }`,
+			location: gqlerror.Location{Line: 1, Column: 43},
 		},
-		"null under an excluded parent": {
-			query:     `query($v: Boolean = true) { ... @skip(if: true) { name @include(if: $v) } }`,
-			variables: map[string]any{"v": nil},
+		"include on a fragment spread": {
+			query: `query($v: Boolean = true) { ...F @include(if: $v) }
+				fragment F on Query { name }`,
+			location: gqlerror.Location{Line: 1, Column: 47},
 		},
-		"null variable not used in a directive": {
-			query:     `query($v: Int = 1) { name find(id: $v) }`,
-			variables: map[string]any{"v": nil},
+		"inside a fragment": {
+			query: `query($v: Boolean = true) { ...F }
+				fragment F on Query { name @skip(if: $v) }`,
+			location: gqlerror.Location{Line: 2, Column: 42},
 		},
-	} {
-		t.Run("is accepted: "+name, func(t *testing.T) {
-			opCtx, errs := create(tc.query, tc.variables)
-			require.Empty(t, errs)
-			assert.NotPanics(t, func() {
-				graphql.CollectFields(opCtx, opCtx.Operation.SelectionSet, []string{"Query"})
-			})
+	}
+	for name, tc := range cases {
+		t.Run("fails the operation: "+name, func(t *testing.T) {
+			resp := dispatch(t, tc.query)
+			require.Nil(t, resp.Data)
+			require.Len(t, resp.Errors, 1)
+			err := resp.Errors[0]
+			assert.Equal(
+				t,
+				`Argument "if" of non-null type "Boolean!" must not be null.`,
+				err.Message,
+			)
+			assert.Equal(t, []gqlerror.Location{tc.location}, err.Locations)
+			assert.Nil(t, err.Path)
+			assert.NotContains(
+				t,
+				err.Extensions,
+				"code",
+				"an execution error, not a validation error",
+			)
 		})
 	}
+
+	t.Run("a skipped fragment is not collected", func(t *testing.T) {
+		resp := dispatch(
+			t,
+			`query($v: Boolean = true) { name ... @skip(if: true) { name @include(if: $v) } }`,
+		)
+		require.Empty(t, resp.Errors)
+		assert.JSONEq(t, `{"name":"test"}`, string(resp.Data))
+	})
 }
 
 func query(exec *testexecutor.TestExecutor, op, q string) *graphql.Response {

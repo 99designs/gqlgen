@@ -480,6 +480,13 @@ func (ec *executionContext) _PageInfo(ctx context.Context, sel ast.SelectionSet,
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		if path := graphql.GetPath(ctx); len(path) > 0 {
+			ec.FilterDeferredUnder(path)
+		} else {
+			// Operation root: GetPath is empty, but sibling fields may already
+			// have registered deferred groups under data that is becoming null.
+			ec.FilterAllDeferred()
+		}
 		return graphql.Null
 	}
 
@@ -536,6 +543,13 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		if path := graphql.GetPath(ctx); len(path) > 0 {
+			ec.FilterDeferredUnder(path)
+		} else {
+			// Operation root: GetPath is empty, but sibling fields may already
+			// have registered deferred groups under data that is becoming null.
+			ec.FilterAllDeferred()
+		}
 		return graphql.Null
 	}
 
@@ -579,6 +593,13 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		if path := graphql.GetPath(ctx); len(path) > 0 {
+			ec.FilterDeferredUnder(path)
+		} else {
+			// Operation root: GetPath is empty, but sibling fields may already
+			// have registered deferred groups under data that is becoming null.
+			ec.FilterAllDeferred()
+		}
 		return graphql.Null
 	}
 
@@ -622,6 +643,13 @@ func (ec *executionContext) _UserConnection(ctx context.Context, sel ast.Selecti
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		if path := graphql.GetPath(ctx); len(path) > 0 {
+			ec.FilterDeferredUnder(path)
+		} else {
+			// Operation root: GetPath is empty, but sibling fields may already
+			// have registered deferred groups under data that is becoming null.
+			ec.FilterAllDeferred()
+		}
 		return graphql.Null
 	}
 
@@ -660,6 +688,13 @@ func (ec *executionContext) _UserEdge(ctx context.Context, sel ast.SelectionSet,
 	}
 	out.Dispatch(ctx)
 	if out.Invalids > 0 {
+		if path := graphql.GetPath(ctx); len(path) > 0 {
+			ec.FilterDeferredUnder(path)
+		} else {
+			// Operation root: GetPath is empty, but sibling fields may already
+			// have registered deferred groups under data that is becoming null.
+			ec.FilterAllDeferred()
+		}
 		return graphql.Null
 	}
 
@@ -707,7 +742,11 @@ func (ec *executionContext) marshalNUserEdge2ᚕᚖgithubᚗcomᚋ99designsᚋgq
 		fc.Result = &v[i]
 		return ec.marshalNUserEdge2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋbenchmarkᚋgeneratedᚋmodelsᚐUserEdge(ctx, sel, v[i])
 	})
-	return graphql.NullIfAnyNull(ret)
+	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+		ec.FilterDeferredUnder(graphql.GetPath(ctx))
+		return res
+	}
+	return ret
 }
 
 func (ec *executionContext) marshalNUserEdge2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋbenchmarkᚋgeneratedᚋmodelsᚐUserEdge(ctx context.Context, sel ast.SelectionSet, v *models.UserEdge) graphql.Marshaler {

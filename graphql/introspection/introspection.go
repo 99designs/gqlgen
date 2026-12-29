@@ -64,7 +64,8 @@ func (f *EnumValue) DeprecationReason() *string {
 
 	reason := f.deprecation.Arguments.ForName("reason")
 	if reason == nil {
-		return nil
+		defaultReason := "No longer supported"
+		return &defaultReason
 	}
 
 	return &reason.Value.Raw
@@ -107,7 +108,8 @@ func (f *InputValue) DeprecationReason() *string {
 
 	reason := f.deprecation.Arguments.ForName("reason")
 	if reason == nil {
-		return nil
+		defaultReason := "No longer supported"
+		return &defaultReason
 	}
 
 	return &reason.Value.Raw

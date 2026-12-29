@@ -61,3 +61,45 @@ func inputValueNames(values []InputValue) []string {
 	}
 	return names
 }
+
+func TestDefaultDeprecationReason(t *testing.T) {
+	schema := WrapSchema(gqlparser.MustLoadSchema(&ast.Source{Name: "schema.graphql", Input: `
+		input In {
+			old: Int @deprecated
+			explicit: Int @deprecated(reason: "gone")
+			current: Int
+		}
+		enum E {
+			OLD @deprecated
+			EXPLICIT @deprecated(reason: "gone")
+			CURRENT
+		}
+		type Query {
+			f(in: In): E
+		}
+	`}))
+
+	var input, enum *Type
+	for _, typ := range schema.Types() {
+		switch *typ.Name() {
+		case "In":
+			input = &typ
+		case "E":
+			enum = &typ
+		}
+	}
+	require.NotNil(t, input)
+	require.NotNil(t, enum)
+
+	inputFields := input.VisibleInputFields(true)
+	require.Len(t, inputFields, 3)
+	require.Equal(t, "No longer supported", *inputFields[0].DeprecationReason())
+	require.Equal(t, "gone", *inputFields[1].DeprecationReason())
+	require.Nil(t, inputFields[2].DeprecationReason())
+
+	enumValues := enum.EnumValues(true)
+	require.Len(t, enumValues, 3)
+	require.Equal(t, "No longer supported", *enumValues[0].DeprecationReason())
+	require.Equal(t, "gone", *enumValues[1].DeprecationReason())
+	require.Nil(t, enumValues[2].DeprecationReason())
+}

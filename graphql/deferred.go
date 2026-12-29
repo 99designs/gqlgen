@@ -2,6 +2,7 @@ package graphql
 
 import (
 	"context"
+	"errors"
 	"io"
 	"sync"
 
@@ -178,7 +179,14 @@ type deferExpect struct {
 	path ast.Path
 	left int
 	dead bool
+	// cancel stops the group's resolvers when it is filtered, so work whose
+	// results can no longer be delivered does not run to completion.
+	cancel context.CancelCauseFunc
 }
+
+// errDeferFiltered is the cause given to the context of a deferred group
+// whose location null propagation removed from the response.
+var errDeferFiltered = errors.New("graphql: deferred group filtered by null propagation")
 
 // deferQueue carries deferred results from the goroutines that resolve them to
 // the response handler. A push never blocks. Results whose path has been
@@ -194,11 +202,15 @@ type deferQueue struct {
 	// under mu.
 	pending int
 	ready   []DeferredResult
-	// expects records outstanding registrations so filterUnder can drop
-	// in-flight counts by path without waiting for producers to push.
+	// expects holds the registrations that may still be owed results, so
+	// filterUnder can drop in-flight counts by path without waiting for
+	// producers to push. Each filter's scan removes the registrations it
+	// drops and those that have finished, so between filters it holds only
+	// the groups still resolving plus those finished since the last scan.
 	expects []*deferExpect
-	// filtered holds path prefixes nulled by bubbling. Compared segment by
-	// segment, never as strings, so [1] does not match [10].
+	// filtered holds the path prefixes nulled by bubbling under which a group
+	// was still resolving, so expect can refuse the groups it nests. Compared
+	// segment by segment, never as strings, so [1] does not match [10].
 	filtered []ast.Path
 	// dropAll is set when the operation root itself was nulled; every path is
 	// then treated as filtered.
@@ -249,10 +261,14 @@ func (q *deferQueue) isFilteredLocked(path ast.Path) bool {
 	return false
 }
 
-// expect records that n more results will be pushed at path. It returns the
-// registration token and false when path is already filtered; the caller must
-// not dispatch when ok is false.
-func (q *deferQueue) expect(path ast.Path, n int) (exp *deferExpect, ok bool) {
+// expect records that n more results will be pushed at path, by a group whose
+// resolvers cancel stops. It returns the registration token, or false when
+// path is already filtered; the caller must not dispatch when ok is false.
+func (q *deferQueue) expect(
+	path ast.Path,
+	n int,
+	cancel context.CancelCauseFunc,
+) (exp *deferExpect, ok bool) {
 	if n <= 0 {
 		return nil, false
 	}
@@ -261,7 +277,7 @@ func (q *deferQueue) expect(path ast.Path, n int) (exp *deferExpect, ok bool) {
 	if q.isFilteredLocked(path) {
 		return nil, false
 	}
-	exp = &deferExpect{path: path, left: n}
+	exp = &deferExpect{path: path, left: n, cancel: cancel}
 	q.expects = append(q.expects, exp)
 	q.pending += n
 	return exp, true
@@ -274,10 +290,15 @@ func (q *deferQueue) filterUnder(ancestor ast.Path) {
 		return
 	}
 	q.mu.Lock()
-	q.filtered = append(q.filtered, ancestor)
-	q.dropMatchingLocked(func(path ast.Path) bool {
+	dropped := q.dropMatchingLocked(func(path ast.Path) bool {
 		return pathAtOrUnder(path, ancestor)
 	})
+	// Only a group still resolving under ancestor can register another there:
+	// every other group under it has already registered all it nests. When
+	// none was resolving, there is nothing for expect to refuse later.
+	if dropped {
+		q.filtered = append(q.filtered, ancestor)
+	}
 	q.mu.Unlock()
 	q.wake()
 }
@@ -292,7 +313,14 @@ func (q *deferQueue) filterAll() {
 	q.wake()
 }
 
-func (q *deferQueue) dropMatchingLocked(match func(ast.Path) bool) {
+// dropMatchingLocked drops the ready results and the resolving groups whose
+// path matches, cancels the dropped groups' resolvers, and reports whether any
+// resolving group was dropped.
+//
+// Cancelling under q.mu is safe: cancellation only closes channels and
+// propagates to child contexts, and context.AfterFunc callbacks run on their
+// own goroutines, so nothing it runs can call back into the queue here.
+func (q *deferQueue) dropMatchingLocked(match func(ast.Path) bool) (droppedResolving bool) {
 	kept := q.ready[:0]
 	for _, r := range q.ready {
 		if match(r.Path) {
@@ -301,17 +329,26 @@ func (q *deferQueue) dropMatchingLocked(match func(ast.Path) bool) {
 		}
 		kept = append(kept, r)
 	}
+	clear(q.ready[len(kept):])
 	q.ready = kept
 
+	resolving := q.expects[:0]
 	for _, exp := range q.expects {
-		if exp.dead || exp.left == 0 {
-			continue
-		}
-		if match(exp.path) {
+		switch {
+		case exp.left == 0:
+			// Finished: every result was pushed, so forget it.
+		case match(exp.path):
 			q.pending -= exp.left
 			exp.dead = true
+			exp.cancel(errDeferFiltered)
+			droppedResolving = true
+		default:
+			resolving = append(resolving, exp)
 		}
 	}
+	clear(q.expects[len(resolving):])
+	q.expects = resolving
+	return droppedResolving
 }
 
 // hasNext reports whether any expected result has not been taken yet.
@@ -321,8 +358,10 @@ func (q *deferQueue) hasNext() bool {
 	return q.pending > 0
 }
 
-// push delivers r for exp. A dead or filtered registration absorbs the push
-// without changing pending or enqueueing.
+// push delivers r for exp. A dead registration absorbs the push without
+// changing pending or enqueueing. A live one is never under a filtered path:
+// filterUnder kills every live registration it matches, and expect refuses
+// later ones.
 func (q *deferQueue) push(exp *deferExpect, r DeferredResult) {
 	if exp == nil {
 		return
@@ -333,7 +372,7 @@ func (q *deferQueue) push(exp *deferExpect, r DeferredResult) {
 		return
 	}
 	exp.left--
-	if exp.dead || q.isFilteredLocked(r.Path) {
+	if exp.dead {
 		q.mu.Unlock()
 		return
 	}
@@ -373,16 +412,19 @@ func (q *deferQueue) next(ctx, operation context.Context) (DeferredResult, bool)
 
 // detachTo returns a context with the values of values and the cancellation,
 // cause and deadline of lifetime. stop stops lifetime from cancelling the
-// returned context; it does not cancel it.
-func detachTo(values, lifetime context.Context) (ctx context.Context, stop func()) {
-	ctx, cancel := context.WithCancelCause(context.WithoutCancel(values))
+// returned context; it does not cancel it. cancel cancels it with a cause.
+func detachTo(
+	values, lifetime context.Context,
+) (ctx context.Context, stop func(), cancel context.CancelCauseFunc) {
+	ctx, cancelCause := context.WithCancelCause(context.WithoutCancel(values))
 	cancelDeadline := context.CancelFunc(func() {})
 	if deadline, ok := lifetime.Deadline(); ok {
 		ctx, cancelDeadline = context.WithDeadline(ctx, deadline)
 	}
-	stopAfter := context.AfterFunc(lifetime, func() {
-		cancel(context.Cause(lifetime))
+	cancel = func(cause error) {
+		cancelCause(cause)
 		cancelDeadline()
-	})
-	return ctx, func() { stopAfter() }
+	}
+	stopAfter := context.AfterFunc(lifetime, func() { cancel(context.Cause(lifetime)) })
+	return ctx, func() { stopAfter() }, cancel
 }

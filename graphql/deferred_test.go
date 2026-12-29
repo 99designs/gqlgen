@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 	"testing"
-	"time"
+	"testing/synctest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -25,7 +25,7 @@ func pathIndex(field string, index int) ast.Path {
 
 func mustExpect(t *testing.T, q *deferQueue, path ast.Path, n int) *deferExpect {
 	t.Helper()
-	exp, ok := q.expect(path, n)
+	exp, ok := q.expect(path, n, func(error) {})
 	require.True(t, ok)
 	require.NotNil(t, exp)
 	return exp
@@ -34,23 +34,39 @@ func mustExpect(t *testing.T, q *deferQueue, path ast.Path, n int) *deferExpect 
 func TestPathAtOrUnder(t *testing.T) {
 	t.Parallel()
 
-	root := pathName("deferMultiple")
-	idx0 := pathIndex("deferMultiple", 0)
-	idx1 := pathIndex("deferMultiple", 1)
-	idx10 := pathIndex("deferMultiple", 10)
-
-	assert.True(t, pathAtOrUnder(idx0, root))
-	assert.True(t, pathAtOrUnder(root, root))
-	assert.False(t, pathAtOrUnder(root, idx0))
-	assert.False(t, pathAtOrUnder(idx0, idx1))
-	assert.False(t, pathAtOrUnder(idx1, idx10), "[1] must not match under [10]")
-	assert.False(t, pathAtOrUnder(idx10, idx1), "[10] must not match under [1]")
-	assert.False(t, pathAtOrUnder(idx0, nil), "empty ancestor is never a match")
-	assert.False(t, pathAtOrUnder(nil, nil))
-
-	aliased := pathName("items", "edges")
-	assert.True(t, pathAtOrUnder(append(aliased, ast.PathIndex(0)), aliased))
-	assert.False(t, pathAtOrUnder(pathName("items", "nodes"), aliased))
+	cases := map[string]struct {
+		path, ancestor ast.Path
+		want           bool
+	}{
+		"index under its field": {
+			pathIndex("deferMultiple", 0), pathName("deferMultiple"), true,
+		},
+		"equal paths": {pathName("deferMultiple"), pathName("deferMultiple"), true},
+		"ancestor is longer": {
+			pathName("deferMultiple"), pathIndex("deferMultiple", 0), false,
+		},
+		"sibling index": {
+			pathIndex("deferMultiple", 0), pathIndex("deferMultiple", 1), false,
+		},
+		"[1] is not under [10]": {
+			pathIndex("deferMultiple", 1), pathIndex("deferMultiple", 10), false,
+		},
+		"[10] is not under [1]": {
+			pathIndex("deferMultiple", 10), pathIndex("deferMultiple", 1), false,
+		},
+		"empty ancestor never matches": {pathIndex("deferMultiple", 0), nil, false},
+		"both empty":                   {nil, nil, false},
+		"index under a nested field": {
+			append(pathName("items", "edges"), ast.PathIndex(0)), pathName("items", "edges"), true,
+		},
+		"sibling field": {pathName("items", "nodes"), pathName("items", "edges"), false},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tc.want, pathAtOrUnder(tc.path, tc.ancestor))
+		})
+	}
 }
 
 func TestDeferQueueFilterUnder(t *testing.T) {
@@ -131,13 +147,28 @@ func TestDeferQueueFilterUnder(t *testing.T) {
 		assert.False(t, q.hasNext())
 	})
 
-	t.Run("expect after filter returns false", func(t *testing.T) {
+	t.Run("refuses a group nested in one that was filtered while resolving", func(t *testing.T) {
 		t.Parallel()
 		q := newDeferQueue()
+		parent := pathIndex("deferMultiple", 0)
+		mustExpect(t, q, parent, 1)
 		q.filterUnder(pathName("deferMultiple"))
-		_, ok := q.expect(pathIndex("deferMultiple", 0), 1)
+		_, ok := q.expect(append(parent, ast.PathName("child")), 1, func(error) {})
 		assert.False(t, ok)
 		assert.False(t, q.hasNext())
+	})
+
+	t.Run("a filter that drops no resolving group is not recorded", func(t *testing.T) {
+		t.Parallel()
+		q := newDeferQueue()
+		done := pathIndex("deferMultiple", 0)
+		exp := mustExpect(t, q, done, 1)
+		q.push(exp, DeferredResult{Path: done, Label: "l", Result: Null})
+
+		q.filterUnder(pathName("deferMultiple"))
+		assert.False(t, q.hasNext(), "the ready result is dropped")
+		assert.Empty(t, q.filtered)
+		assert.Empty(t, q.expects)
 	})
 
 	t.Run("filterAll drops every path", func(t *testing.T) {
@@ -150,34 +181,28 @@ func TestDeferQueueFilterUnder(t *testing.T) {
 		q.push(e0, DeferredResult{Path: pathIndex("a", 0), Label: "l", Result: Null})
 		q.push(e1, DeferredResult{Path: pathName("b"), Label: "l", Result: Null})
 		assert.False(t, q.hasNext())
-		_, ok := q.expect(pathName("c"), 1)
+		_, ok := q.expect(pathName("c"), 1, func(error) {})
 		assert.False(t, ok)
 	})
 
 	t.Run("wakes next when the last pending result is filtered", func(t *testing.T) {
 		t.Parallel()
-		q := newDeferQueue()
-		path := pathIndex("deferMultiple", 0)
-		mustExpect(t, q, path, 1)
+		synctest.Test(t, func(t *testing.T) {
+			q := newDeferQueue()
+			mustExpect(t, q, pathIndex("deferMultiple", 0), 1)
 
-		op, cancel := context.WithCancel(context.Background())
-		defer cancel()
+			done := make(chan bool)
+			go func() {
+				_, ok := q.next(context.Background(), context.Background())
+				done <- ok
+			}()
+			// next is now durably blocked waiting for a result, so the filter
+			// below must wake it; without the wake-up the bubble deadlocks.
+			synctest.Wait()
 
-		done := make(chan struct{})
-		go func() {
-			_, ok := q.next(context.Background(), op)
-			assert.False(t, ok)
-			close(done)
-		}()
-
-		time.Sleep(20 * time.Millisecond)
-		q.filterUnder(pathName("deferMultiple"))
-
-		select {
-		case <-done:
-		case <-time.After(2 * time.Second):
-			t.Fatal("next did not wake after filterUnder cleared pending")
-		}
+			q.filterUnder(pathName("deferMultiple"))
+			assert.False(t, <-done)
+		})
 	})
 
 	t.Run("concurrent push and filter", func(t *testing.T) {
@@ -194,7 +219,10 @@ func TestDeferQueueFilterUnder(t *testing.T) {
 		for i := range n {
 			go func(i int) {
 				defer wg.Done()
-				q.push(exps[i], DeferredResult{Path: pathIndex("items", i), Label: "l", Result: Null})
+				q.push(
+					exps[i],
+					DeferredResult{Path: pathIndex("items", i), Label: "l", Result: Null},
+				)
 			}(i)
 		}
 		go func() {

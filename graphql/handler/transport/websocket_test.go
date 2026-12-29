@@ -947,6 +947,167 @@ func TestWebsocketGraphqltransportwsSubprotocol(t *testing.T) {
 	})
 }
 
+func TestWebsocketRejectsDuplicateOperationID(t *testing.T) {
+	cases := map[string]struct {
+		subprotocol       string
+		startMsg          string
+		keepAliveAfterAck bool
+		duplicatePayload  string
+		framesBeforeClose []string
+		closeCode         coderws.StatusCode
+	}{
+		"graphql-ws": {
+			startMsg:          startMsg,
+			keepAliveAfterAck: true,
+			duplicatePayload:  `{"query": "subscription { name }"}`,
+			framesBeforeClose: []string{connectionErrorMsg},
+			closeCode:         coderws.StatusProtocolError,
+		},
+		"graphql-ws with an invalid duplicate": {
+			startMsg:          startMsg,
+			keepAliveAfterAck: true,
+			duplicatePayload:  `{"query": "!"}`,
+			framesBeforeClose: []string{connectionErrorMsg},
+			closeCode:         coderws.StatusProtocolError,
+		},
+		"graphql-transport-ws": {
+			subprotocol:      graphqltransportwsSubprotocol,
+			startMsg:         graphqltransportwsSubscribeMsg,
+			duplicatePayload: `{"query": "subscription { name }"}`,
+			closeCode:        transport.WebsocketCloseSubscriberAlreadyExists,
+		},
+		"graphql-transport-ws with an invalid duplicate": {
+			subprotocol:      graphqltransportwsSubprotocol,
+			startMsg:         graphqltransportwsSubscribeMsg,
+			duplicatePayload: `{"query": "!"}`,
+			closeCode:        transport.WebsocketCloseSubscriberAlreadyExists,
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			h := testserver.New()
+			h.AddTransport(transport.Websocket{})
+			srv := httptest.NewServer(h)
+			defer srv.Close()
+
+			c := wsConnectWithSubprotocol(srv.URL, tc.subprotocol)
+			defer c.Close()
+
+			require.NoError(t, c.WriteJSON(&operationMessage{Type: connectionInitMsg}))
+			assert.Equal(t, connectionAckMsg, readOp(c).Type)
+			if tc.keepAliveAfterAck {
+				assert.Equal(t, connectionKeepAliveMsg, readOp(c).Type)
+			}
+
+			require.NoError(t, c.WriteJSON(&operationMessage{
+				Type:    tc.startMsg,
+				ID:      "dup",
+				Payload: json.RawMessage(`{"query": "subscription { name }"}`),
+			}))
+			require.NoError(t, c.WriteJSON(&operationMessage{
+				Type:    tc.startMsg,
+				ID:      "dup",
+				Payload: json.RawMessage(tc.duplicatePayload),
+			}))
+
+			// No frame may refer to "dup": the client would take it as the end of
+			// the first operation, which the server is still running.
+			c.SetReadDeadline(time.Now().Add(time.Second))
+			var frames []string
+			var closeErr coderws.CloseError
+			for {
+				var msg operationMessage
+				err := c.ReadJSON(&msg)
+				if err != nil {
+					require.ErrorAs(t, err, &closeErr, "frames before the error: %v", frames)
+					break
+				}
+				frames = append(frames, msg.Type)
+			}
+			assert.Equal(t, tc.framesBeforeClose, frames)
+			assert.Equal(t, tc.closeCode, closeErr.Code)
+			assert.Equal(t, "Subscriber for dup already exists", closeErr.Reason)
+		})
+	}
+}
+
+func TestWebsocketReusesCompletedOperationID(t *testing.T) {
+	cases := map[string]struct {
+		subprotocol       string
+		startMsg          string
+		dataMsg           string
+		keepAliveAfterAck bool
+		clientStopMsg     string
+	}{
+		"graphql-ws after client stop": {
+			startMsg:          startMsg,
+			dataMsg:           dataMsg,
+			keepAliveAfterAck: true,
+			clientStopMsg:     stopMsg,
+		},
+		"graphql-ws after server completion": {
+			startMsg:          startMsg,
+			dataMsg:           dataMsg,
+			keepAliveAfterAck: true,
+		},
+		"graphql-transport-ws after client complete": {
+			subprotocol:   graphqltransportwsSubprotocol,
+			startMsg:      graphqltransportwsSubscribeMsg,
+			dataMsg:       graphqltransportwsNextMsg,
+			clientStopMsg: graphqltransportwsCompleteMsg,
+		},
+		"graphql-transport-ws after server completion": {
+			subprotocol: graphqltransportwsSubprotocol,
+			startMsg:    graphqltransportwsSubscribeMsg,
+			dataMsg:     graphqltransportwsNextMsg,
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			h := testserver.New()
+			h.AddTransport(transport.Websocket{})
+			srv := httptest.NewServer(h)
+			defer srv.Close()
+
+			c := wsConnectWithSubprotocol(srv.URL, tc.subprotocol)
+			defer c.Close()
+
+			require.NoError(t, c.WriteJSON(&operationMessage{Type: connectionInitMsg}))
+			assert.Equal(t, connectionAckMsg, readOp(c).Type)
+			if tc.keepAliveAfterAck {
+				assert.Equal(t, connectionKeepAliveMsg, readOp(c).Type)
+			}
+
+			c.SetReadDeadline(time.Now().Add(time.Second))
+			for round := range 2 {
+				require.NoError(t, c.WriteJSON(&operationMessage{
+					Type:    tc.startMsg,
+					ID:      "reused",
+					Payload: json.RawMessage(`{"query": "subscription { name }"}`),
+				}))
+				h.SendNextSubscriptionMessage()
+				msg := readOp(c)
+				require.Equal(t, tc.dataMsg, msg.Type, "round %d: %s", round, msg.Payload)
+				require.Equal(t, "reused", msg.ID, "round %d", round)
+
+				// The protocol lets the client reuse an id once it has seen complete,
+				// so the next round starts as soon as complete arrives.
+				if tc.clientStopMsg != "" {
+					require.NoError(
+						t,
+						c.WriteJSON(&operationMessage{Type: tc.clientStopMsg, ID: "reused"}),
+					)
+				} else {
+					h.SendCompleteSubscriptionMessage()
+				}
+				msg = readOp(c)
+				require.Equal(t, completeMsg, msg.Type, "round %d: %s", round, msg.Payload)
+				require.Equal(t, "reused", msg.ID, "round %d", round)
+			}
+		})
+	}
+}
+
 func TestWebsocketWithCustomImplementation(t *testing.T) {
 	customImplementation := &customWebsocketImplementation{}
 	h := testserver.New()

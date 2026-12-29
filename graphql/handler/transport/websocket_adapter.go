@@ -59,4 +59,8 @@ const (
 	WebsocketCloseNoStatusReceived = 1005
 	// WebsocketCloseProtocolError is the RFC 6455 protocol error status code.
 	WebsocketCloseProtocolError = 1002
+	// WebsocketCloseSubscriberAlreadyExists is the graphql-transport-ws status
+	// code for a subscribe message whose id is already in use by an active
+	// operation.
+	WebsocketCloseSubscriberAlreadyExists = 4409
 )

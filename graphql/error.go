@@ -14,13 +14,14 @@ type ErrorPresenterFunc func(ctx context.Context, err error) *gqlerror.Error
 
 // DefaultErrorPresenter converts err into the error sent to the client.
 //
-// When err wraps a *gqlerror.Error, DefaultErrorPresenter returns a copy of it
-// that the caller owns and may modify: its Path, Locations and Extensions are
-// copied too. A Path or Locations the error lacks is filled in from what
-// ErrorOnPath and AddFieldLocationToError recorded on err. The
-// *gqlerror.Error inside err is never modified, so resolvers may return the
-// same error value from many fields or requests at once. Any other error is
-// wrapped in a new *gqlerror.Error at the current path.
+// When err wraps a *gqlerror.Error that lacks a Path or Locations recorded on
+// err by ErrorOnPath or AddFieldLocationToError, DefaultErrorPresenter returns
+// a copy with them filled in. The copy shares no memory with the original, so
+// the caller may modify it. Otherwise it returns the *gqlerror.Error from err's
+// chain, which may be shared: a presenter that modifies the result should copy
+// it first. DefaultErrorPresenter itself never modifies err, so resolvers may
+// return the same error value from many fields or requests at once. Any other
+// error is wrapped in a new *gqlerror.Error at the current path.
 func DefaultErrorPresenter(ctx context.Context, err error) *gqlerror.Error {
 	if err == nil {
 		return nil
@@ -31,6 +32,9 @@ func DefaultErrorPresenter(ctx context.Context, err error) *gqlerror.Error {
 	}
 
 	occ := recorded(err)
+	if !needsPosition(gqlErr, occ.path, occ.locations) {
+		return gqlErr
+	}
 	return copyWithPosition(gqlErr, occ.path, occ.locations)
 }
 
@@ -56,7 +60,11 @@ func ErrorOnPath(ctx context.Context, err error) error {
 	if gqlErr.Path != nil || recorded(err).path != nil {
 		return err
 	}
-	return withOccurrence(err, GetPath(ctx), nil)
+	path := GetPath(ctx)
+	if path == nil {
+		return err
+	}
+	return withOccurrence(err, path, nil)
 }
 
 // AddFieldLocationToError records the source location of the current field as
@@ -131,6 +139,12 @@ func (o occurrence) Error() string {
 
 func (o occurrence) Unwrap() error { return o.err }
 
+// needsPosition reports whether gqlErr lacks a path or locations that the
+// caller has for it.
+func needsPosition(gqlErr *gqlerror.Error, path ast.Path, locations []gqlerror.Location) bool {
+	return (gqlErr.Path == nil && path != nil) || (gqlErr.Locations == nil && locations != nil)
+}
+
 // copyWithPosition returns a copy of gqlErr that shares no memory with it,
 // with path and locations filling in any that gqlErr lacks.
 func copyWithPosition(
@@ -177,9 +191,7 @@ func withOccurrence(err error, path ast.Path, locations []gqlerror.Location) err
 func positionList(list gqlerror.List, path ast.Path, locations []gqlerror.Location) gqlerror.List {
 	positioned := make(gqlerror.List, len(list))
 	for i, item := range list {
-		missingPath := item != nil && item.Path == nil && path != nil
-		missingLocations := item != nil && item.Locations == nil && locations != nil
-		if missingPath || missingLocations {
+		if item != nil && needsPosition(item, path, locations) {
 			item = copyWithPosition(item, path, locations)
 		}
 		positioned[i] = item

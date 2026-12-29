@@ -254,3 +254,43 @@ func TestErrorListStaysAList(t *testing.T) {
 		})
 	}
 }
+
+// TestDefaultErrorPresenterCopiesOnlyToAddPosition checks that an error with
+// nothing to fill in is presented as is, so errors outside any field, such as
+// validation errors, cost no copy.
+func TestDefaultErrorPresenterCopiesOnlyToAddPosition(t *testing.T) {
+	cases := map[string]struct {
+		ctx      context.Context
+		err      *gqlerror.Error
+		wantSame bool
+	}{
+		"no field": {
+			ctx:      context.Background(),
+			err:      &gqlerror.Error{Message: "invalid"},
+			wantSame: true,
+		},
+		"position already set": {
+			ctx: fieldContext(context.Background(), "alpha", 1),
+			err: &gqlerror.Error{
+				Message:   "forbidden",
+				Path:      ast.Path{ast.PathName("alpha")},
+				Locations: []gqlerror.Location{{Line: 1, Column: 1}},
+			},
+			wantSame: true,
+		},
+		"position missing": {
+			ctx:      fieldContext(context.Background(), "alpha", 1),
+			err:      &gqlerror.Error{Message: "forbidden"},
+			wantSame: false,
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			recorded := graphql.ErrorOnPath(tc.ctx, graphql.AddFieldLocationToError(tc.ctx, tc.err))
+
+			presented := graphql.DefaultErrorPresenter(tc.ctx, recorded)
+
+			assert.Equal(t, tc.wantSame, presented == tc.err)
+		})
+	}
+}

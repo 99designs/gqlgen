@@ -279,8 +279,13 @@ func (c *wsConnection) init() bool {
 
 func (c *wsConnection) write(msg *message) {
 	c.mu.Lock()
+	defer c.mu.Unlock()
+	// close cancels the active operations; their final error or complete must not
+	// reach the client after the close frame.
+	if c.closed {
+		return
+	}
 	c.handlePossibleError(c.me.Send(msg), false)
-	c.mu.Unlock()
 }
 
 func (c *wsConnection) run() {
@@ -344,6 +349,15 @@ func (c *wsConnection) run() {
 
 		switch m.t {
 		case startMessageType:
+			// Only this loop adds to c.active, so the id cannot become active between
+			// this check and the insert in subscribe.
+			c.mu.Lock()
+			_, duplicate := c.active[m.id]
+			c.mu.Unlock()
+			if duplicate {
+				c.closeDuplicateOperation(m.id)
+				return
+			}
 			c.subscribe(start, &m)
 		case stopMessageType:
 			c.mu.Lock()
@@ -421,6 +435,21 @@ func (c *wsConnection) ping(ctx context.Context) {
 	}
 }
 
+// closeDuplicateOperation closes the connection because the client started an
+// operation with the id of one that is still active. Any message about that id
+// would read to the client as the end of the active operation, so the socket is
+// closed instead: graphql-transport-ws requires 4409, and graphql-ws, which has
+// no rule for this, gets the same protocol error as other invalid messages.
+func (c *wsConnection) closeDuplicateOperation(id string) {
+	closeCode := WebsocketCloseProtocolError
+	if c.conn.Subprotocol() == graphqltransportwsSubprotocol {
+		closeCode = WebsocketCloseSubscriberAlreadyExists
+	}
+	reason := fmt.Sprintf("Subscriber for %s already exists", id)
+	c.sendConnectionError("%s", reason)
+	c.close(closeCode, reason)
+}
+
 func (c *wsConnection) closeOnCancel(ctx context.Context) {
 	<-ctx.Done()
 
@@ -474,6 +503,12 @@ func (c *wsConnection) subscribe(start time.Time, msg *message) {
 	go func() {
 		ctx = withSubscriptionErrorContext(ctx)
 		defer func() {
+			// Release the id before sending error or complete: the client may reuse it
+			// as soon as either arrives.
+			c.mu.Lock()
+			delete(c.active, msg.id)
+			c.mu.Unlock()
+
 			if r := recover(); r != nil {
 				err := rc.Recover(ctx, r)
 				var gqlerr *gqlerror.Error
@@ -491,9 +526,6 @@ func (c *wsConnection) subscribe(start time.Time, msg *message) {
 				// A cancelled connection context closes the socket; complete would signal a normal end.
 				c.complete(msg.id)
 			}
-			c.mu.Lock()
-			delete(c.active, msg.id)
-			c.mu.Unlock()
 			cancel()
 		}()
 

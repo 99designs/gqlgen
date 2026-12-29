@@ -52,7 +52,7 @@ func TestErrorInsideMutationArgument(t *testing.T) {
 		require.EqualError(
 			t,
 			err,
-			`[{"message":"invalid email format","path":["updateSomething","input","nesting","field"]}]`,
+			`http 422: {"errors":[{"message":"invalid email format","path":["variable","input","nesting","field"],"extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}],"data":null}`,
 		)
 	})
 }

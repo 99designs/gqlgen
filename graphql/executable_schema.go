@@ -37,6 +37,20 @@ type ExecutableSchemaWithEventContext interface {
 	ExecWithEventContext(ctx context.Context) ResponseHandlerWithContext
 }
 
+// ExecutableSchemaWithVariableCoercion is the optional interface a generated
+// [ExecutableSchema] implements so the executor can coerce variable values with
+// the Go unmarshalers of the schema before the operation runs. The graphql
+// executor type-asserts for this interface; absence leaves the current behavior
+// unchanged, including for schemas generated before this method existed.
+//
+// CoerceVariables is called after variable values are coerced by the parser
+// validator and before operation-context mutators. A non-nil error fails the
+// request.
+type ExecutableSchemaWithVariableCoercion interface {
+	ExecutableSchema
+	CoerceVariables(ctx context.Context) error
+}
+
 // CollectFields returns the fields of selSet that apply to an object, following the GraphQL
 // spec's CollectFields: fragments whose type condition is not in satisfies are skipped, and the
 // remaining fields are grouped into one [CollectedField] per response key.

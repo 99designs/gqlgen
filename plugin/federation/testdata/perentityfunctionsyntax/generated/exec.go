@@ -102,6 +102,15 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	return 0, false
 }
 
+func (e *executableSchema) CoerceVariables(ctx context.Context) error {
+	opCtx := graphql.GetOperationContext(ctx)
+	if opCtx.Operation == nil || len(opCtx.Operation.VariableDefinitions) == 0 {
+		return nil
+	}
+	ec := newExecutionContext(opCtx, e, nil)
+	return coerceOperationVariables(ctx, ec)
+}
+
 func (e *executableSchema) complexityEntity(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	switch field {
 	case "findMultiPlanet":
@@ -2882,3 +2891,699 @@ func marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospecti
 }
 
 // endregion ***************************** type.gotpl *****************************
+
+// region    ************************** variables.gotpl ***************************
+func coerceOperationVariables(ctx context.Context, ec *executionContext) error {
+	opCtx := graphql.GetOperationContext(ctx)
+	if opCtx.Operation == nil || len(opCtx.Operation.VariableDefinitions) == 0 {
+		return nil
+	}
+
+	ctx = graphql.WithVariableCoercion(ctx)
+	used := map[string]struct{}{}
+	visited := map[string]bool{}
+
+	if err := coerceDirectiveVariables(ctx, ec, opCtx.Operation.Directives, opCtx.Variables, used); err != nil {
+		return err
+	}
+
+	var root string
+	switch opCtx.Operation.Operation {
+	case ast.Query:
+		if parsedSchema.Query != nil {
+			root = parsedSchema.Query.Name
+		}
+	case ast.Mutation:
+		if parsedSchema.Mutation != nil {
+			root = parsedSchema.Mutation.Name
+		}
+	case ast.Subscription:
+		if parsedSchema.Subscription != nil {
+			root = parsedSchema.Subscription.Name
+		}
+	}
+	if err := coerceSelectionVariables(ctx, ec, root, opCtx.Operation.SelectionSet, opCtx, used, visited); err != nil {
+		return err
+	}
+
+	for _, def := range opCtx.Operation.VariableDefinitions {
+		if _, seen := used[def.Variable]; seen {
+			continue
+		}
+		raw, ok := opCtx.Variables[def.Variable]
+		if !ok || raw == nil {
+			continue
+		}
+		varCtx := graphql.WithPathContext(ctx, graphql.NewPathWithField("variable"))
+		varCtx = graphql.WithPathContext(varCtx, graphql.NewPathWithField(def.Variable))
+		if err := coerceDeclaredVariable(varCtx, ec, def.Type, raw); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func coerceSelectionVariables(
+	ctx context.Context,
+	ec *executionContext, parentType string,
+	selSet ast.SelectionSet,
+	opCtx *graphql.OperationContext,
+	used map[string]struct{},
+	visited map[string]bool,
+) error {
+	for _, sel := range selSet {
+		switch sel := sel.(type) {
+		case *ast.Field:
+			if err := coerceDirectiveVariables(ctx, ec, sel.Directives, opCtx.Variables, used); err != nil {
+				return err
+			}
+			if err := coerceFieldArgumentVariables(ctx, ec, parentType, sel, opCtx.Variables, used); err != nil {
+				return err
+			}
+			nextType := parentType
+			if def := parsedSchema.Types[parentType]; def != nil {
+				if field := def.Fields.ForName(sel.Name); field != nil {
+					nextType = field.Type.Name()
+				}
+			}
+			if err := coerceSelectionVariables(ctx, ec, nextType, sel.SelectionSet, opCtx, used, visited); err != nil {
+				return err
+			}
+		case *ast.InlineFragment:
+			if err := coerceDirectiveVariables(ctx, ec, sel.Directives, opCtx.Variables, used); err != nil {
+				return err
+			}
+			nextType := parentType
+			if sel.TypeCondition != "" {
+				nextType = sel.TypeCondition
+			}
+			if err := coerceSelectionVariables(ctx, ec, nextType, sel.SelectionSet, opCtx, used, visited); err != nil {
+				return err
+			}
+		case *ast.FragmentSpread:
+			if err := coerceDirectiveVariables(ctx, ec, sel.Directives, opCtx.Variables, used); err != nil {
+				return err
+			}
+			if _, seen := visited[sel.Name]; seen {
+				continue
+			}
+			visited[sel.Name] = true
+			fragment := opCtx.Doc.Fragments.ForName(sel.Name)
+			if fragment == nil {
+				continue
+			}
+			nextType := parentType
+			if fragment.TypeCondition != "" {
+				nextType = fragment.TypeCondition
+			}
+			if err := coerceSelectionVariables(ctx, ec, nextType, fragment.SelectionSet, opCtx, used, visited); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func coerceFieldArgumentVariables(
+	ctx context.Context,
+	ec *executionContext, parentType string,
+	field *ast.Field,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	switch parentType {
+	case "Entity":
+		switch field.Name {
+		case "findMultiPlanet":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "reps":
+					if err := coerceNMultiPlanetRepresentation2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityfunctionsyntaxᚋgeneratedᚋmodelᚐMultiPlanetRepresentationᚄ(ctx, ec, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		case "findPlanet":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "rep":
+					if err := coerceNPlanetRepresentation2githubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityfunctionsyntaxᚋgeneratedᚋmodelᚐPlanetRepresentation(ctx, ec, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
+		return nil
+	case "Query":
+		switch field.Name {
+		case "_entities":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "representations":
+					if err := coerceN_Any2ᚕmapᚄ(ctx, ec, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		case "__type":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "name":
+					if err := coerceNString2string(ctx, ec, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
+		return nil
+	case "__Directive":
+		switch field.Name {
+		case "args":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "includeDeprecated":
+					if err := coerceOBoolean2bool(ctx, ec, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
+		return nil
+	case "__Field":
+		switch field.Name {
+		case "args":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "includeDeprecated":
+					if err := coerceOBoolean2bool(ctx, ec, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
+		return nil
+	case "__Type":
+		switch field.Name {
+		case "fields":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "includeDeprecated":
+					if err := coerceOBoolean2bool(ctx, ec, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		case "enumValues":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "includeDeprecated":
+					if err := coerceOBoolean2bool(ctx, ec, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		case "inputFields":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "includeDeprecated":
+					if err := coerceOBoolean2bool(ctx, ec, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
+		return nil
+	}
+
+	if def := parsedSchema.Types[parentType]; def != nil && (def.Kind == ast.Interface || def.Kind == ast.Union) {
+		for _, impl := range parsedSchema.GetPossibleTypes(def) {
+			if impl.Fields.ForName(field.Name) == nil {
+				continue
+			}
+			if err := coerceFieldArgumentVariables(ctx, ec, impl.Name, field, vars, used); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func coerceDirectiveVariables(
+	ctx context.Context,
+	ec *executionContext, directives ast.DirectiveList,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	for _, dir := range directives {
+		switch dir.Name {
+		}
+	}
+	return nil
+}
+
+func variableValueForCoercion(vars map[string]any, used map[string]struct{}, name string) (any, bool) {
+	used[name] = struct{}{}
+	raw, ok := vars[name]
+	if !ok || raw == nil {
+		return nil, false
+	}
+	return raw, true
+}
+
+func withVariablePath(ctx context.Context, name string) context.Context {
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("variable"))
+	return graphql.WithPathContext(ctx, graphql.NewPathWithField(name))
+}
+func coerceNBoolean2bool(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalNBoolean2bool(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	return nil
+}
+func coerceNInt2int(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalNInt2int(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	return nil
+}
+func coerceNMultiPlanetRepresentation2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityfunctionsyntaxᚋgeneratedᚋmodelᚐMultiPlanetRepresentationᚄ(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalNMultiPlanetRepresentation2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityfunctionsyntaxᚋgeneratedᚋmodelᚐMultiPlanetRepresentationᚄ(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	if value.Kind == ast.ListValue {
+		for _, child := range value.Children {
+			if err := coerceNMultiPlanetRepresentation2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityfunctionsyntaxᚋgeneratedᚋmodelᚐMultiPlanetRepresentation(ctx, ec, child.Value, vars, used); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return coerceNMultiPlanetRepresentation2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityfunctionsyntaxᚋgeneratedᚋmodelᚐMultiPlanetRepresentation(ctx, ec, value, vars, used)
+}
+func coerceNMultiPlanetRepresentation2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityfunctionsyntaxᚋgeneratedᚋmodelᚐMultiPlanetRepresentation(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalNMultiPlanetRepresentation2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityfunctionsyntaxᚋgeneratedᚋmodelᚐMultiPlanetRepresentation(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	if value.Kind != ast.ObjectValue {
+		return nil
+	}
+	for _, child := range value.Children {
+		switch child.Name {
+		case "name":
+			if err := coerceOString2ᚖstring(ctx, ec, child.Value, vars, used); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+func coerceNPlanetRepresentation2githubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityfunctionsyntaxᚋgeneratedᚋmodelᚐPlanetRepresentation(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalNPlanetRepresentation2githubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityfunctionsyntaxᚋgeneratedᚋmodelᚐPlanetRepresentation(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	if value.Kind != ast.ObjectValue {
+		return nil
+	}
+	for _, child := range value.Children {
+		switch child.Name {
+		case "name":
+			if err := coerceOString2ᚖstring(ctx, ec, child.Value, vars, used); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+func coerceNString2string(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalNString2string(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	return nil
+}
+func coerceN_Any2map(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalN_Any2map(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	return nil
+}
+func coerceN_Any2ᚕmapᚄ(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalN_Any2ᚕmapᚄ(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	if value.Kind == ast.ListValue {
+		for _, child := range value.Children {
+			if err := coerceN_Any2map(ctx, ec, child.Value, vars, used); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return coerceN_Any2map(ctx, ec, value, vars, used)
+}
+func coerceN_FieldSet2string(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalN_FieldSet2string(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	return nil
+}
+func coerceN__DirectiveLocation2string(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalN__DirectiveLocation2string(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	return nil
+}
+func coerceN__DirectiveLocation2ᚕstringᚄ(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalN__DirectiveLocation2ᚕstringᚄ(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	if value.Kind == ast.ListValue {
+		for _, child := range value.Children {
+			if err := coerceN__DirectiveLocation2string(ctx, ec, child.Value, vars, used); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return coerceN__DirectiveLocation2string(ctx, ec, value, vars, used)
+}
+func coerceN__TypeKind2string(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalN__TypeKind2string(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	return nil
+}
+func coerceOBoolean2bool(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalOBoolean2bool(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	return nil
+}
+func coerceOBoolean2ᚖbool(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalOBoolean2ᚖbool(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	return nil
+}
+func coerceOString2string(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalOString2string(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	return nil
+}
+func coerceOString2ᚖstring(
+	ctx context.Context,
+	ec *executionContext, value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := unmarshalOString2ᚖstring(withVariablePath(ctx, value.Raw), ec, raw)
+		return err
+	}
+	return nil
+}
+
+func coerceDeclaredVariable(ctx context.Context, ec *executionContext, typ *ast.Type, val any) error {
+	if typ == nil || val == nil {
+		return nil
+	}
+	if typ.Elem != nil {
+		for i, item := range graphql.CoerceList(val) {
+			itemCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+			if err := coerceDeclaredVariable(itemCtx, ec, typ.Elem, item); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	switch typ.Name() {
+	case "Int", "Float", "String", "Boolean", "ID":
+		return nil
+	}
+	if typ.Name() == "MultiPlanetRepresentation" {
+		_, err := unmarshalNMultiPlanetRepresentation2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityfunctionsyntaxᚋgeneratedᚋmodelᚐMultiPlanetRepresentation(ctx, ec, val)
+		return err
+	}
+	if typ.Name() == "PlanetRepresentation" {
+		_, err := unmarshalNPlanetRepresentation2githubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityfunctionsyntaxᚋgeneratedᚋmodelᚐPlanetRepresentation(ctx, ec, val)
+		return err
+	}
+	if typ.Name() == "Boolean" {
+		_, err := unmarshalNBoolean2bool(ctx, ec, val)
+		return err
+	}
+	if typ.Name() == "Int" {
+		_, err := unmarshalNInt2int(ctx, ec, val)
+		return err
+	}
+	if typ.Name() == "String" {
+		_, err := unmarshalNString2string(ctx, ec, val)
+		return err
+	}
+	if typ.Name() == "_Any" {
+		_, err := unmarshalN_Any2map(ctx, ec, val)
+		return err
+	}
+	if typ.Name() == "_FieldSet" {
+		_, err := unmarshalN_FieldSet2string(ctx, ec, val)
+		return err
+	}
+	if typ.Name() == "__DirectiveLocation" {
+		_, err := unmarshalN__DirectiveLocation2string(ctx, ec, val)
+		return err
+	}
+	if typ.Name() == "__TypeKind" {
+		_, err := unmarshalN__TypeKind2string(ctx, ec, val)
+		return err
+	}
+	if typ.Name() == "Boolean" {
+		_, err := unmarshalOBoolean2bool(ctx, ec, val)
+		return err
+	}
+	if typ.Name() == "Boolean" {
+		_, err := unmarshalOBoolean2ᚖbool(ctx, ec, val)
+		return err
+	}
+	if typ.Name() == "String" {
+		_, err := unmarshalOString2string(ctx, ec, val)
+		return err
+	}
+	if typ.Name() == "String" {
+		_, err := unmarshalOString2ᚖstring(ctx, ec, val)
+		return err
+	}
+	return nil
+}
+
+// endregion ************************** variables.gotpl ***************************

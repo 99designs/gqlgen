@@ -153,6 +153,7 @@ var templatePackageNames = []string{
 	"bytes",
 	"github.com/vektah/gqlparser/v2",
 	"github.com/vektah/gqlparser/v2/ast",
+	"github.com/vektah/gqlparser/v2/gqlerror",
 	"github.com/99designs/gqlgen/graphql",
 	"github.com/99designs/gqlgen/graphql/introspection",
 }

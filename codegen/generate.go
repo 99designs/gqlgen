@@ -13,13 +13,13 @@ import (
 	"github.com/99designs/gqlgen/codegen/templates"
 )
 
-//go:embed api!.gotpl internal!.gotpl directives_.gotpl
+//go:embed api!.gotpl internal!.gotpl directives_.gotpl variables.gotpl
 var rootTemplateFS embed.FS
 
 //go:embed args.gotpl field.gotpl input.gotpl interface.gotpl object.gotpl type.gotpl generated!.gotpl directives_.gotpl
 var schemaTemplateFS embed.FS
 
-//go:embed api!.gotpl internal!.gotpl args.gotpl field.gotpl input.gotpl interface.gotpl object.gotpl type.gotpl generated!.gotpl directives_.gotpl
+//go:embed api!.gotpl internal!.gotpl args.gotpl field.gotpl input.gotpl interface.gotpl object.gotpl type.gotpl generated!.gotpl directives_.gotpl variables.gotpl
 var singleFileTemplateFS embed.FS
 
 func GenerateCode(data *Data) error {

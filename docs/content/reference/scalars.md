@@ -248,7 +248,10 @@ See the [_examples/scalars](https://github.com/99designs/gqlgen/tree/master/_exa
 
 ## Marshaling/Unmarshaling Errors
 
-The errors that occur as part of custom scalar marshaling/unmarshaling will return a full path to the field.
+The errors that occur as part of custom scalar marshaling/unmarshaling of a
+literal value return a full path to the field. When the same value comes from a
+variable, coercion runs before the operation is executed: the request fails,
+`data` is `null`, and the path starts at `variable`.
 For example, given the following schema:
 
 ```graphql
@@ -286,18 +289,22 @@ input ContactDetailsInput {
 ```
 
 ... and an unmarshal function that returns an error if the email is invalid.
-The mutation will return an error containing the full path:
+The mutation fails as a request error. The path starts at the variable and
+then follows the nested input:
 
 ```json
 {
   "message": "email invalid",
   "path": [
-    "updateUser",
+    "variable",
     "userInput",
     "primaryContactDetails",
     "email"
   ]
 }
 ```
+
+The same invalid email written as a literal in the query keeps the field path
+`["updateUser", "userInput", "primaryContactDetails", "email"]`.
 
 **Note:** Marshaling errors can only be returned when using the `graphql.ContextMarshaler` style interface.

@@ -152,6 +152,15 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	return 0, false
 }
 
+func (e *executableSchema) CoerceVariables(ctx context.Context) error {
+	opCtx := graphql.GetOperationContext(ctx)
+	if opCtx.Operation == nil || len(opCtx.Operation.VariableDefinitions) == 0 {
+		return nil
+	}
+	ec := newExecutionContext(opCtx, e, nil)
+	return ec.coerceOperationVariables(ctx)
+}
+
 func (e *executableSchema) complexityComment(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	switch field {
 	case "authorID":
@@ -3524,3 +3533,760 @@ func (ec *executionContext) marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgen�
 }
 
 // endregion ***************************** type.gotpl *****************************
+
+// region    ************************** variables.gotpl ***************************
+func (ec *executionContext) coerceOperationVariables(ctx context.Context) error {
+	opCtx := graphql.GetOperationContext(ctx)
+	if opCtx.Operation == nil || len(opCtx.Operation.VariableDefinitions) == 0 {
+		return nil
+	}
+
+	ctx = graphql.WithVariableCoercion(ctx)
+	used := map[string]struct{}{}
+	visited := map[string]bool{}
+
+	if err := ec.coerceDirectiveVariables(ctx, opCtx.Operation.Directives, opCtx.Variables, used); err != nil {
+		return err
+	}
+
+	var root string
+	switch opCtx.Operation.Operation {
+	case ast.Query:
+		if parsedSchema.Query != nil {
+			root = parsedSchema.Query.Name
+		}
+	case ast.Mutation:
+		if parsedSchema.Mutation != nil {
+			root = parsedSchema.Mutation.Name
+		}
+	case ast.Subscription:
+		if parsedSchema.Subscription != nil {
+			root = parsedSchema.Subscription.Name
+		}
+	}
+	if err := ec.coerceSelectionVariables(ctx, root, opCtx.Operation.SelectionSet, opCtx, used, visited); err != nil {
+		return err
+	}
+
+	for _, def := range opCtx.Operation.VariableDefinitions {
+		if _, seen := used[def.Variable]; seen {
+			continue
+		}
+		raw, ok := opCtx.Variables[def.Variable]
+		if !ok || raw == nil {
+			continue
+		}
+		varCtx := graphql.WithPathContext(ctx, graphql.NewPathWithField("variable"))
+		varCtx = graphql.WithPathContext(varCtx, graphql.NewPathWithField(def.Variable))
+		if err := ec.coerceDeclaredVariable(varCtx, def.Type, raw); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (ec *executionContext) coerceSelectionVariables(
+	ctx context.Context,
+	parentType string,
+	selSet ast.SelectionSet,
+	opCtx *graphql.OperationContext,
+	used map[string]struct{},
+	visited map[string]bool,
+) error {
+	for _, sel := range selSet {
+		switch sel := sel.(type) {
+		case *ast.Field:
+			if err := ec.coerceDirectiveVariables(ctx, sel.Directives, opCtx.Variables, used); err != nil {
+				return err
+			}
+			if err := ec.coerceFieldArgumentVariables(ctx, parentType, sel, opCtx.Variables, used); err != nil {
+				return err
+			}
+			nextType := parentType
+			if def := parsedSchema.Types[parentType]; def != nil {
+				if field := def.Fields.ForName(sel.Name); field != nil {
+					nextType = field.Type.Name()
+				}
+			}
+			if err := ec.coerceSelectionVariables(ctx, nextType, sel.SelectionSet, opCtx, used, visited); err != nil {
+				return err
+			}
+		case *ast.InlineFragment:
+			if err := ec.coerceDirectiveVariables(ctx, sel.Directives, opCtx.Variables, used); err != nil {
+				return err
+			}
+			nextType := parentType
+			if sel.TypeCondition != "" {
+				nextType = sel.TypeCondition
+			}
+			if err := ec.coerceSelectionVariables(ctx, nextType, sel.SelectionSet, opCtx, used, visited); err != nil {
+				return err
+			}
+		case *ast.FragmentSpread:
+			if err := ec.coerceDirectiveVariables(ctx, sel.Directives, opCtx.Variables, used); err != nil {
+				return err
+			}
+			if _, seen := visited[sel.Name]; seen {
+				continue
+			}
+			visited[sel.Name] = true
+			fragment := opCtx.Doc.Fragments.ForName(sel.Name)
+			if fragment == nil {
+				continue
+			}
+			nextType := parentType
+			if fragment.TypeCondition != "" {
+				nextType = fragment.TypeCondition
+			}
+			if err := ec.coerceSelectionVariables(ctx, nextType, fragment.SelectionSet, opCtx, used, visited); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (ec *executionContext) coerceFieldArgumentVariables(
+	ctx context.Context,
+	parentType string,
+	field *ast.Field,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	switch parentType {
+	case "Comment":
+		switch field.Name {
+		case "replies":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "first":
+					if err := ec.coerceOInt2ᚖint32(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				case "after":
+					if err := ec.coerceOString2ᚖstring(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
+		return nil
+	case "Mutation":
+		switch field.Name {
+		case "addPost":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "postInput":
+					if err := ec.coerceNNewPost2githubᚗcomᚋgqlgenᚋ_examplesᚋminiᚑhabrᚑwithᚑsubscriptionsᚋgraphᚋmodelᚐNewPost(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		case "addComment":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "commentInput":
+					if err := ec.coerceNNewComment2githubᚗcomᚋgqlgenᚋ_examplesᚋminiᚑhabrᚑwithᚑsubscriptionsᚋgraphᚋmodelᚐNewComment(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		case "updateEnableComment":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "postID":
+					if err := ec.coerceNInt642int64(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				case "authorID":
+					if err := ec.coerceNUUID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				case "commentsEnabled":
+					if err := ec.coerceNBoolean2bool(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
+		return nil
+	case "Post":
+		switch field.Name {
+		case "comments":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "first":
+					if err := ec.coerceOInt2ᚖint32(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				case "after":
+					if err := ec.coerceOString2ᚖstring(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
+		return nil
+	case "Query":
+		switch field.Name {
+		case "post":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "postID":
+					if err := ec.coerceNInt642int64(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		case "__type":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "name":
+					if err := ec.coerceNString2string(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
+		return nil
+	case "Subscription":
+		switch field.Name {
+		case "commentAdded":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "postID":
+					if err := ec.coerceNInt642int64(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
+		return nil
+	case "__Directive":
+		switch field.Name {
+		case "args":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "includeDeprecated":
+					if err := ec.coerceOBoolean2bool(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
+		return nil
+	case "__Field":
+		switch field.Name {
+		case "args":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "includeDeprecated":
+					if err := ec.coerceOBoolean2bool(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
+		return nil
+	case "__Type":
+		switch field.Name {
+		case "fields":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "includeDeprecated":
+					if err := ec.coerceOBoolean2bool(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		case "enumValues":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "includeDeprecated":
+					if err := ec.coerceOBoolean2bool(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		case "inputFields":
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+				case "includeDeprecated":
+					if err := ec.coerceOBoolean2bool(ctx, arg.Value, vars, used); err != nil {
+						return err
+					}
+				}
+			}
+			return nil
+		}
+		return nil
+	}
+
+	if def := parsedSchema.Types[parentType]; def != nil && (def.Kind == ast.Interface || def.Kind == ast.Union) {
+		for _, impl := range parsedSchema.GetPossibleTypes(def) {
+			if impl.Fields.ForName(field.Name) == nil {
+				continue
+			}
+			if err := ec.coerceFieldArgumentVariables(ctx, impl.Name, field, vars, used); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (ec *executionContext) coerceDirectiveVariables(
+	ctx context.Context,
+	directives ast.DirectiveList,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	for _, dir := range directives {
+		switch dir.Name {
+		}
+	}
+	return nil
+}
+
+func variableValueForCoercion(vars map[string]any, used map[string]struct{}, name string) (any, bool) {
+	used[name] = struct{}{}
+	raw, ok := vars[name]
+	if !ok || raw == nil {
+		return nil, false
+	}
+	return raw, true
+}
+
+func withVariablePath(ctx context.Context, name string) context.Context {
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("variable"))
+	return graphql.WithPathContext(ctx, graphql.NewPathWithField(name))
+}
+func (ec *executionContext) coerceNBoolean2bool(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalNBoolean2bool(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	return nil
+}
+func (ec *executionContext) coerceNInt642int64(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalNInt642int64(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	return nil
+}
+func (ec *executionContext) coerceNNewComment2githubᚗcomᚋgqlgenᚋ_examplesᚋminiᚑhabrᚑwithᚑsubscriptionsᚋgraphᚋmodelᚐNewComment(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalNNewComment2githubᚗcomᚋgqlgenᚋ_examplesᚋminiᚑhabrᚑwithᚑsubscriptionsᚋgraphᚋmodelᚐNewComment(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	if value.Kind != ast.ObjectValue {
+		return nil
+	}
+	for _, child := range value.Children {
+		switch child.Name {
+		case "authorID":
+			if err := ec.coerceNUUID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, child.Value, vars, used); err != nil {
+				return err
+			}
+		case "postID":
+			if err := ec.coerceNInt642int64(ctx, child.Value, vars, used); err != nil {
+				return err
+			}
+		case "parentID":
+			if err := ec.coerceOInt642ᚖint64(ctx, child.Value, vars, used); err != nil {
+				return err
+			}
+		case "text":
+			if err := ec.coerceNString2string(ctx, child.Value, vars, used); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+func (ec *executionContext) coerceNNewPost2githubᚗcomᚋgqlgenᚋ_examplesᚋminiᚑhabrᚑwithᚑsubscriptionsᚋgraphᚋmodelᚐNewPost(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalNNewPost2githubᚗcomᚋgqlgenᚋ_examplesᚋminiᚑhabrᚑwithᚑsubscriptionsᚋgraphᚋmodelᚐNewPost(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	if value.Kind != ast.ObjectValue {
+		return nil
+	}
+	for _, child := range value.Children {
+		switch child.Name {
+		case "authorID":
+			if err := ec.coerceNUUID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, child.Value, vars, used); err != nil {
+				return err
+			}
+		case "title":
+			if err := ec.coerceNString2string(ctx, child.Value, vars, used); err != nil {
+				return err
+			}
+		case "text":
+			if err := ec.coerceNString2string(ctx, child.Value, vars, used); err != nil {
+				return err
+			}
+		case "commentsEnabled":
+			if err := ec.coerceNBoolean2bool(ctx, child.Value, vars, used); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+func (ec *executionContext) coerceNString2string(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalNString2string(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	return nil
+}
+func (ec *executionContext) coerceNTime2timeᚐTime(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalNTime2timeᚐTime(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	return nil
+}
+func (ec *executionContext) coerceNUUID2githubᚗcomᚋgoogleᚋuuidᚐUUID(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalNUUID2githubᚗcomᚋgoogleᚋuuidᚐUUID(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	return nil
+}
+func (ec *executionContext) coerceN__DirectiveLocation2string(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalN__DirectiveLocation2string(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	return nil
+}
+func (ec *executionContext) coerceN__DirectiveLocation2ᚕstringᚄ(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalN__DirectiveLocation2ᚕstringᚄ(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	if value.Kind == ast.ListValue {
+		for _, child := range value.Children {
+			if err := ec.coerceN__DirectiveLocation2string(ctx, child.Value, vars, used); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return ec.coerceN__DirectiveLocation2string(ctx, value, vars, used)
+}
+func (ec *executionContext) coerceN__TypeKind2string(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalN__TypeKind2string(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	return nil
+}
+func (ec *executionContext) coerceOBoolean2bool(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalOBoolean2bool(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	return nil
+}
+func (ec *executionContext) coerceOBoolean2ᚖbool(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalOBoolean2ᚖbool(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	return nil
+}
+func (ec *executionContext) coerceOInt2ᚖint32(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalOInt2ᚖint32(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	return nil
+}
+func (ec *executionContext) coerceOInt642ᚖint64(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalOInt642ᚖint64(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	return nil
+}
+func (ec *executionContext) coerceOString2ᚖstring(
+	ctx context.Context,
+	value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := ec.unmarshalOString2ᚖstring(withVariablePath(ctx, value.Raw), raw)
+		return err
+	}
+	return nil
+}
+
+func (ec *executionContext) coerceDeclaredVariable(ctx context.Context, typ *ast.Type, val any) error {
+	if typ == nil || val == nil {
+		return nil
+	}
+	if typ.Elem != nil {
+		for i, item := range graphql.CoerceList(val) {
+			itemCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+			if err := ec.coerceDeclaredVariable(itemCtx, typ.Elem, item); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	switch typ.Name() {
+	case "Int", "Float", "String", "Boolean", "ID":
+		return nil
+	}
+	if typ.Name() == "NewComment" {
+		_, err := ec.unmarshalNNewComment2githubᚗcomᚋgqlgenᚋ_examplesᚋminiᚑhabrᚑwithᚑsubscriptionsᚋgraphᚋmodelᚐNewComment(ctx, val)
+		return err
+	}
+	if typ.Name() == "NewPost" {
+		_, err := ec.unmarshalNNewPost2githubᚗcomᚋgqlgenᚋ_examplesᚋminiᚑhabrᚑwithᚑsubscriptionsᚋgraphᚋmodelᚐNewPost(ctx, val)
+		return err
+	}
+	if typ.Name() == "Boolean" {
+		_, err := ec.unmarshalNBoolean2bool(ctx, val)
+		return err
+	}
+	if typ.Name() == "Int64" {
+		_, err := ec.unmarshalNInt642int64(ctx, val)
+		return err
+	}
+	if typ.Name() == "String" {
+		_, err := ec.unmarshalNString2string(ctx, val)
+		return err
+	}
+	if typ.Name() == "Time" {
+		_, err := ec.unmarshalNTime2timeᚐTime(ctx, val)
+		return err
+	}
+	if typ.Name() == "UUID" {
+		_, err := ec.unmarshalNUUID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, val)
+		return err
+	}
+	if typ.Name() == "__DirectiveLocation" {
+		_, err := ec.unmarshalN__DirectiveLocation2string(ctx, val)
+		return err
+	}
+	if typ.Name() == "__TypeKind" {
+		_, err := ec.unmarshalN__TypeKind2string(ctx, val)
+		return err
+	}
+	if typ.Name() == "Boolean" {
+		_, err := ec.unmarshalOBoolean2bool(ctx, val)
+		return err
+	}
+	if typ.Name() == "Boolean" {
+		_, err := ec.unmarshalOBoolean2ᚖbool(ctx, val)
+		return err
+	}
+	if typ.Name() == "Int" {
+		_, err := ec.unmarshalOInt2ᚖint32(ctx, val)
+		return err
+	}
+	if typ.Name() == "Int64" {
+		_, err := ec.unmarshalOInt642ᚖint64(ctx, val)
+		return err
+	}
+	if typ.Name() == "String" {
+		_, err := ec.unmarshalOString2ᚖstring(ctx, val)
+		return err
+	}
+	return nil
+}
+
+// endregion ************************** variables.gotpl ***************************

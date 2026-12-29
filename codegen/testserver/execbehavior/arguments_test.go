@@ -75,15 +75,10 @@ func TestArguments(t *testing.T) {
 			`query($s: Strict) { argProbe(strict: $s) }`,
 			map[string]any{"s": "bad"},
 		)
-		// KNOWN BUG: an invalid variable fails only the field that uses it, with an error
-		// without locations.
-		// Expected: a request error and no data, because the spec coerces the values of
-		// the variables before it executes the operation, and fails the request when one
-		// cannot be coerced.
-		// Issue: https://github.com/99designs/gqlgen/issues/4460
-		require.Equal(t, http.StatusOK, w.Code)
-		require.JSONEq(t, `{"data":{"argProbe":null},"errors":[
-			{"message":"strict rejects this value","path":["argProbe","strict"]}]}`,
+		require.Equal(t, http.StatusUnprocessableEntity, w.Code)
+		require.JSONEq(t, `{"data":null,"errors":[
+			{"message":"strict rejects this value","path":["variable","s"],
+			 "extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
 			w.Body.String())
 	})
 

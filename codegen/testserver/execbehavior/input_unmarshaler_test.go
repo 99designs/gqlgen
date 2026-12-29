@@ -56,14 +56,12 @@ func TestInputUnmarshaler(t *testing.T) {
 			want:  `{"data":{"nullableCoordinates":"1.5/2"}}`,
 		},
 		{
-			// KNOWN BUG: an invalid variable fails only the field that uses it.
-			// Expected: a request error, as in arguments_test.go.
-			// Issue: https://github.com/99designs/gqlgen/issues/4460
 			name:  "variable rejected by UnmarshalGQL",
 			query: query,
 			vars:  map[string]any{"at": map[string]any{"lat": -91, "lng": 0}},
 			want: `{"data":null,"errors":[` +
-				`{"message":"latitude out of range","path":["nullableCoordinates","at"]}]}`,
+				`{"message":"latitude out of range","path":["variable","at"],` +
+				`"extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
 		},
 		{
 			name:  "null variable",

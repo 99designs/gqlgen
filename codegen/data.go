@@ -51,6 +51,35 @@ type Data struct {
 	cachedBatchFieldTypes map[string]bool
 }
 
+// SortedReferencedTypes returns ReferencedTypes in uniqueness-key order so
+// generated switches and helpers stay stable across runs.
+func (d *Data) SortedReferencedTypes() []*config.TypeReference {
+	keys := slices.Sorted(maps.Keys(d.ReferencedTypes))
+	out := make([]*config.TypeReference, 0, len(keys))
+	for _, key := range keys {
+		out = append(out, d.ReferencedTypes[key])
+	}
+	return out
+}
+
+// SortedDirectivesForCoercion returns directives that have arguments, in name
+// order, for the generated variable-coercion walk.
+func (d *Data) SortedDirectivesForCoercion() []*Directive {
+	src := d.AllDirectives
+	if len(src) == 0 {
+		src = d.Directives()
+	}
+	names := slices.Sorted(maps.Keys(src))
+	out := make([]*Directive, 0, len(names))
+	for _, name := range names {
+		dir := src[name]
+		if dir != nil && len(dir.Args) > 0 {
+			out = append(out, dir)
+		}
+	}
+	return out
+}
+
 func (d *Data) HasEmbeddableSources() bool {
 	hasEmbeddableSources := false
 	for _, s := range d.AugmentedSources {

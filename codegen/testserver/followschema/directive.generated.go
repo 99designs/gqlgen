@@ -302,35 +302,43 @@ func (ec *executionContext) unmarshalInputInnerDirectives(ctx context.Context, o
 		switch k {
 		case "message":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("message"))
-			directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalNString2string(ctx, v) }
-
-			directive1 := func(ctx context.Context) (any, error) {
-				arg0, err := ec.unmarshalNInt2int(ctx, 1)
+			if graphql.IsVariableCoercion(ctx) {
+				data, err := ec.unmarshalNString2string(ctx, v)
 				if err != nil {
-					var zeroVal string
-					return zeroVal, err
+					return it, err
 				}
-				arg2, err := ec.unmarshalOString2ᚖstring(ctx, "not valid")
-				if err != nil {
-					var zeroVal string
-					return zeroVal, err
-				}
-				if ec.Directives.Length == nil {
-					var zeroVal string
-					return zeroVal, errors.New("directive length is not implemented")
-				}
-				return ec.Directives.Length(ctx, obj, directive0, arg0, nil, arg2)
-			}
-
-			tmp, err := directive1(ctx)
-			if err != nil {
-				return it, graphql.ErrorOnPath(ctx, err)
-			}
-			if data, ok := tmp.(string); ok {
 				it.Message = data
 			} else {
-				err := fmt.Errorf(`unexpected type %T from directive, should be string`, tmp)
-				return it, graphql.ErrorOnPath(ctx, err)
+				directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalNString2string(ctx, v) }
+
+				directive1 := func(ctx context.Context) (any, error) {
+					arg0, err := ec.unmarshalNInt2int(ctx, 1)
+					if err != nil {
+						var zeroVal string
+						return zeroVal, err
+					}
+					arg2, err := ec.unmarshalOString2ᚖstring(ctx, "not valid")
+					if err != nil {
+						var zeroVal string
+						return zeroVal, err
+					}
+					if ec.Directives.Length == nil {
+						var zeroVal string
+						return zeroVal, errors.New("directive length is not implemented")
+					}
+					return ec.Directives.Length(ctx, obj, directive0, arg0, nil, arg2)
+				}
+
+				tmp, err := directive1(ctx)
+				if err != nil {
+					return it, graphql.ErrorOnPath(ctx, err)
+				}
+				if data, ok := tmp.(string); ok {
+					it.Message = data
+				} else {
+					err := fmt.Errorf(`unexpected type %T from directive, should be string`, tmp)
+					return it, graphql.ErrorOnPath(ctx, err)
+				}
 			}
 		}
 	}
@@ -369,64 +377,80 @@ func (ec *executionContext) unmarshalInputInputDirectives(ctx context.Context, o
 		switch k {
 		case "text":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("text"))
-			directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalNString2string(ctx, v) }
-
-			directive1 := func(ctx context.Context) (any, error) {
-				arg0, err := ec.unmarshalNInt2int(ctx, 0)
+			if graphql.IsVariableCoercion(ctx) {
+				data, err := ec.unmarshalNString2string(ctx, v)
 				if err != nil {
-					var zeroVal string
-					return zeroVal, err
+					return it, err
 				}
-				arg1, err := ec.unmarshalOInt2ᚖint(ctx, 7)
-				if err != nil {
-					var zeroVal string
-					return zeroVal, err
-				}
-				arg2, err := ec.unmarshalOString2ᚖstring(ctx, "not valid")
-				if err != nil {
-					var zeroVal string
-					return zeroVal, err
-				}
-				if ec.Directives.Length == nil {
-					var zeroVal string
-					return zeroVal, errors.New("directive length is not implemented")
-				}
-				return ec.Directives.Length(ctx, obj, directive0, arg0, arg1, arg2)
-			}
-
-			tmp, err := directive1(ctx)
-			if err != nil {
-				return it, graphql.ErrorOnPath(ctx, err)
-			}
-			if data, ok := tmp.(string); ok {
 				it.Text = data
 			} else {
-				err := fmt.Errorf(`unexpected type %T from directive, should be string`, tmp)
-				return it, graphql.ErrorOnPath(ctx, err)
+				directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalNString2string(ctx, v) }
+
+				directive1 := func(ctx context.Context) (any, error) {
+					arg0, err := ec.unmarshalNInt2int(ctx, 0)
+					if err != nil {
+						var zeroVal string
+						return zeroVal, err
+					}
+					arg1, err := ec.unmarshalOInt2ᚖint(ctx, 7)
+					if err != nil {
+						var zeroVal string
+						return zeroVal, err
+					}
+					arg2, err := ec.unmarshalOString2ᚖstring(ctx, "not valid")
+					if err != nil {
+						var zeroVal string
+						return zeroVal, err
+					}
+					if ec.Directives.Length == nil {
+						var zeroVal string
+						return zeroVal, errors.New("directive length is not implemented")
+					}
+					return ec.Directives.Length(ctx, obj, directive0, arg0, arg1, arg2)
+				}
+
+				tmp, err := directive1(ctx)
+				if err != nil {
+					return it, graphql.ErrorOnPath(ctx, err)
+				}
+				if data, ok := tmp.(string); ok {
+					it.Text = data
+				} else {
+					err := fmt.Errorf(`unexpected type %T from directive, should be string`, tmp)
+					return it, graphql.ErrorOnPath(ctx, err)
+				}
 			}
 		case "nullableText":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("nullableText"))
-			directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalOString2ᚖstring(ctx, v) }
-
-			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.ToNull == nil {
-					var zeroVal *string
-					return zeroVal, errors.New("directive toNull is not implemented")
+			if graphql.IsVariableCoercion(ctx) {
+				data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+				if err != nil {
+					return it, err
 				}
-				return ec.Directives.ToNull(ctx, obj, directive0)
-			}
-
-			tmp, err := directive1(ctx)
-			if err != nil {
-				return it, graphql.ErrorOnPath(ctx, err)
-			}
-			if data, ok := tmp.(*string); ok {
 				it.NullableText = data
-			} else if tmp == nil {
-				it.NullableText = nil
 			} else {
-				err := fmt.Errorf(`unexpected type %T from directive, should be *string`, tmp)
-				return it, graphql.ErrorOnPath(ctx, err)
+				directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalOString2ᚖstring(ctx, v) }
+
+				directive1 := func(ctx context.Context) (any, error) {
+					if ec.Directives.ToNull == nil {
+						var zeroVal *string
+						return zeroVal, errors.New("directive toNull is not implemented")
+					}
+					return ec.Directives.ToNull(ctx, obj, directive0)
+				}
+
+				tmp, err := directive1(ctx)
+				if err != nil {
+					return it, graphql.ErrorOnPath(ctx, err)
+				}
+				if data, ok := tmp.(*string); ok {
+					it.NullableText = data
+				} else if tmp == nil {
+					it.NullableText = nil
+				} else {
+					err := fmt.Errorf(`unexpected type %T from directive, should be *string`, tmp)
+					return it, graphql.ErrorOnPath(ctx, err)
+				}
 			}
 		case "inner":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("inner"))
@@ -444,61 +468,72 @@ func (ec *executionContext) unmarshalInputInputDirectives(ctx context.Context, o
 			it.InnerNullable = data
 		case "thirdParty":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("thirdParty"))
-			directive0 := func(ctx context.Context) (any, error) {
-				return ec.unmarshalOThirdParty2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐThirdParty(ctx, v)
-			}
-
-			directive1 := func(ctx context.Context) (any, error) {
-				arg0, err := ec.unmarshalNInt2int(ctx, 0)
+			if graphql.IsVariableCoercion(ctx) {
+				data, err := ec.unmarshalOThirdParty2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐThirdParty(ctx, v)
 				if err != nil {
-					var zeroVal *ThirdParty
-					return zeroVal, err
+					return it, err
 				}
-				arg1, err := ec.unmarshalOInt2ᚖint(ctx, 7)
-				if err != nil {
-					var zeroVal *ThirdParty
-					return zeroVal, err
-				}
-				if ec.Directives.Length == nil {
-					var zeroVal *ThirdParty
-					return zeroVal, errors.New("directive length is not implemented")
-				}
-				return ec.Directives.Length(ctx, obj, directive0, arg0, arg1, nil)
-			}
-
-			tmp, err := directive1(ctx)
-			if err != nil {
-				return it, graphql.ErrorOnPath(ctx, err)
-			}
-			if data, ok := tmp.(*ThirdParty); ok {
 				it.ThirdParty = data
-			} else if tmp == nil {
-				it.ThirdParty = nil
 			} else {
-				err := fmt.Errorf(`unexpected type %T from directive, should be *github.com/99designs/gqlgen/codegen/testserver/followschema.ThirdParty`, tmp)
-				return it, graphql.ErrorOnPath(ctx, err)
+				directive0 := func(ctx context.Context) (any, error) {
+					return ec.unmarshalOThirdParty2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐThirdParty(ctx, v)
+				}
+
+				directive1 := func(ctx context.Context) (any, error) {
+					arg0, err := ec.unmarshalNInt2int(ctx, 0)
+					if err != nil {
+						var zeroVal *ThirdParty
+						return zeroVal, err
+					}
+					arg1, err := ec.unmarshalOInt2ᚖint(ctx, 7)
+					if err != nil {
+						var zeroVal *ThirdParty
+						return zeroVal, err
+					}
+					if ec.Directives.Length == nil {
+						var zeroVal *ThirdParty
+						return zeroVal, errors.New("directive length is not implemented")
+					}
+					return ec.Directives.Length(ctx, obj, directive0, arg0, arg1, nil)
+				}
+
+				tmp, err := directive1(ctx)
+				if err != nil {
+					return it, graphql.ErrorOnPath(ctx, err)
+				}
+				if data, ok := tmp.(*ThirdParty); ok {
+					it.ThirdParty = data
+				} else if tmp == nil {
+					it.ThirdParty = nil
+				} else {
+					err := fmt.Errorf(`unexpected type %T from directive, should be *github.com/99designs/gqlgen/codegen/testserver/followschema.ThirdParty`, tmp)
+					return it, graphql.ErrorOnPath(ctx, err)
+				}
 			}
 		}
 	}
-	// Execute INPUT_OBJECT level directives (e.g., @oneOf, @directive3)
-	// These run after all fields have been unmarshaled
-	directive0 := func(ctx context.Context) (any, error) { return it, nil }
+	if !graphql.IsVariableCoercion(ctx) {
+		// Execute INPUT_OBJECT level directives (e.g., @oneOf, @directive3)
+		// These run after all fields have been unmarshaled
+		directive0 := func(ctx context.Context) (any, error) { return it, nil }
 
-	directive1 := func(ctx context.Context) (any, error) {
-		if ec.Directives.Directive3 == nil {
-			return it, graphql.ErrorOnPath(ctx, errors.New("directive directive3 is not implemented"))
+		directive1 := func(ctx context.Context) (any, error) {
+			if ec.Directives.Directive3 == nil {
+				return it, graphql.ErrorOnPath(ctx, errors.New("directive directive3 is not implemented"))
+			}
+			return ec.Directives.Directive3(ctx, asMap, directive0)
 		}
-		return ec.Directives.Directive3(ctx, asMap, directive0)
-	}
 
-	tmp, err := directive1(ctx)
-	if err != nil {
-		return it, graphql.ErrorOnPath(ctx, err)
+		tmp, err := directive1(ctx)
+		if err != nil {
+			return it, graphql.ErrorOnPath(ctx, err)
+		}
+		if data, ok := tmp.(InputDirectives); ok {
+			return data, nil
+		}
+		return it, graphql.ErrorOnPath(ctx, fmt.Errorf(`unexpected type %T from INPUT_OBJECT directive, should be InputDirectives`, tmp))
 	}
-	if data, ok := tmp.(InputDirectives); ok {
-		return data, nil
-	}
-	return it, graphql.ErrorOnPath(ctx, fmt.Errorf(`unexpected type %T from INPUT_OBJECT directive, should be InputDirectives`, tmp))
+	return it, nil
 }
 
 // UnmarshalInputDirectives unmarshals raw into the InputDirectives input type, using the
@@ -540,29 +575,32 @@ func (ec *executionContext) unmarshalInputInputDirectivesWithArgs(ctx context.Co
 			it.Text = data
 		}
 	}
-	// Execute INPUT_OBJECT level directives (e.g., @oneOf, @directive3)
-	// These run after all fields have been unmarshaled
-	directive0 := func(ctx context.Context) (any, error) { return it, nil }
+	if !graphql.IsVariableCoercion(ctx) {
+		// Execute INPUT_OBJECT level directives (e.g., @oneOf, @directive3)
+		// These run after all fields have been unmarshaled
+		directive0 := func(ctx context.Context) (any, error) { return it, nil }
 
-	directive1 := func(ctx context.Context) (any, error) {
-		arg0, err := ec.unmarshalNString2string(ctx, "InputDirectivesWithArgs")
+		directive1 := func(ctx context.Context) (any, error) {
+			arg0, err := ec.unmarshalNString2string(ctx, "InputDirectivesWithArgs")
+			if err != nil {
+				return it, graphql.ErrorOnPath(ctx, err)
+			}
+			if ec.Directives.Directive3WithArg == nil {
+				return it, graphql.ErrorOnPath(ctx, errors.New("directive directive3WithArg is not implemented"))
+			}
+			return ec.Directives.Directive3WithArg(ctx, asMap, directive0, arg0)
+		}
+
+		tmp, err := directive1(ctx)
 		if err != nil {
 			return it, graphql.ErrorOnPath(ctx, err)
 		}
-		if ec.Directives.Directive3WithArg == nil {
-			return it, graphql.ErrorOnPath(ctx, errors.New("directive directive3WithArg is not implemented"))
+		if data, ok := tmp.(InputDirectivesWithArgs); ok {
+			return data, nil
 		}
-		return ec.Directives.Directive3WithArg(ctx, asMap, directive0, arg0)
+		return it, graphql.ErrorOnPath(ctx, fmt.Errorf(`unexpected type %T from INPUT_OBJECT directive, should be InputDirectivesWithArgs`, tmp))
 	}
-
-	tmp, err := directive1(ctx)
-	if err != nil {
-		return it, graphql.ErrorOnPath(ctx, err)
-	}
-	if data, ok := tmp.(InputDirectivesWithArgs); ok {
-		return data, nil
-	}
-	return it, graphql.ErrorOnPath(ctx, fmt.Errorf(`unexpected type %T from INPUT_OBJECT directive, should be InputDirectivesWithArgs`, tmp))
+	return it, nil
 }
 
 // UnmarshalInputDirectivesWithArgs unmarshals raw into the InputDirectivesWithArgs input type, using the

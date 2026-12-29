@@ -87,6 +87,12 @@ type Stub struct {
 		AnyArgMap           func(ctx context.Context) (*string, error)
 		DefaultMap          func(ctx context.Context, input DefaultMapInput) (*string, error)
 		GenerationOnly      func(ctx context.Context, arg string, input GenerationOnlyInput) (string, error)
+		StrictList          func(ctx context.Context, values []Strict) (*string, error)
+		MixedStrict         func(ctx context.Context, input *MixedStrictInput) (*string, error)
+		NestedStrict        func(ctx context.Context, input *CoerceInput) (*string, error)
+		PathScalar          func(ctx context.Context, v *PathScalar) (*string, error)
+		IgnoredInvalid      func(ctx context.Context, input *IgnoredInvalidInput) (*string, error)
+		WidthIface          func(ctx context.Context) (WidthIface, error)
 		LimitedItems        func(ctx context.Context, count int) ([]*LimitedItem, error)
 		WrongTypes          func(ctx context.Context) (*WrongTypes, error)
 		WrongTypeArg        func(ctx context.Context, value *string) (*string, error)
@@ -363,6 +369,24 @@ func (r *stubQuery) DefaultMap(ctx context.Context, input DefaultMapInput) (*str
 }
 func (r *stubQuery) GenerationOnly(ctx context.Context, arg string, input GenerationOnlyInput) (string, error) {
 	return r.QueryResolver.GenerationOnly(ctx, arg, input)
+}
+func (r *stubQuery) StrictList(ctx context.Context, values []Strict) (*string, error) {
+	return r.QueryResolver.StrictList(ctx, values)
+}
+func (r *stubQuery) MixedStrict(ctx context.Context, input *MixedStrictInput) (*string, error) {
+	return r.QueryResolver.MixedStrict(ctx, input)
+}
+func (r *stubQuery) NestedStrict(ctx context.Context, input *CoerceInput) (*string, error) {
+	return r.QueryResolver.NestedStrict(ctx, input)
+}
+func (r *stubQuery) PathScalar(ctx context.Context, v *PathScalar) (*string, error) {
+	return r.QueryResolver.PathScalar(ctx, v)
+}
+func (r *stubQuery) IgnoredInvalid(ctx context.Context, input *IgnoredInvalidInput) (*string, error) {
+	return r.QueryResolver.IgnoredInvalid(ctx, input)
+}
+func (r *stubQuery) WidthIface(ctx context.Context) (WidthIface, error) {
+	return r.QueryResolver.WidthIface(ctx)
 }
 func (r *stubQuery) LimitedItems(ctx context.Context, count int) ([]*LimitedItem, error) {
 	return r.QueryResolver.LimitedItems(ctx, count)

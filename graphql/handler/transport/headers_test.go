@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -284,6 +285,38 @@ func TestResponseHeadersContentType(t *testing.T) {
 					"/graphql?query="+url.QueryEscape(query),
 					http.NoBody,
 				)
+			},
+		},
+		"GRAPHQL": {
+			transport: func(headers map[string][]string) graphql.Transport {
+				return transport.GRAPHQL{ResponseHeaders: headers}
+			},
+			request: func(t *testing.T, query string) *http.Request {
+				r := httptest.NewRequest(http.MethodPost, "/graphql", strings.NewReader(query))
+				r.Header.Set("Content-Type", "application/graphql")
+				return r
+			},
+		},
+		"UrlEncodedForm": {
+			transport: func(headers map[string][]string) graphql.Transport {
+				return transport.UrlEncodedForm{ResponseHeaders: headers}
+			},
+			request: func(t *testing.T, query string) *http.Request {
+				form := url.Values{"query": {query}}.Encode()
+				r := httptest.NewRequest(http.MethodPost, "/graphql", strings.NewReader(form))
+				r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+				return r
+			},
+		},
+		"MultipartForm": {
+			transport: func(headers map[string][]string) graphql.Transport {
+				return transport.MultipartForm{ResponseHeaders: headers}
+			},
+			request: func(t *testing.T, query string) *http.Request {
+				t.Helper()
+				operations, err := json.Marshal(map[string]string{"query": query})
+				require.NoError(t, err)
+				return createUploadRequest(t, string(operations), `{}`, nil)
 			},
 		},
 	}

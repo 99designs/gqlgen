@@ -54,22 +54,6 @@ func determineResponseContentType(
 	return acceptApplicationGraphqlResponseJson
 }
 
-func writeHeaders(w http.ResponseWriter, headers map[string][]string) {
-	if len(headers) == 0 {
-		headers = map[string][]string{
-			// Stay with application/json (not application/graphql-response+json)
-			// as it is not an actively supported protocol for now
-			"Content-Type": {"application/json"},
-		}
-	}
-
-	for key, values := range headers {
-		for _, value := range values {
-			w.Header().Add(key, value)
-		}
-	}
-}
-
 // writeResponseHeaders writes the configured response headers and exactly one
 // Content-Type. Configured Content-Type keys, in any letter case, are skipped
 // because determineResponseContentType has already chosen between them and the

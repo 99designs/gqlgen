@@ -29,8 +29,13 @@ type MultipartForm struct {
 	// boundary of up to 70 characters and other parameters.
 	MaxContentTypeLength int
 
-	// Map of all headers that are added to graphql response. If not
-	// set, only one header: Content-Type: application/json will be set.
+	// ResponseHeaders are added to every response; keys match in any letter
+	// case. A Content-Type entry with a non-empty first value is sent as is.
+	// Otherwise the Content-Type is negotiated from the Accept header, trying
+	// its media types in order: application/json and
+	// application/graphql-response+json are used as named, a wildcard or a
+	// missing Accept header gives application/json, and when nothing matches
+	// the result is application/graphql-response+json.
 	ResponseHeaders map[string][]string
 }
 
@@ -71,7 +76,8 @@ func (f MultipartForm) maxContentTypeLength() int {
 }
 
 func (f MultipartForm) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecutor) {
-	writeHeaders(w, f.ResponseHeaders)
+	contentType := determineResponseContentType(f.ResponseHeaders, r, false)
+	writeResponseHeaders(w, f.ResponseHeaders, contentType)
 
 	start := graphql.Now()
 
@@ -238,7 +244,7 @@ func (f MultipartForm) Do(w http.ResponseWriter, r *http.Request, exec graphql.G
 	rc, gerr := exec.CreateOperationContext(r.Context(), &params)
 	if gerr != nil {
 		resp := exec.DispatchError(graphql.WithOperationContext(r.Context(), rc), gerr)
-		w.WriteHeader(statusFor(gerr))
+		w.WriteHeader(statusForContentType(contentType, gerr))
 		writeJson(w, resp)
 		return
 	}

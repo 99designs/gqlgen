@@ -42,6 +42,9 @@ type (
 	}
 )
 
+// WrapSchema returns the introspection view of schema, which must have been loaded with
+// validation, as gqlparser.LoadSchema does: validation binds each directive to its definition,
+// and without that the default reason of @deprecated is unknown and reported as null.
 func WrapSchema(schema *ast.Schema) *Schema {
 	return &Schema{schema: schema}
 }
@@ -73,18 +76,7 @@ func (f *Field) IsDeprecated() bool {
 }
 
 func (f *Field) DeprecationReason() *string {
-	if f.deprecation == nil || !f.IsDeprecated() {
-		return nil
-	}
-
-	reason := f.deprecation.Arguments.ForName("reason")
-
-	if reason == nil {
-		defaultReason := "No longer supported"
-		return &defaultReason
-	}
-
-	return &reason.Value.Raw
+	return deprecationReason(f.deprecation)
 }
 
 func (f *InputValue) IsDeprecated() bool {
@@ -95,20 +87,20 @@ func (f *InputValue) DeprecationReason() *string {
 	return deprecationReason(f.deprecation)
 }
 
-// deprecationReason returns the reason of a @deprecated directive, defaulting
-// to the prelude's "No longer supported" when @deprecated has no reason argument.
+// deprecationReason returns the reason argument of a @deprecated directive, or nil when there is
+// no directive or its reason is null. An omitted reason takes the default the schema declares for
+// @deprecated, "No longer supported" in the prelude, since a schema may declare the directive
+// itself. The arguments of a directive in a schema are constants, so resolving them cannot fail.
 func deprecationReason(deprecation *ast.Directive) *string {
 	if deprecation == nil {
 		return nil
 	}
 
-	reason := deprecation.Arguments.ForName("reason")
-	if reason == nil {
-		defaultReason := "No longer supported"
-		return &defaultReason
+	reason, ok := deprecation.ArgumentMap(nil)["reason"].(string)
+	if !ok {
+		return nil
 	}
-
-	return &reason.Value.Raw
+	return &reason
 }
 
 func (f *InputValue) Description() *string {

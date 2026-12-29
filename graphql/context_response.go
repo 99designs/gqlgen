@@ -2,6 +2,7 @@ package graphql
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 
@@ -61,9 +62,17 @@ func AddError(ctx context.Context, err error) {
 	}
 	c := getResponseContext(ctx)
 
-	presentedError := c.errorPresenter(ctx, ErrorOnPath(ctx, err))
+	err = ErrorOnPath(ctx, err)
+	presentedError := c.errorPresenter(ctx, err)
 	if presentedError == nil {
 		return
+	}
+	// A custom presenter may return the resolver's own *gqlerror.Error instead
+	// of calling DefaultErrorPresenter. That error may be shared, and the path
+	// and locations recorded for this field are not on it, so send a copy with
+	// them applied instead.
+	if gqlErr, ok := errors.AsType[*gqlerror.Error](err); ok && presentedError == gqlErr {
+		presentedError = DefaultErrorPresenter(ctx, err)
 	}
 
 	c.errorsMu.Lock()

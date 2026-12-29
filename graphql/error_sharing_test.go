@@ -7,90 +7,250 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/99designs/gqlgen/graphql"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
+
+	"github.com/99designs/gqlgen/graphql"
 )
 
-func errorTestFieldContext(name string, line, column int) context.Context {
-	ctx := graphql.WithPathContext(context.Background(), graphql.NewPathWithField(name))
+// fieldContext returns ctx positioned at a top-level field called name whose
+// selection starts at line:1 of the query. As in a real resolver, the path
+// comes from the field's alias.
+func fieldContext(ctx context.Context, name string, line int) context.Context {
 	return graphql.WithFieldContext(ctx, &graphql.FieldContext{
 		Field: graphql.CollectedField{
 			Field: &ast.Field{
 				Name:     name,
-				Position: &ast.Position{Line: line, Column: column},
+				Alias:    name,
+				Position: &ast.Position{Line: line, Column: 1},
 			},
 		},
 	})
 }
 
-func TestErrorOnPathDoesNotMutateSharedGqlError(t *testing.T) {
-	shared := &gqlerror.Error{Message: "boom"}
-	ctxA := errorTestFieldContext("alpha", 2, 3)
-	ctxB := errorTestFieldContext("beta", 5, 6)
+// annotation is an application error wrapped around a *gqlerror.Error, as in
+// issue #2286. Presenters must still be able to find it.
+type annotation struct{ err error }
 
-	errA := graphql.ErrorOnPath(ctxA, shared)
-	errB := graphql.ErrorOnPath(ctxB, shared)
+func (a *annotation) Error() string { return "annotated: " + a.err.Error() }
+func (a *annotation) Unwrap() error { return a.err }
 
-	gqlA, ok := errors.AsType[*gqlerror.Error](errA)
-	require.True(t, ok)
-	gqlB, ok := errors.AsType[*gqlerror.Error](errB)
-	require.True(t, ok)
-
-	assert.Equal(t, ast.Path{ast.PathName("alpha")}, gqlA.Path)
-	assert.Equal(t, ast.Path{ast.PathName("beta")}, gqlB.Path)
-	assert.Nil(t, shared.Path, "original shared error must remain unmodified")
-
-	// A third request without a path should not inherit a path from earlier calls.
-	gqlPlain, ok := errors.AsType[*gqlerror.Error](graphql.ErrorOnPath(context.Background(), shared))
-	require.True(t, ok)
-	assert.Nil(t, gqlPlain.Path)
-}
-
-func TestErrorOnPathConcurrentSharedGqlError(t *testing.T) {
-	shared := &gqlerror.Error{Message: "shared sentinel"}
-
-	var wg sync.WaitGroup
-	for i := 0; i < 32; i++ {
-		wg.Add(1)
-		go func(i int) {
-			defer wg.Done()
-			name := fmt.Sprintf("field%d", i)
-			ctx := errorTestFieldContext(name, i+1, i+10)
-			err := graphql.AddFieldLocationToError(ctx, shared)
-			err = graphql.ErrorOnPath(ctx, err)
-			gqlErr, ok := errors.AsType[*gqlerror.Error](err)
-			if !ok || len(gqlErr.Path) != 1 || gqlErr.Path[0] != ast.PathName(name) {
-				t.Errorf("expected path [%s], got %v", name, err)
-				return
+// TestSharedGqlErrorIsNotModified returns one *gqlerror.Error from several
+// fields at once, the way resolveField reports it, and checks that each field's
+// response error has its own path and location while the shared error is left
+// untouched. Run with -race.
+func TestSharedGqlErrorIsNotModified(t *testing.T) {
+	presenters := map[string]graphql.ErrorPresenterFunc{
+		"default presenter": graphql.DefaultErrorPresenter,
+		"presenter that edits the default result": func(
+			ctx context.Context, err error,
+		) *gqlerror.Error {
+			presented := graphql.DefaultErrorPresenter(ctx, err)
+			presented.Message = "presented"
+			if presented.Extensions == nil {
+				presented.Extensions = map[string]any{}
 			}
-			if len(gqlErr.Locations) != 1 || gqlErr.Locations[0].Line != i+1 {
-				t.Errorf("expected location line %d, got %v", i+1, gqlErr.Locations)
-			}
-		}(i)
+			presented.Extensions["code"] = "FORBIDDEN"
+			return presented
+		},
+		"presenter that returns the resolver's error": func(
+			_ context.Context, err error,
+		) *gqlerror.Error {
+			gqlErr, _ := errors.AsType[*gqlerror.Error](err)
+			return gqlErr
+		},
 	}
-	wg.Wait()
-	assert.Nil(t, shared.Path)
-	assert.Nil(t, shared.Locations)
+	errorShapes := map[string]struct {
+		shared   func() *gqlerror.Error
+		returned func(shared *gqlerror.Error) error
+		wantPath func(field string) ast.Path
+	}{
+		"bare error": {
+			shared:   func() *gqlerror.Error { return &gqlerror.Error{Message: "forbidden"} },
+			returned: func(shared *gqlerror.Error) error { return shared },
+			wantPath: func(field string) ast.Path { return ast.Path{ast.PathName(field)} },
+		},
+		"wrapped error": {
+			shared: func() *gqlerror.Error { return &gqlerror.Error{Message: "forbidden"} },
+			returned: func(shared *gqlerror.Error) error {
+				return fmt.Errorf("loading: %w", shared)
+			},
+			wantPath: func(field string) ast.Path { return ast.Path{ast.PathName(field)} },
+		},
+		"error with a preset path": {
+			shared: func() *gqlerror.Error {
+				return &gqlerror.Error{Message: "forbidden", Path: ast.Path{ast.PathName("preset")}}
+			},
+			returned: func(shared *gqlerror.Error) error { return shared },
+			wantPath: func(string) ast.Path { return ast.Path{ast.PathName("preset")} },
+		},
+		"error with extensions": {
+			shared: func() *gqlerror.Error {
+				return &gqlerror.Error{Message: "forbidden", Extensions: map[string]any{"a": 1}}
+			},
+			returned: func(shared *gqlerror.Error) error { return shared },
+			wantPath: func(field string) ast.Path { return ast.Path{ast.PathName(field)} },
+		},
+	}
+
+	for presenterName, presenter := range presenters {
+		for shapeName, shape := range errorShapes {
+			t.Run(presenterName+"/"+shapeName, func(t *testing.T) {
+				shared := shape.shared()
+				before := *shared
+				beforeExtensions := fmt.Sprint(shared.Extensions)
+
+				fields := []string{"alpha", "beta", "gamma", "delta"}
+				var wg sync.WaitGroup
+				got := make([]gqlerror.List, len(fields))
+				for i, field := range fields {
+					wg.Go(func() {
+						ctx := graphql.WithResponseContext(
+							context.Background(), presenter, graphql.DefaultRecover)
+						ctx = fieldContext(ctx, field, i+1)
+						graphql.AddError(ctx,
+							graphql.AddFieldLocationToError(ctx, shape.returned(shared)))
+						got[i] = graphql.GetErrors(ctx)
+					})
+				}
+				wg.Wait()
+
+				for i, field := range fields {
+					require.Len(t, got[i], 1, field)
+					assert.Equal(t, shape.wantPath(field), got[i][0].Path, field)
+					assert.Equal(t, []gqlerror.Location{{Line: i + 1, Column: 1}},
+						got[i][0].Locations, field)
+					assert.NotSame(t, shared, got[i][0], field)
+				}
+				assert.Equal(t, before.Path, shared.Path, "shared error's path changed")
+				assert.Equal(t, before.Locations, shared.Locations,
+					"shared error's locations changed")
+				assert.Equal(t, before.Message, shared.Message, "shared error's message changed")
+				assert.Equal(t, beforeExtensions, fmt.Sprint(shared.Extensions),
+					"shared error's extensions changed")
+			})
+		}
+	}
 }
 
-func TestAddFieldLocationToErrorDoesNotMutateSharedGqlError(t *testing.T) {
-	shared := &gqlerror.Error{Message: "forbidden"}
+// TestErrorPositionKeepsErrorIdentity checks that recording where an error
+// occurred leaves errors.Is and errors.As working as they did on the
+// resolver's error, so presenters can still match sentinels and find
+// application annotations (#2286).
+func TestErrorPositionKeepsErrorIdentity(t *testing.T) {
+	sentinel := &gqlerror.Error{Message: "forbidden"}
+	ctx := fieldContext(context.Background(), "alpha", 1)
 
-	errA := graphql.AddFieldLocationToError(errorTestFieldContext("first", 1, 3), shared)
-	errB := graphql.AddFieldLocationToError(errorTestFieldContext("second", 4, 9), shared)
+	cases := map[string]struct {
+		record func(error) error
+		err    error
+	}{
+		"ErrorOnPath on the sentinel": {
+			record: func(err error) error { return graphql.ErrorOnPath(ctx, err) },
+			err:    sentinel,
+		},
+		"ErrorOnPath on an annotated sentinel": {
+			record: func(err error) error { return graphql.ErrorOnPath(ctx, err) },
+			err:    &annotation{err: sentinel},
+		},
+		"AddFieldLocationToError on the sentinel": {
+			record: func(err error) error { return graphql.AddFieldLocationToError(ctx, err) },
+			err:    sentinel,
+		},
+		"AddFieldLocationToError on an annotated sentinel": {
+			record: func(err error) error { return graphql.AddFieldLocationToError(ctx, err) },
+			err:    &annotation{err: sentinel},
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			got := tc.record(tc.err)
 
-	gqlA, ok := errors.AsType[*gqlerror.Error](errA)
-	require.True(t, ok)
-	gqlB, ok := errors.AsType[*gqlerror.Error](errB)
-	require.True(t, ok)
+			require.ErrorIs(t, got, sentinel)
+			if _, annotated := tc.err.(*annotation); annotated {
+				_, ok := errors.AsType[*annotation](got)
+				assert.True(t, ok, "annotation lost")
+			}
+			assert.Nil(t, sentinel.Path)
+			assert.Nil(t, sentinel.Locations)
+		})
+	}
+}
 
-	assert.Equal(t, []gqlerror.Location{{Line: 1, Column: 3}}, gqlA.Locations)
-	assert.Equal(t, []gqlerror.Location{{Line: 4, Column: 9}}, gqlB.Locations)
-	assert.Equal(t, ast.Path{ast.PathName("first")}, gqlA.Path)
-	assert.Equal(t, ast.Path{ast.PathName("second")}, gqlB.Path)
-	assert.Nil(t, shared.Path)
-	assert.Nil(t, shared.Locations)
+// TestErrorOnPathKeepsArgumentPath checks that the path recorded where an
+// error was created, such as an argument's path in generated code, wins over
+// the field path that AddError later sees.
+func TestErrorOnPathKeepsArgumentPath(t *testing.T) {
+	sentinel := &gqlerror.Error{Message: "invalid"}
+	ctx := graphql.WithResponseContext(
+		context.Background(), graphql.DefaultErrorPresenter, graphql.DefaultRecover)
+	ctx = fieldContext(ctx, "alpha", 1)
+	argCtx := graphql.WithPathContext(ctx, graphql.NewPathWithField("id"))
+
+	graphql.AddError(
+		ctx,
+		graphql.AddFieldLocationToError(ctx, graphql.ErrorOnPath(argCtx, sentinel)),
+	)
+
+	errs := graphql.GetErrors(ctx)
+	require.Len(t, errs, 1)
+	assert.Equal(t, ast.Path{ast.PathName("alpha"), ast.PathName("id")}, errs[0].Path)
+	assert.Equal(t, []gqlerror.Location{{Line: 1, Column: 1}}, errs[0].Locations)
+	assert.Nil(t, sentinel.Path)
+}
+
+// TestErrorOnPathErrorTextIncludesPosition checks that a presenter building
+// its message from err.Error() still sees the position of a *gqlerror.Error.
+func TestErrorOnPathErrorTextIncludesPosition(t *testing.T) {
+	sentinel := &gqlerror.Error{Message: "forbidden"}
+	ctx := fieldContext(context.Background(), "alpha", 3)
+
+	got := graphql.ErrorOnPath(ctx, graphql.AddFieldLocationToError(ctx, sentinel))
+
+	assert.Equal(t, "input:3:1: alpha forbidden", got.Error())
+	assert.Equal(t, "input: forbidden", sentinel.Error())
+}
+
+// TestErrorListStaysAList checks that a gqlerror.List keeps its type, so
+// OperationContext.Error still reports each element, and that each element
+// gets the position without the resolver's elements being modified.
+func TestErrorListStaysAList(t *testing.T) {
+	ctx := fieldContext(context.Background(), "alpha", 2)
+
+	cases := map[string]struct {
+		record        func(error) error
+		wantPath      ast.Path
+		wantLocations []gqlerror.Location
+	}{
+		"ErrorOnPath": {
+			record:   func(err error) error { return graphql.ErrorOnPath(ctx, err) },
+			wantPath: ast.Path{ast.PathName("alpha")},
+		},
+		"AddFieldLocationToError": {
+			record:        func(err error) error { return graphql.AddFieldLocationToError(ctx, err) },
+			wantLocations: []gqlerror.Location{{Line: 2, Column: 1}},
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			first := &gqlerror.Error{Message: "first"}
+			second := &gqlerror.Error{Message: "second"}
+
+			got := tc.record(gqlerror.List{first, second})
+
+			list, ok := got.(gqlerror.List)
+			require.True(t, ok, "got %T, want gqlerror.List", got)
+			require.Len(t, list, 2)
+			for i, item := range list {
+				assert.Equal(t, tc.wantPath, item.Path, i)
+				assert.Equal(t, tc.wantLocations, item.Locations, i)
+			}
+			assert.Nil(t, first.Path)
+			assert.Nil(t, first.Locations)
+			assert.Nil(t, second.Path)
+			assert.Nil(t, second.Locations)
+		})
+	}
 }

@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/handler/internal/httpresponse"
 )
 
 // ResponseStatusFunc picks the HTTP status code for the response of an executed
@@ -48,12 +49,30 @@ func writeExecutedResponse(
 	resp *graphql.Response,
 	responseStatus ResponseStatusFunc,
 ) {
-	if responseStatus != nil && resp != nil {
+	status := http.StatusOK
+	explicitStatus := responseStatus != nil && resp != nil
+	if explicitStatus {
 		mediaType, err := parseMediaType(contentType)
 		if err != nil {
 			mediaType = contentType
 		}
-		w.WriteHeader(responseStatus(ctx, mediaType, resp))
+		status = responseStatus(ctx, mediaType, resp)
 	}
-	writeJson(w, resp)
+	observer := httpresponse.GetObserver(ctx)
+	if observer == nil {
+		if explicitStatus {
+			w.WriteHeader(status)
+		}
+		writeJson(w, resp)
+		return
+	}
+
+	// A marshal failure is recovered as a request error. Do not commit a cache
+	// policy or status before we know the response can be sent.
+	body := marshalResponse(resp)
+	observer.ObserveResponse(ctx, contentType, status, resp)
+	if explicitStatus {
+		w.WriteHeader(status)
+	}
+	_, _ = w.Write(body)
 }

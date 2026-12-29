@@ -2,6 +2,7 @@ package execbehavior
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -18,6 +19,10 @@ func TestFragmentsAndConditions(t *testing.T) {
 		return []Pet{&Dog{Name: "rex", Barks: true}, &Cat{Name: "tom", Lives: 9}}, nil
 	}
 	srv := newServer(resolvers, DirectiveRoot{})
+	srv.SetRecoverFunc(func(_ context.Context, err any) error {
+		t.Errorf("no case panics, got %v", err)
+		return errors.New("unexpected panic")
+	})
 
 	tests := []struct {
 		name      string
@@ -79,6 +84,45 @@ func TestFragmentsAndConditions(t *testing.T) {
 			query:     `query($yes: Boolean!) { animals { name @skip(if: $yes) @include(if: $yes) __typename } }`,
 			variables: map[string]any{"yes": true},
 			want:      `{"data":{"animals":[{"__typename":"Dog"},{"__typename":"Cat"}]}}`,
+		},
+		{
+			// A nullable variable with a default may be used in the if argument, which is
+			// non-null, so validation accepts an explicit null and collecting the fields of
+			// each object fails it, as in graphql-js.
+			name:      "a null if variable fails each object whose fields use it",
+			query:     `query($v: Boolean = true) { animals { name @include(if: $v) } }`,
+			variables: map[string]any{"v": nil},
+			want: `{"data":{"animals":[null,null]},"errors":[
+				{"message":"Argument \"if\" of non-null type \"Boolean!\" must not be null.","path":["animals",0]},
+				{"message":"Argument \"if\" of non-null type \"Boolean!\" must not be null.","path":["animals",1]}
+			]}`,
+		},
+		{
+			name:      "a null if variable under a type condition fails only the objects of that type",
+			query:     `query($v: Boolean = true) { animals { name ... on Cat { lives @include(if: $v) } } }`,
+			variables: map[string]any{"v": nil},
+			want: `{"data":{"animals":[{"name":"rex"},null]},"errors":[
+				{"message":"Argument \"if\" of non-null type \"Boolean!\" must not be null.","path":["animals",1]}
+			]}`,
+		},
+		{
+			name:      "a null if variable in the root selection set fails the operation",
+			query:     `query($v: Boolean = true) { animals @include(if: $v) { name } }`,
+			variables: map[string]any{"v": nil},
+			want: `{"data":null,"errors":[
+				{"message":"Argument \"if\" of non-null type \"Boolean!\" must not be null."}
+			]}`,
+		},
+		{
+			name:      "a null if variable under a skipped fragment is not evaluated",
+			query:     `query($v: Boolean = true) { animals { name ... @skip(if: true) { __typename @include(if: $v) } } }`,
+			variables: map[string]any{"v": nil},
+			want:      `{"data":{"animals":[{"name":"rex"},{"name":"tom"}]}}`,
+		},
+		{
+			name:  "an omitted if variable takes its default",
+			query: `query($v: Boolean = false) { animals { name @include(if: $v) __typename } }`,
+			want:  `{"data":{"animals":[{"__typename":"Dog"},{"__typename":"Cat"}]}}`,
 		},
 	}
 	for _, tt := range tests {

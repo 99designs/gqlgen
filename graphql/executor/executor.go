@@ -126,6 +126,15 @@ func (e *Executor) DispatchOperation(
 
 		tmpResponseContext := graphql.WithResponseContext(ctx, e.errorPresenter, e.recoverFunc)
 
+		// Generated code collects the root selection set outside any field, so a panic of
+		// CollectFields there would fail the request as a server error. Collecting it first
+		// reports a selection that cannot be collected, such as a null variable in @skip(if:),
+		// as the spec does: an execution error with null data, before any resolver runs.
+		if err := e.collectRootFields(opCtx); err != nil {
+			graphql.AddError(tmpResponseContext, err)
+			return graphql.OneShot(&graphql.Response{Errors: graphql.GetErrors(tmpResponseContext)})
+		}
+
 		// If the schema implements the optional ExecutableSchemaWithEventContext
 		// interface AND this operation is a subscription (because at least one
 		// of its subscription fields is annotated with @subscriptionContext),
@@ -171,6 +180,50 @@ func (e *Executor) DispatchOperation(
 	})
 
 	return res, innerCtx
+}
+
+// collectRootFields collects the root selection set of the operation with the names the generated
+// code passes for the root type, so that the generated code finds the result in the cache of
+// collected fields, and returns the error that collecting gives.
+func (e *Executor) collectRootFields(opCtx *graphql.OperationContext) error {
+	if !hasNullVariable(opCtx.Variables) {
+		// Collecting fails only for a null variable, so the requests without one skip the
+		// collection. A schema that does not call CollectFields would never reuse it, and
+		// even a generated one would hash the cache key twice.
+		return nil
+	}
+
+	schema := e.es.Schema()
+	var root *ast.Definition
+	switch opCtx.Operation.Operation {
+	case ast.Query:
+		root = schema.Query
+	case ast.Mutation:
+		root = schema.Mutation
+	case ast.Subscription:
+		root = schema.Subscription
+	}
+	if root == nil {
+		// The KnownRootType rule rejects an operation whose root type the schema lacks; with the
+		// rule disabled, Exec of the schema reports the operation as unsupported.
+		return nil
+	}
+
+	satisfies := []string{root.Name}
+	for _, def := range schema.GetImplements(root) {
+		satisfies = append(satisfies, def.Name)
+	}
+	_, err := graphql.TryCollectFields(opCtx, opCtx.Operation.SelectionSet, satisfies)
+	return err
+}
+
+func hasNullVariable(variables map[string]any) bool {
+	for _, v := range variables {
+		if v == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // dispatchWithEventContext runs the event-aware dispatch loop used when the

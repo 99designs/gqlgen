@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/gqlerror"
 )
 
 type ExecutableSchema interface {
@@ -50,20 +51,52 @@ type ExecutableSchemaWithEventContext interface {
 //
 // Each entry holds the first field selected with its name and alias, and Selections holds the
 // sub-selections of every field merged into it, in document order.
+//
+// When the request's variables leave a selection that cannot be collected, CollectFields panics
+// with the error [TryCollectFields] would return, and [OperationContext.Recover] and [Recover]
+// report that error as the field error of the field being resolved.
 func CollectFields(
 	reqCtx *OperationContext,
 	selSet ast.SelectionSet,
 	satisfies []string,
 ) []CollectedField {
+	fields, err := TryCollectFields(reqCtx, selSet, satisfies)
+	if err != nil {
+		// Generated code calls CollectFields, so it cannot gain an error result without
+		// breaking the code users have already generated.
+		panic(collectError{err: err})
+	}
+	return fields
+}
+
+// TryCollectFields is [CollectFields] for callers that can report an error. When the request's
+// variables leave a selection that cannot be collected, it returns the error the GraphQL spec
+// raises for it instead of panicking. Only a null variable does that, as in @include(if:), so
+// collecting cannot fail when no variable of the request is null.
+func TryCollectFields(
+	reqCtx *OperationContext,
+	selSet ast.SelectionSet,
+	satisfies []string,
+) ([]CollectedField, error) {
 	cacheKey := makeCollectFieldsCacheKey(selSet, satisfies)
 
 	if cached, ok := reqCtx.collectFieldsCache.Get(cacheKey); ok {
-		return cached
+		return cached, nil
 	}
 
-	result := collectFields(reqCtx, selSet, satisfies, map[string]bool{}, false)
+	result, err := collectFields(reqCtx, selSet, satisfies, map[string]bool{}, false)
+	if err != nil {
+		return nil, err
+	}
 
-	return reqCtx.collectFieldsCache.Add(cacheKey, result)
+	return reqCtx.collectFieldsCache.Add(cacheKey, result), nil
+}
+
+// collectError is the panic value of [CollectFields]. Recovering it gives back the error, which
+// is reported as a field error rather than passed to the RecoverFunc, since the request caused it
+// and not a bug in the server.
+type collectError struct {
+	err error
 }
 
 func collectFields(
@@ -72,13 +105,17 @@ func collectFields(
 	satisfies []string,
 	visited map[string]bool,
 	parentIsDeferredFragment bool,
-) []CollectedField {
+) ([]CollectedField, error) {
 	groupedFields := make([]CollectedField, 0, len(selSet))
 
 	for _, sel := range selSet {
 		switch sel := sel.(type) {
 		case *ast.Field:
-			if !shouldIncludeNode(sel.Directives, reqCtx.Variables) {
+			include, err := shouldIncludeNode(sel.Directives, reqCtx.Variables)
+			if err != nil {
+				return nil, err
+			}
+			if !include {
 				continue
 			}
 			f, _ := getOrCreateAndAppendField(&groupedFields, CollectedField{Field: sel})
@@ -89,7 +126,11 @@ func collectFields(
 			f.Selections = append(f.Selections, sel.SelectionSet...)
 
 		case *ast.InlineFragment:
-			if !shouldIncludeNode(sel.Directives, reqCtx.Variables) {
+			include, err := shouldIncludeNode(sel.Directives, reqCtx.Variables)
+			if err != nil {
+				return nil, err
+			}
+			if !include {
 				continue
 			}
 			if !doesFragmentConditionMatch(sel.TypeCondition, satisfies) {
@@ -97,13 +138,16 @@ func collectFields(
 			}
 
 			shouldDefer, label := deferrable(sel.Directives, reqCtx.Variables)
-			childFields := collectFields(
+			childFields, err := collectFields(
 				reqCtx,
 				sel.SelectionSet,
 				satisfies,
 				visited,
 				shouldDefer || parentIsDeferredFragment,
 			)
+			if err != nil {
+				return nil, err
+			}
 			mergeFragmentFields(&groupedFields, childFields, shouldDefer, label)
 
 		case *ast.FragmentSpread:
@@ -111,7 +155,11 @@ func collectFields(
 			if _, seen := visited[fragmentName]; seen {
 				continue
 			}
-			if !shouldIncludeNode(sel.Directives, reqCtx.Variables) {
+			include, err := shouldIncludeNode(sel.Directives, reqCtx.Variables)
+			if err != nil {
+				return nil, err
+			}
+			if !include {
 				continue
 			}
 			visited[fragmentName] = true
@@ -127,13 +175,16 @@ func collectFields(
 
 			shouldDefer, label := deferrable(sel.Directives, reqCtx.Variables)
 
-			childFields := collectFields(
+			childFields, err := collectFields(
 				reqCtx,
 				fragment.SelectionSet,
 				satisfies,
 				visited,
 				shouldDefer || parentIsDeferredFragment,
 			)
+			if err != nil {
+				return nil, err
+			}
 			mergeFragmentFields(&groupedFields, childFields, shouldDefer, label)
 
 		default:
@@ -141,7 +192,7 @@ func collectFields(
 		}
 	}
 
-	return groupedFields
+	return groupedFields, nil
 }
 
 // mergeFragmentFields adds the fields collected from one fragment to
@@ -257,22 +308,28 @@ func getOrCreateAndAppendField(
 	return &(*c)[len(*c)-1], true
 }
 
-func shouldIncludeNode(directives ast.DirectiveList, variables map[string]any) bool {
+func shouldIncludeNode(directives ast.DirectiveList, variables map[string]any) (bool, error) {
 	if len(directives) == 0 {
-		return true
+		return true, nil
 	}
 
 	skip, include := false, true
 
 	if d := directives.ForName("skip"); d != nil {
-		skip = resolveIfArgument(d, variables)
+		var err error
+		if skip, err = resolveIfArgument(d, variables); err != nil {
+			return false, err
+		}
 	}
 
 	if d := directives.ForName("include"); d != nil {
-		include = resolveIfArgument(d, variables)
+		var err error
+		if include, err = resolveIfArgument(d, variables); err != nil {
+			return false, err
+		}
 	}
 
-	return !skip && include
+	return !skip && include, nil
 }
 
 func deferrable(
@@ -304,7 +361,10 @@ func deferrable(
 	return shouldDefer, label
 }
 
-func resolveIfArgument(d *ast.Directive, variables map[string]any) bool {
+// resolveIfArgument returns the value of the if argument of @skip or @include. It returns an error
+// for a null variable, which validation lets into the argument when the variable has a default,
+// and panics for what validation rules out.
+func resolveIfArgument(d *ast.Directive, variables map[string]any) (bool, error) {
 	arg := d.Arguments.ForName("if")
 	if arg == nil {
 		panic(fmt.Sprintf("%s: argument 'if' not defined", d.Name))
@@ -313,9 +373,16 @@ func resolveIfArgument(d *ast.Directive, variables map[string]any) bool {
 	if err != nil {
 		panic(err)
 	}
+	if value == nil {
+		// The message is the one graphql-js gives.
+		return false, gqlerror.ErrorPosf(
+			arg.Value.Position,
+			`Argument "if" of non-null type "Boolean!" must not be null.`,
+		)
+	}
 	ret, ok := value.(bool)
 	if !ok {
 		panic(fmt.Sprintf("%s: argument 'if' is not a boolean", d.Name))
 	}
-	return ret
+	return ret, nil
 }

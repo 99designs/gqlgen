@@ -18,3 +18,12 @@ func DefaultRecover(ctx context.Context, err any) error {
 
 	return gqlerror.Errorf("internal system error")
 }
+
+// recoveredError returns the error to report for the recovered panic r: the error carried by a
+// panic of [CollectFields], or what recoverFunc makes of any other panic.
+func recoveredError(ctx context.Context, r any, recoverFunc RecoverFunc) error {
+	if collectErr, ok := r.(collectError); ok {
+		return collectErr.err
+	}
+	return recoverFunc(ctx, r)
+}

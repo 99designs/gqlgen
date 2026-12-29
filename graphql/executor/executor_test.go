@@ -313,6 +313,78 @@ func TestErrorServer(t *testing.T) {
 	})
 }
 
+// A nullable variable with a default may be used in the if argument of @skip and @include, so
+// validation accepts an explicit null for it. In the root selection set, the spec then fails the
+// operation with an execution error and null data, as graphql-js does.
+func TestExecutorNullIfVariableInRootSelectionSet(t *testing.T) {
+	exec := testexecutor.New()
+	dispatch := func(t *testing.T, q string) *graphql.Response {
+		t.Helper()
+		ctx := graphql.StartOperationTrace(context.Background())
+		opCtx, errs := exec.CreateOperationContext(ctx, &graphql.RawParams{
+			Query:     q,
+			Variables: map[string]any{"v": nil},
+		})
+		require.Empty(t, errs, "the operation is valid")
+		handler, ctx := exec.DispatchOperation(ctx, opCtx)
+		return handler(ctx)
+	}
+
+	cases := map[string]struct {
+		query    string
+		location gqlerror.Location // of the null variable
+	}{
+		"include on a field": {
+			query:    `query($v: Boolean = true) { name @include(if: $v) }`,
+			location: gqlerror.Location{Line: 1, Column: 47},
+		},
+		"skip on an inline fragment": {
+			query:    `query($v: Boolean = true) { ... @skip(if: $v) { name } }`,
+			location: gqlerror.Location{Line: 1, Column: 43},
+		},
+		"include on a fragment spread": {
+			query: `query($v: Boolean = true) { ...F @include(if: $v) }
+				fragment F on Query { name }`,
+			location: gqlerror.Location{Line: 1, Column: 47},
+		},
+		"inside a fragment": {
+			query: `query($v: Boolean = true) { ...F }
+				fragment F on Query { name @skip(if: $v) }`,
+			location: gqlerror.Location{Line: 2, Column: 42},
+		},
+	}
+	for name, tc := range cases {
+		t.Run("fails the operation: "+name, func(t *testing.T) {
+			resp := dispatch(t, tc.query)
+			require.Nil(t, resp.Data)
+			require.Len(t, resp.Errors, 1)
+			err := resp.Errors[0]
+			assert.Equal(
+				t,
+				`Argument "if" of non-null type "Boolean!" must not be null.`,
+				err.Message,
+			)
+			assert.Equal(t, []gqlerror.Location{tc.location}, err.Locations)
+			assert.Nil(t, err.Path)
+			assert.NotContains(
+				t,
+				err.Extensions,
+				"code",
+				"an execution error, not a validation error",
+			)
+		})
+	}
+
+	t.Run("a skipped fragment is not collected", func(t *testing.T) {
+		resp := dispatch(
+			t,
+			`query($v: Boolean = true) { name ... @skip(if: true) { name @include(if: $v) } }`,
+		)
+		require.Empty(t, resp.Errors)
+		assert.JSONEq(t, `{"name":"test"}`, string(resp.Data))
+	})
+}
+
 func query(exec *testexecutor.TestExecutor, op, q string) *graphql.Response {
 	ctx := graphql.StartOperationTrace(context.Background())
 	now := graphql.Now()

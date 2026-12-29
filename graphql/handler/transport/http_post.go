@@ -16,8 +16,15 @@ import (
 // POST implements the POST side of the default HTTP transport
 // defined in https://github.com/APIs-guru/graphql-over-http#post
 type POST struct {
-	// Map of all headers that are added to graphql response. If not
-	// set, only one header: Content-Type: application/graphql-response+json will be set.
+	// ResponseHeaders are added to every response; keys match in any letter
+	// case. A Content-Type entry with a non-empty first value is sent as is.
+	// Otherwise the Content-Type is negotiated from the Accept header, trying
+	// its media types in order: application/json and
+	// application/graphql-response+json are used as named, a wildcard or a
+	// missing Accept header gives application/json (or
+	// application/graphql-response+json when UseGrapQLResponseJsonByDefault is
+	// set), and when nothing matches the result is
+	// application/graphql-response+json.
 	ResponseHeaders map[string][]string
 
 	// UseGrapQLResponseJsonByDefault determines whether to use 'application/graphql-response+json'
@@ -96,13 +103,7 @@ func (h POST) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecu
 		r,
 		h.UseGrapQLResponseJsonByDefault,
 	)
-	responseHeaders := mergeHeaders(
-		map[string][]string{
-			"Content-Type": {contentType},
-		},
-		h.ResponseHeaders,
-	)
-	writeHeaders(w, responseHeaders)
+	writeResponseHeaders(w, h.ResponseHeaders, contentType)
 	params := pool.Get().(*graphql.RawParams)
 	defer func() {
 		params.Headers = nil
@@ -148,11 +149,7 @@ func (h POST) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecu
 
 	rc, opErr := exec.CreateOperationContext(ctx, params)
 	if opErr != nil {
-		if contentType == acceptApplicationGraphqlResponseJson {
-			w.WriteHeader(statusForGraphQLResponse(opErr))
-		} else {
-			w.WriteHeader(statusFor(opErr))
-		}
+		w.WriteHeader(statusForContentType(contentType, opErr))
 		resp := exec.DispatchError(graphql.WithOperationContext(ctx, rc), opErr)
 		writeJson(w, resp)
 		return

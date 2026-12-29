@@ -1,9 +1,12 @@
 package transport_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -248,92 +251,151 @@ func TestHeadersWithMULTIPART(t *testing.T) {
 }
 
 func TestResponseHeadersContentType(t *testing.T) {
-	t.Run("lowercase content-type is not duplicated", func(t *testing.T) {
-		headers := map[string][]string{
-			"content-type": {"application/vnd.custom+json"},
-		}
+	const (
+		customType   = "application/vnd.custom+json"
+		responseJson = "application/graphql-response+json"
+	)
 
-		postHandler := testserver.New()
-		postHandler.AddTransport(transport.POST{ResponseHeaders: headers})
-		postResp := doRequest(
-			postHandler,
-			http.MethodPost,
-			"/graphql",
-			`{"query":"{ name }"}`,
-			"application/json",
-			"application/json",
-		)
-		require.Equal(t, http.StatusOK, postResp.Code)
-		assert.Equal(
-			t,
-			[]string{"application/vnd.custom+json"},
-			postResp.Header().Values("Content-Type"),
-		)
+	// Each HTTP transport, with a request that sends query in its wire format.
+	transports := map[string]struct {
+		transport func(headers map[string][]string) graphql.Transport
+		request   func(t *testing.T, query string) *http.Request
+	}{
+		"POST": {
+			transport: func(headers map[string][]string) graphql.Transport {
+				return transport.POST{ResponseHeaders: headers}
+			},
+			request: func(t *testing.T, query string) *http.Request {
+				t.Helper()
+				body, err := json.Marshal(map[string]string{"query": query})
+				require.NoError(t, err)
+				r := httptest.NewRequest(http.MethodPost, "/graphql", bytes.NewReader(body))
+				r.Header.Set("Content-Type", "application/json")
+				return r
+			},
+		},
+		"GET": {
+			transport: func(headers map[string][]string) graphql.Transport {
+				return transport.GET{ResponseHeaders: headers}
+			},
+			request: func(t *testing.T, query string) *http.Request {
+				return httptest.NewRequest(
+					http.MethodGet,
+					"/graphql?query="+url.QueryEscape(query),
+					http.NoBody,
+				)
+			},
+		},
+	}
 
-		getHandler := testserver.New()
-		getHandler.AddTransport(transport.GET{ResponseHeaders: headers})
-		getResp := doRequest(
-			getHandler,
-			http.MethodGet,
-			"/graphql?query={name}",
-			"",
-			"application/json",
-			"",
-		)
-		require.Equal(t, http.StatusOK, getResp.Code)
-		assert.Equal(
-			t,
-			[]string{"application/vnd.custom+json"},
-			getResp.Header().Values("Content-Type"),
-		)
-	})
+	cases := map[string]struct {
+		headers         map[string][]string
+		accept          string
+		query           string
+		wantStatus      int
+		wantContentType []string
+		wantXA          []string
+	}{
+		"unset": {
+			query:           "{ name }",
+			wantStatus:      http.StatusOK,
+			wantContentType: []string{"application/json"},
+		},
+		"configured": {
+			headers:         map[string][]string{"Content-Type": {customType}},
+			query:           "{ name }",
+			wantStatus:      http.StatusOK,
+			wantContentType: []string{customType},
+		},
+		"configured lowercase key is not duplicated": {
+			headers:         map[string][]string{"content-type": {customType}},
+			query:           "{ name }",
+			wantStatus:      http.StatusOK,
+			wantContentType: []string{customType},
+		},
+		"configured wins over Accept": {
+			headers:         map[string][]string{"Content-Type": {customType}},
+			accept:          responseJson,
+			query:           "{ name }",
+			wantStatus:      http.StatusOK,
+			wantContentType: []string{customType},
+		},
+		"configured with several values sends the first": {
+			headers:         map[string][]string{"Content-Type": {customType, "text/plain"}},
+			query:           "{ name }",
+			wantStatus:      http.StatusOK,
+			wantContentType: []string{customType},
+		},
+		"nil value is negotiated": {
+			headers:         map[string][]string{"Content-Type": nil},
+			accept:          responseJson,
+			query:           "{ name }",
+			wantStatus:      http.StatusOK,
+			wantContentType: []string{responseJson},
+		},
+		"empty slice is negotiated": {
+			headers:         map[string][]string{"content-type": {}},
+			query:           "{ name }",
+			wantStatus:      http.StatusOK,
+			wantContentType: []string{"application/json"},
+		},
+		"empty string is negotiated": {
+			headers:         map[string][]string{"Content-Type": {""}},
+			query:           "{ name }",
+			wantStatus:      http.StatusOK,
+			wantContentType: []string{"application/json"},
+		},
+		"other headers keep the negotiated type": {
+			headers:         map[string][]string{"X-A": {"1"}},
+			query:           "{ name }",
+			wantStatus:      http.StatusOK,
+			wantContentType: []string{"application/json"},
+			wantXA:          []string{"1"},
+		},
+		"keys differing only in case keep every value": {
+			headers:         map[string][]string{"x-a": {"1"}, "X-A": {"2"}},
+			query:           "{ name }",
+			wantStatus:      http.StatusOK,
+			wantContentType: []string{"application/json"},
+			wantXA:          []string{"1", "2"},
+		},
+		"Accept wildcard": {
+			accept:          "text/html, */*",
+			query:           "{ name }",
+			wantStatus:      http.StatusOK,
+			wantContentType: []string{"application/json"},
+		},
+		"parse error as application/json": {
+			accept:          "application/json",
+			query:           "!",
+			wantStatus:      http.StatusUnprocessableEntity,
+			wantContentType: []string{"application/json"},
+		},
+		"parse error as application/graphql-response+json": {
+			accept:          responseJson,
+			query:           "!",
+			wantStatus:      http.StatusBadRequest,
+			wantContentType: []string{responseJson},
+		},
+	}
 
-	t.Run("nil or empty content-type falls back to negotiated type", func(t *testing.T) {
-		cases := []struct {
-			name  string
-			key   string
-			value []string
-		}{
-			{name: "nil slice", key: "Content-Type", value: nil},
-			{name: "empty slice lowercase", key: "content-type", value: []string{}},
-			{name: "empty string value", key: "Content-Type", value: []string{""}},
-		}
-		for _, tc := range cases {
-			t.Run(tc.name, func(t *testing.T) {
-				headers := map[string][]string{tc.key: tc.value}
+	for transportName, tr := range transports {
+		for name, tc := range cases {
+			t.Run(transportName+"/"+name, func(t *testing.T) {
+				h := testserver.New()
+				h.AddTransport(tr.transport(tc.headers))
+				r := tr.request(t, tc.query)
+				if tc.accept != "" {
+					r.Header.Set("Accept", tc.accept)
+				}
+				resp := httptest.NewRecorder()
 
-				postHandler := testserver.New()
-				postHandler.AddTransport(transport.POST{ResponseHeaders: headers})
-				var postResp *httptest.ResponseRecorder
-				require.NotPanics(t, func() {
-					postResp = doRequest(
-						postHandler,
-						http.MethodPost,
-						"/graphql",
-						`{"query":"{ name }"}`,
-						"application/json",
-						"application/json",
-					)
-				})
-				require.Equal(t, http.StatusOK, postResp.Code)
-				assert.Equal(t, []string{"application/json"}, postResp.Header().Values("Content-Type"))
+				h.ServeHTTP(resp, r)
 
-				getHandler := testserver.New()
-				getHandler.AddTransport(transport.GET{ResponseHeaders: headers})
-				var getResp *httptest.ResponseRecorder
-				require.NotPanics(t, func() {
-					getResp = doRequest(
-						getHandler,
-						http.MethodGet,
-						"/graphql?query={name}",
-						"",
-						"application/json",
-						"",
-					)
-				})
-				require.Equal(t, http.StatusOK, getResp.Code)
-				assert.Equal(t, []string{"application/json"}, getResp.Header().Values("Content-Type"))
+				assert.Equal(t, tc.wantStatus, resp.Code, resp.Body.String())
+				assert.Equal(t, tc.wantContentType, resp.Header().Values("Content-Type"))
+				assert.ElementsMatch(t, tc.wantXA, resp.Header().Values("X-A"))
 			})
 		}
-	})
+	}
 }

@@ -2,7 +2,6 @@ package transport
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -39,17 +38,11 @@ type POST struct {
 	// size, set it to math.MaxInt64.
 	MaxBodySize int64
 
-	// WriteResponseFunc, if set, writes the response of an executed operation instead of
-	// the default JSON write. Use it to pick a different status code or body encoding.
-	// It is not called for requests that fail before execution (unreadable or too large
-	// body, invalid JSON, parse, validation, complexity or APQ errors) - those keep the
-	// status code the transport picked for them.
-	WriteResponseFunc WriteResponseFunc
+	// ResponseStatus, if set, picks the status code of the response of an
+	// executed operation; see ResponseStatusFunc for when it is called. When it
+	// is nil, that response is sent with 200 OK.
+	ResponseStatus ResponseStatusFunc
 }
-
-// WriteResponseFunc writes the response of an executed operation.
-// The implementation owns both the status code and the body.
-type WriteResponseFunc func(ctx context.Context, w http.ResponseWriter, resp *graphql.Response)
 
 var _ graphql.Transport = POST{}
 
@@ -169,10 +162,5 @@ func (h POST) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecu
 
 	var responses graphql.ResponseHandler
 	responses, ctx = exec.DispatchOperation(ctx, rc)
-	resp := responses(ctx)
-	if h.WriteResponseFunc != nil {
-		h.WriteResponseFunc(ctx, w, resp)
-	} else {
-		writeJson(w, resp)
-	}
+	writeExecutedResponse(ctx, w, contentType, responses(ctx), h.ResponseStatus)
 }

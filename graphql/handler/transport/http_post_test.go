@@ -339,35 +339,15 @@ func TestPOST(t *testing.T) {
 		assert.Equal(t, http.StatusOK, resp.Code, resp.Body.String())
 		assert.JSONEq(t, `{"data":{"name":"test"}}`, resp.Body.String())
 	})
-	t.Run("use custom write func", func(t *testing.T) {
-		srv := testserver.New()
-		srv.AddTransport(transport.POST{
-			WriteResponseFunc: func(_ context.Context, w http.ResponseWriter, resp *graphql.Response) {
-				w.WriteHeader(http.StatusInternalServerError)
-				w.Write(resp.Data)
-			},
-		})
 
-		resp := doRequest(
-			srv,
-			http.MethodPost,
-			"/graphql",
-			`{"query":"{ name }"}`,
-			"application/json",
-			"application/json",
-		)
-		assert.Equal(t, http.StatusInternalServerError, resp.Code)
-		assert.Equal(t, "application/json", resp.Header().Get("Content-Type"))
-		assert.JSONEq(t, `{"name":"test"}`, resp.Body.String())
-	})
-
-	t.Run("custom write func is not called before execution", func(t *testing.T) {
+	t.Run("response status is not called for request errors", func(t *testing.T) {
 		srv := testserver.New()
 		called := false
 		srv.AddTransport(transport.POST{
 			MaxBodySize: 64,
-			WriteResponseFunc: func(context.Context, http.ResponseWriter, *graphql.Response) {
+			ResponseStatus: func(context.Context, string, *graphql.Response) int {
 				called = true
+				return http.StatusInternalServerError
 			},
 		})
 
@@ -375,9 +355,10 @@ func TestPOST(t *testing.T) {
 			body       string
 			wantStatus int
 		}{
-			"body too large": {strings.Repeat(" ", 65), http.StatusRequestEntityTooLarge},
-			"invalid JSON":   {"notjson", http.StatusBadRequest},
-			"parse error":    {`{"query":"!"}`, http.StatusUnprocessableEntity},
+			"body too large":   {strings.Repeat(" ", 65), http.StatusRequestEntityTooLarge},
+			"invalid JSON":     {"notjson", http.StatusBadRequest},
+			"parse error":      {`{"query":"!"}`, http.StatusUnprocessableEntity},
+			"validation error": {`{"query":"{ nope }"}`, http.StatusUnprocessableEntity},
 		} {
 			t.Run(name, func(t *testing.T) {
 				resp := doRequest(

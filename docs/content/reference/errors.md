@@ -297,3 +297,44 @@ To allow your program to crash on a panic, add this to your config file:
 ```yaml
 omit_panic_handler: true
 ```
+
+### The HTTP status code
+
+The HTTP transports send an executed operation's response with `200 OK`, even when it has errors.
+To choose a different status, set `ResponseStatus` on the `POST`, `GET`, `GRAPHQL`,
+`UrlEncodedForm` and `MultipartForm` transports. The function only returns the status; the
+transport still writes the body, so clients keep receiving the errors and data. It is called once
+the operation has run, so requests that fail before then, such as a parse or validation error, keep
+the status the transport picks for them.
+
+The default error presenter keeps the error your resolver returned, so `errors.Is` and `errors.As`
+find it in `resp.Errors`. Mark the errors that need a status with your own error type or sentinel,
+rather than with an extension you would then have to remove from the response:
+
+```go
+var errUnavailable = errors.New("service unavailable")
+
+func responseStatus(ctx context.Context, mediaType string, resp *graphql.Response) int {
+	for _, err := range resp.Errors {
+		if errors.Is(err, errUnavailable) {
+			return http.StatusServiceUnavailable
+		}
+	}
+	return http.StatusOK
+}
+
+server.AddTransport(transport.GET{ResponseStatus: responseStatus})
+server.AddTransport(transport.POST{ResponseStatus: responseStatus})
+```
+
+A custom error presenter that builds a new `*gqlerror.Error` without setting its `Err` field drops
+the resolver's error, so `errors.Is` and `errors.As` can no longer find it.
+
+`mediaType` is the response's media type, such as `application/json` or
+`application/graphql-response+json`. For `application/graphql-response+json`, the
+[GraphQL over HTTP specification](https://graphql.github.io/graphql-over-http/draft/#sec-application-graphql-response-json)
+says a `4xx` or `5xx` status is not appropriate when the response has data, because clients that
+accept that media type read the outcome from the body.
+
+The streaming transports (`SSE`, `MultipartMixed` and the websocket transport) send their status
+before any result exists, so they do not take a `ResponseStatus`.

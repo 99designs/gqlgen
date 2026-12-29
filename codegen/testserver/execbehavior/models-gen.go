@@ -59,11 +59,17 @@ type DefaultMapInput struct {
 	Meta map[string]any `json:"meta,omitempty"`
 }
 
+type DeferChild struct {
+	ID   int    `json:"id"`
+	Slow string `json:"slow"`
+}
+
 type DeferItem struct {
-	ID             int     `json:"id"`
-	Slow           string  `json:"slow"`
-	Failing        *string `json:"failing,omitempty"`
-	NonNullFailing string  `json:"nonNullFailing"`
+	ID             int         `json:"id"`
+	Slow           string      `json:"slow"`
+	Failing        *string     `json:"failing,omitempty"`
+	NonNullFailing string      `json:"nonNullFailing"`
+	Child          *DeferChild `json:"child,omitempty"`
 }
 
 // An object with descriptions and deprecations.

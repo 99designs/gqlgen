@@ -25,6 +25,12 @@ func TestDefer(t *testing.T) {
 	resolvers.DeferItemResolver.NonNullFailing = func(ctx context.Context, obj *DeferItem) (string, error) {
 		return "", errors.New("non-null field failed")
 	}
+	resolvers.DeferItemResolver.Child = func(ctx context.Context, obj *DeferItem) (*DeferChild, error) {
+		return &DeferChild{ID: obj.ID}, nil
+	}
+	resolvers.DeferChildResolver.Slow = func(ctx context.Context, obj *DeferChild) (string, error) {
+		return "slow", nil
+	}
 	es := NewExecutableSchema(Config{Resolvers: resolvers})
 
 	t.Run("without defer", func(t *testing.T) {
@@ -146,6 +152,42 @@ func TestDefer(t *testing.T) {
 			{"data":{"deferItems":[{"id":1,"slow":null},{"id":2,"slow":null}]},"hasNext":true},
 			{"data":{"slow":"slow"},"label":"later","path":["deferItems",0]},
 			{"data":{"slow":"slow"},"label":"later","path":["deferItems",1]}
+		]`, got)
+	})
+
+	// As in graphql-js 17 ("Cancels deferred fields when initial result exhibits
+	// null bubbling cancelling the defer"), a null that bubbles over a deferred
+	// fragment's location leaves the first response as the only one.
+	t.Run("a null over a deferred fragment's location drops its payload", func(t *testing.T) {
+		got := execute(
+			t,
+			es,
+			`{ deferItems { id nonNullFailing ... @defer(label: "later") { slow } } }`,
+		)
+		require.JSONEq(t, `[
+			{"data":null,"errors":[
+				{"message":"non-null field failed","path":["deferItems",0,"nonNullFailing"]},
+				{"message":"non-null field failed","path":["deferItems",1,"nonNullFailing"]}
+			]}
+		]`, got)
+	})
+
+	// KNOWN BUG: label b is sent for ["deferItem","child"], under the payload of
+	// label a, which nonNullFailing nulled.
+	// Expected: as in graphql-js 17 ("Cancels deferred fields when deferred result
+	// exhibits null bubbling"), no payload follows for a location under a null, so
+	// only the first response and label a are sent.
+	// Issue: not filed yet
+	t.Run("a deferred fragment nested in a nulled deferred payload", func(t *testing.T) {
+		got := execute(t, es, `{ deferItem {
+			id
+			... @defer(label: "a") { child { id ... @defer(label: "b") { slow } } nonNullFailing }
+		} }`)
+		require.JSONEq(t, `[
+			{"data":{"deferItem":{"id":1,"child":null,"nonNullFailing":null}},"hasNext":true},
+			{"data":null,"label":"a","path":["deferItem"],
+			 "errors":[{"message":"non-null field failed","path":["deferItem","nonNullFailing"]}]},
+			{"data":{"slow":"slow"},"label":"b","path":["deferItem","child"]}
 		]`, got)
 	})
 }

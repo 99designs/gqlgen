@@ -712,11 +712,11 @@ func (ec *executionContext) marshalNUserEdge2ᚕᚖgithubᚗcomᚋ99designsᚋgq
 		fc.Result = &v[i]
 		return ec.marshalNUserEdge2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋbenchmarkᚋgeneratedᚋmodelsᚐUserEdge(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalNUserEdge2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋbenchmarkᚋgeneratedᚋmodelsᚐUserEdge(ctx context.Context, sel ast.SelectionSet, v *models.UserEdge) graphql.Marshaler {

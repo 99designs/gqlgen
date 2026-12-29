@@ -216,11 +216,11 @@ func (ec *executionContext) marshalODeferModel2ᚕᚖgithubᚗcomᚋ99designsᚋ
 		fc.Result = &v[i]
 		return ec.marshalNDeferModel2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐDeferModel(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalODeferModel2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐDeferModel(ctx context.Context, sel ast.SelectionSet, v *DeferModel) graphql.Marshaler {

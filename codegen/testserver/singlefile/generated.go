@@ -18828,11 +18828,11 @@ func (ec *executionContext) marshalNMarshalPanic2ᚕgithubᚗcomᚋ99designsᚋg
 	ret := graphql.MarshalSliceInOrder(ctx, len(v), func(ctx context.Context, i int) graphql.Marshaler {
 		return ec.marshalNMarshalPanic2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐMarshalPanic(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) unmarshalNNestedInput2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐNestedInput(ctx context.Context, v any) (*NestedInput, error) {
@@ -18876,11 +18876,11 @@ func (ec *executionContext) marshalNPrimitive2ᚕgithubᚗcomᚋ99designsᚋgqlg
 		fc.Result = &v[i]
 		return ec.marshalNPrimitive2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐPrimitive(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalNPrimitiveString2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐPrimitiveString(ctx context.Context, sel ast.SelectionSet, v PrimitiveString) graphql.Marshaler {
@@ -18893,11 +18893,11 @@ func (ec *executionContext) marshalNPrimitiveString2ᚕgithubᚗcomᚋ99designs�
 		fc.Result = &v[i]
 		return ec.marshalNPrimitiveString2githubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐPrimitiveString(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalNPtrToAnyContainer2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐPtrToAnyContainer(ctx context.Context, sel ast.SelectionSet, v *PtrToAnyContainer) graphql.Marshaler {
@@ -18982,11 +18982,11 @@ func (ec *executionContext) marshalNString2ᚕstringᚄ(ctx context.Context, sel
 	ret := graphql.MarshalSliceInOrder(ctx, len(v), func(ctx context.Context, i int) graphql.Marshaler {
 		return ec.marshalNString2string(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) unmarshalNString2ᚕᚖstring(ctx context.Context, v any) ([]*string, error) {
@@ -19095,11 +19095,11 @@ func (ec *executionContext) marshalNUser2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgen
 		fc.Result = &v[i]
 		return ec.marshalNUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐUser(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalNUser2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐUser(ctx context.Context, sel ast.SelectionSet, v *User) graphql.Marshaler {
@@ -19159,11 +19159,11 @@ func (ec *executionContext) marshalN__Directive2ᚕgithubᚗcomᚋ99designsᚋgq
 		fc.Result = &v[i]
 		return ec.marshalN__Directive2githubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐDirective(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) unmarshalN__DirectiveLocation2string(ctx context.Context, v any) (string, error) {
@@ -19200,11 +19200,11 @@ func (ec *executionContext) marshalN__DirectiveLocation2ᚕstringᚄ(ctx context
 		fc.Result = &v[i]
 		return ec.marshalN__DirectiveLocation2string(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalN__EnumValue2githubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐEnumValue(ctx context.Context, sel ast.SelectionSet, v introspection.EnumValue) graphql.Marshaler {
@@ -19225,11 +19225,11 @@ func (ec *executionContext) marshalN__InputValue2ᚕgithubᚗcomᚋ99designsᚋg
 		fc.Result = &v[i]
 		return ec.marshalN__InputValue2githubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValue(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalN__Schema2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐSchema(ctx context.Context, sel ast.SelectionSet, v *introspection.Schema) graphql.Marshaler {
@@ -19250,11 +19250,11 @@ func (ec *executionContext) marshalN__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgen�
 		fc.Result = &v[i]
 		return ec.marshalN__Type2githubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalN__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx context.Context, sel ast.SelectionSet, v *introspection.Type) graphql.Marshaler {
@@ -19392,11 +19392,11 @@ func (ec *executionContext) marshalOCheckIssue8962ᚕᚖgithubᚗcomᚋ99designs
 		fc.Result = &v[i]
 		return ec.marshalNCheckIssue8962ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐCheckIssue896(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalOCheckIssue8962ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐCheckIssue896(ctx context.Context, sel ast.SelectionSet, v *CheckIssue896) graphql.Marshaler {
@@ -19460,11 +19460,11 @@ func (ec *executionContext) marshalODeferModel2ᚕᚖgithubᚗcomᚋ99designsᚋ
 		fc.Result = &v[i]
 		return ec.marshalNDeferModel2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐDeferModel(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalODeferModel2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐDeferModel(ctx context.Context, sel ast.SelectionSet, v *DeferModel) graphql.Marshaler {
@@ -19523,11 +19523,11 @@ func (ec *executionContext) marshalOError2ᚕᚖgithubᚗcomᚋ99designsᚋgqlge
 		fc.Result = &v[i]
 		return ec.marshalNError2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐError(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalOError2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐError(ctx context.Context, sel ast.SelectionSet, v *Error) graphql.Marshaler {
@@ -19846,11 +19846,11 @@ func (ec *executionContext) marshalOPet2ᚕᚖgithubᚗcomᚋ99designsᚋgqlgen�
 		fc.Result = &v[i]
 		return ec.marshalNPet2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐPet(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalOPtrToPtrInner2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋsinglefileᚐPtrToPtrInner(ctx context.Context, sel ast.SelectionSet, v *PtrToPtrInner) graphql.Marshaler {
@@ -20027,11 +20027,11 @@ func (ec *executionContext) marshalOString2ᚕstringᚄ(ctx context.Context, sel
 	ret := graphql.MarshalSliceInOrder(ctx, len(v), func(ctx context.Context, i int) graphql.Marshaler {
 		return ec.marshalNString2string(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) unmarshalOString2ᚕᚖstring(ctx context.Context, v any) ([]*string, error) {
@@ -20293,11 +20293,11 @@ func (ec *executionContext) marshalO__EnumValue2ᚕgithubᚗcomᚋ99designsᚋgq
 		fc.Result = &v[i]
 		return ec.marshalN__EnumValue2githubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐEnumValue(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalO__Field2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐFieldᚄ(ctx context.Context, sel ast.SelectionSet, v []introspection.Field) graphql.Marshaler {
@@ -20309,11 +20309,11 @@ func (ec *executionContext) marshalO__Field2ᚕgithubᚗcomᚋ99designsᚋgqlgen
 		fc.Result = &v[i]
 		return ec.marshalN__Field2githubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐField(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalO__InputValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValueᚄ(ctx context.Context, sel ast.SelectionSet, v []introspection.InputValue) graphql.Marshaler {
@@ -20325,11 +20325,11 @@ func (ec *executionContext) marshalO__InputValue2ᚕgithubᚗcomᚋ99designsᚋg
 		fc.Result = &v[i]
 		return ec.marshalN__InputValue2githubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐInputValue(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalO__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐTypeᚄ(ctx context.Context, sel ast.SelectionSet, v []introspection.Type) graphql.Marshaler {
@@ -20341,11 +20341,11 @@ func (ec *executionContext) marshalO__Type2ᚕgithubᚗcomᚋ99designsᚋgqlgen�
 		fc.Result = &v[i]
 		return ec.marshalN__Type2githubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐType(ctx context.Context, sel ast.SelectionSet, v *introspection.Type) graphql.Marshaler {

@@ -372,11 +372,11 @@ func (ec *executionContext) marshalOError2ᚕᚖgithubᚗcomᚋ99designsᚋgqlge
 		fc.Result = &v[i]
 		return ec.marshalNError2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐError(ctx, sel, v[i])
 	})
-	if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
 		ec.FilterDeferredUnder(ctx)
-		return res
 	}
-	return ret
+	return res
 }
 
 func (ec *executionContext) marshalOError2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋcodegenᚋtestserverᚋfollowschemaᚐError(ctx context.Context, sel ast.SelectionSet, v *Error) graphql.Marshaler {

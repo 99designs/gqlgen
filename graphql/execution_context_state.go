@@ -49,10 +49,24 @@ type ExecutionContextState[R any, D any, C any] struct {
 	deferOperation context.Context
 	// deferred is created by the first deferred group, so an operation that
 	// uses no @defer allocates nothing for deferred delivery.
-	deferred atomic.Pointer[deferQueue]
+	deferred atomic.Pointer[deferState]
+}
+
+// deferState is the deferred delivery of an operation after BindDeferred.
+type deferState struct {
+	queue deferQueue
 	// firstResponse holds the deferred groups registered while the first
 	// response is built, until ReleaseDeferred starts them.
 	firstResponse deferHold
+}
+
+// holdFor returns the hold of the payload being built at ctx: the deferred
+// field ctx resolves under, or else the first response.
+func (s *deferState) holdFor(ctx context.Context) *deferHold {
+	if h, ok := ctx.Value(deferHoldKey{}).(*deferHold); ok {
+		return h
+	}
+	return &s.firstResponse
 }
 
 func NewExecutionContextState[R any, D any, C any](
@@ -91,13 +105,13 @@ func (ec *ExecutionContextState[R, D, C]) NextDeferredResult(
 	if ec.deferOperation == nil {
 		panic("graphql: NextDeferredResult called before BindDeferred")
 	}
-	q := ec.deferred.Load()
-	if q == nil {
+	s := ec.deferred.Load()
+	if s == nil {
 		// No group registered while the first response resolved, and only a
 		// deferred group can register another, so none ever will.
 		return DeferredResult{}, false
 	}
-	return q.next(ctx, ec.deferOperation)
+	return s.queue.next(ctx, ec.deferOperation)
 }
 
 // HasNextDeferred reports whether a deferred result is still pending, which is
@@ -108,8 +122,8 @@ func (ec *ExecutionContextState[R, D, C]) HasNextDeferred() bool {
 	if ec.deferOperation == nil {
 		return atomic.LoadInt32(&ec.PendingDeferred) > 0
 	}
-	q := ec.deferred.Load()
-	return q != nil && q.hasNext()
+	s := ec.deferred.Load()
+	return s != nil && s.queue.hasNext()
 }
 
 // FilterDeferredUnder reports that null propagation removed the location at
@@ -122,10 +136,13 @@ func (ec *ExecutionContextState[R, D, C]) HasNextDeferred() bool {
 // children have resolved, so every group under the location is already held.
 // Before BindDeferred it does nothing: groups then start as they register.
 func (ec *ExecutionContextState[R, D, C]) FilterDeferredUnder(ctx context.Context) {
-	if ec.deferOperation == nil {
+	s := ec.deferred.Load()
+	if s == nil {
+		// No group is held: only ProcessDeferredGroup after BindDeferred
+		// creates the state, and only a held group can register another.
 		return
 	}
-	ec.holdFor(ctx).dropUnder(GetPath(ctx))
+	s.holdFor(ctx).dropUnder(GetPath(ctx))
 }
 
 // ReleaseDeferred starts resolving the deferred groups registered while the
@@ -134,32 +151,26 @@ func (ec *ExecutionContextState[R, D, C]) FilterDeferredUnder(ctx context.Contex
 // before HasNextDeferred reports on it, so that hasNext counts exactly the
 // payloads that follow. Before BindDeferred there is nothing to release.
 func (ec *ExecutionContextState[R, D, C]) ReleaseDeferred() {
-	groups := ec.firstResponse.take()
+	s := ec.deferred.Load()
+	if s == nil {
+		return
+	}
+	groups := s.firstResponse.take()
 	if len(groups) == 0 {
 		return
 	}
-	q := ec.queue()
-	q.expect(labelCount(groups))
-	ec.start(q, groups)
+	s.queue.expect(labelCount(groups))
+	ec.start(&s.queue, groups)
 }
 
-// holdFor returns the hold of the payload being built at ctx: the deferred
-// field ctx resolves under, or else the first response.
-func (ec *ExecutionContextState[R, D, C]) holdFor(ctx context.Context) *deferHold {
-	if h, ok := ctx.Value(deferHoldKey{}).(*deferHold); ok {
-		return h
+// state returns the execution's deferred state, creating it on first use.
+// Groups can register from concurrent resolvers, so the first one to install
+// a state wins and the others use it.
+func (ec *ExecutionContextState[R, D, C]) state() *deferState {
+	if s := ec.deferred.Load(); s != nil {
+		return s
 	}
-	return &ec.firstResponse
-}
-
-// queue returns the execution's deferred queue, creating it on first use. Groups
-// can register from concurrent resolvers, so the first one to install a queue
-// wins and the others use it.
-func (ec *ExecutionContextState[R, D, C]) queue() *deferQueue {
-	if q := ec.deferred.Load(); q != nil {
-		return q
-	}
-	ec.deferred.CompareAndSwap(nil, newDeferQueue())
+	ec.deferred.CompareAndSwap(nil, &deferState{queue: newDeferQueue()})
 	return ec.deferred.Load()
 }
 
@@ -198,7 +209,7 @@ func (ec *ExecutionContextState[R, D, C]) ProcessDeferredGroup(dg DeferredGroup)
 		path = GetPath(dg.Context)
 	}
 	if ec.deferOperation != nil {
-		ec.holdFor(dg.Context).hold(heldGroup{group: dg, path: path})
+		ec.state().holdFor(dg.Context).hold(heldGroup{group: dg, path: path})
 		return
 	}
 

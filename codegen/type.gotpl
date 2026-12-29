@@ -162,12 +162,15 @@
 					})
 				{{- end }}
 				{{- if $type.Elem.GQL.NonNull }}
-					if res := graphql.NullIfAnyNull(ret); res == graphql.Null {
+					{{- /* Return res, not ret: converting ret to a Marshaler again would allocate a second time. */}}
+					res := graphql.NullIfAnyNull(ret)
+					if res == graphql.Null {
 						ec.FilterDeferredUnder(ctx)
-						return {{- if $eventCtx }} ctx,{{- end}} res
 					}
+					return {{- if $eventCtx }} ctx,{{- end}} res
+				{{- else }}
+					return {{- if $eventCtx }} ctx,{{- end}} ret
 				{{- end }}
-				return {{- if $eventCtx }} ctx,{{- end}} ret
 			{{- else if and $type.IsPtrToPtr (not $type.Unmarshaler) (not $type.IsMarshaler) }}
 				if v == nil {
 					return {{- if $eventCtx }} ctx,{{- end}} graphql.Null

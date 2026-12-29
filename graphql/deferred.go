@@ -202,8 +202,8 @@ type deferQueue struct {
 	notify chan struct{}
 }
 
-func newDeferQueue() *deferQueue {
-	return &deferQueue{notify: make(chan struct{}, 1)}
+func newDeferQueue() deferQueue {
+	return deferQueue{notify: make(chan struct{}, 1)}
 }
 
 // expect records that n more results will be pushed. A group must call it

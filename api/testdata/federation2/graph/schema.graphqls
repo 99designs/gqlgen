@@ -3,9 +3,13 @@
 # https://gqlgen.com/getting-started/
 extend schema
   @link(url: "https://specs.apollo.dev/federation/v2.7",
-        import: ["@key", "@shareable", "@provides", "@external", "@tag", "@extends", "@override", "@inaccessible"])
+        import: ["@key", "@shareable", "@provides", "@external", "@tag", "@extends", "@override", "@inaccessible", "@composeDirective"])
+  @link(url: "https://example.com/owner/v1.0", import: ["@owner"])
+  @composeDirective(name: "@owner")
 
-type Todo {
+directive @owner(team: String!) on OBJECT
+
+type Todo @owner(team: "todos") {
   id: ID!
   text: String!
   done: Boolean!

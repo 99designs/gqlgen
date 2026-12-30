@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"syscall"
 
+	"github.com/vektah/gqlparser/v2/ast"
 	"golang.org/x/tools/imports"
 
 	"github.com/99designs/gqlgen/codegen"
@@ -16,14 +17,22 @@ import (
 	"github.com/99designs/gqlgen/plugin/resolvergen"
 )
 
-var (
-	urlRegex = regexp.MustCompile(
-		`(?s)@link.*\(.*url:\s*?"(.*?)"[^)]+\)`,
-	) // regex to grab the url of a link directive, should it exist
-	versionRegex = regexp.MustCompile(
-		`v(\d+).(\d+)$`,
-	) // regex to grab the version number from a url
+// federationLinkRegex grabs the major version from the link to the federation spec, which can be one
+// of several @link directives, e.g. @link(url: "https://specs.apollo.dev/federation/v2.7")
+var federationLinkRegex = regexp.MustCompile(
+	`url\s*:\s*"https://specs\.apollo\.dev/federation/v(\d+)`,
 )
+
+// federationVersion returns 2 if one of the sources links to federation v2, and 1 otherwise.
+func federationVersion(sources []*ast.Source) int {
+	for _, source := range sources {
+		matches := federationLinkRegex.FindStringSubmatch(source.Input)
+		if matches != nil && matches[1] == "2" {
+			return 2
+		}
+	}
+	return 1
+}
 
 // Generate generates GraphQL code based on the provided config.
 func Generate(cfg *config.Config, option ...Option) error {
@@ -65,20 +74,7 @@ func generate(
 	plugins = append(plugins, resolvergen.New())
 	if cfg.Federation.IsDefined() {
 		if cfg.Federation.Version == 0 { // default to using the user's choice of version, but if unset, try to sort out which federation version to use
-			// check the sources, and if one is marked as federation v2, we mark the entirety to be
-			// generated using that format
-			for _, v := range cfg.Sources {
-				cfg.Federation.Version = 1
-				urlString := urlRegex.FindStringSubmatch(v.Input)
-				// e.g. urlString[1] == "https://specs.apollo.dev/federation/v2.7"
-				if urlString != nil {
-					matches := versionRegex.FindStringSubmatch(urlString[1])
-					if matches[1] == "2" {
-						cfg.Federation.Version = 2
-						break
-					}
-				}
-			}
+			cfg.Federation.Version = federationVersion(cfg.Sources)
 		}
 		federationPlugin, err := federation.New(cfg.Federation.Version, cfg)
 		if err != nil {

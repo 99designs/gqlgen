@@ -2,6 +2,9 @@ package executor
 
 import (
 	"context"
+	"errors"
+	"maps"
+	"slices"
 
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
@@ -104,6 +107,13 @@ func (e *Executor) CreateOperationContext(
 			return opCtx, gqlerror.List{gqlErr}
 		}
 	}
+	if len(opCtx.Operation.VariableDefinitions) > 0 {
+		if coercer, ok := e.es.(graphql.ExecutableSchemaWithVariableCoercion); ok {
+			if coerceErr := coercer.CoerceVariables(ctx); coerceErr != nil {
+				return opCtx, normalizeVariableCoercionErrors(coerceErr)
+			}
+		}
+	}
 	opCtx.Stats.Validation.End = graphql.Now()
 
 	for _, p := range e.ext.operationContextMutators {
@@ -113,6 +123,42 @@ func (e *Executor) CreateOperationContext(
 	}
 
 	return opCtx, nil
+}
+
+func normalizeVariableCoercionErrors(err error) gqlerror.List {
+	if list, ok := errors.AsType[gqlerror.List](err); ok {
+		out := make(gqlerror.List, 0, len(list))
+		for _, item := range list {
+			out = append(out, normalizeVariableCoercionError(item))
+		}
+		return out
+	}
+	return gqlerror.List{normalizeVariableCoercionError(err)}
+}
+
+func normalizeVariableCoercionError(err error) *gqlerror.Error {
+	if gqlErr, ok := errors.AsType[*gqlerror.Error](err); ok {
+		cloned := cloneVariableCoercionError(gqlErr)
+		errcode.Set(cloned, errcode.ValidationFailed)
+		return cloned
+	}
+	gqlErr := gqlerror.Wrap(err)
+	errcode.Set(gqlErr, errcode.ValidationFailed)
+	return gqlErr
+}
+
+func cloneVariableCoercionError(err *gqlerror.Error) *gqlerror.Error {
+	cloned := *err
+	if err.Locations != nil {
+		cloned.Locations = slices.Clone(err.Locations)
+	}
+	if err.Path != nil {
+		cloned.Path = append(ast.Path(nil), err.Path...)
+	}
+	if err.Extensions != nil {
+		cloned.Extensions = maps.Clone(err.Extensions)
+	}
+	return &cloned
 }
 
 func (e *Executor) DispatchOperation(

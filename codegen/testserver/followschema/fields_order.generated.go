@@ -78,12 +78,19 @@ func (ec *executionContext) unmarshalInputFieldsOrderInput(ctx context.Context, 
 			it.FirstField = data
 		case "overrideFirstField":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("overrideFirstField"))
-			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			if err = ec.Resolvers.FieldsOrderInput().OverrideFirstField(ctx, &it, data); err != nil {
-				return it, graphql.ErrorOnPath(ctx, err)
+			if graphql.IsVariableCoercion(ctx) {
+				_, err := ec.unmarshalOString2ᚖstring(ctx, v)
+				if err != nil {
+					return it, err
+				}
+			} else {
+				data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+				if err != nil {
+					return it, err
+				}
+				if err = ec.Resolvers.FieldsOrderInput().OverrideFirstField(ctx, &it, data); err != nil {
+					return it, graphql.ErrorOnPath(ctx, err)
+				}
 			}
 		}
 	}

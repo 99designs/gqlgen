@@ -99,6 +99,10 @@ type GenerationOnlyInput struct {
 	Value string `json:"value"`
 }
 
+type IgnoredInvalidInput struct {
+	Value *Strict `json:"value,omitempty"`
+}
+
 type LimitedItem struct {
 	ID   int `json:"id"`
 	Slow int `json:"slow"`
@@ -121,6 +125,11 @@ func (this MarkedLeaf) GetID() string { return this.ID }
 type MarkedParent struct {
 	Name  *string      `json:"name,omitempty"`
 	Child *MarkedChild `json:"child,omitempty"`
+}
+
+type MixedStrictInput struct {
+	A *Strict `json:"a,omitempty"`
+	B *Strict `json:"b,omitempty"`
 }
 
 type Mutation struct {

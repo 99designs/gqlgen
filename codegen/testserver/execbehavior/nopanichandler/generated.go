@@ -76,6 +76,10 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	return 0, false
 }
 
+func (e *executableSchema) CoerceVariables(ctx context.Context) error {
+	return nil
+}
+
 func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	opCtx := graphql.GetOperationContext(ctx)
 	ec := newExecutionContext(opCtx, e, nil)
@@ -2273,3 +2277,7 @@ func (ec *executionContext) marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgen�
 }
 
 // endregion ***************************** type.gotpl *****************************
+
+// region    ************************** variables.gotpl ***************************
+
+// endregion ************************** variables.gotpl ***************************

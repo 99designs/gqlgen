@@ -44,23 +44,16 @@ func TestIntWidths(t *testing.T) {
 	t.Run("variable out of the range of int32", func(t *testing.T) {
 		got := postVars(t, srv, `query($n: Int!) { intWidths(input: { narrow: $n }) { narrow } }`,
 			map[string]any{"n": 2147483648})
-		// KNOWN BUG: a variable that the unmarshaler of int32 rejects fails only the field
-		// that uses it, as for a custom scalar.
-		// Expected: a request error and no data, because the spec coerces the values of
-		// the variables before it executes the operation, and fails the request when one
-		// cannot be coerced.
-		// Issue: https://github.com/99designs/gqlgen/issues/4460
 		require.JSONEq(t, `{"data":null,"errors":[
-			{"message":"2147483648 overflows signed 32-bit integer","path":["intWidths","input","narrow"]}]}`, got)
+			{"message":"2147483648 overflows signed 32-bit integer","path":["variable","n"],
+			 "extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, got)
 	})
 
 	t.Run("list element out of the range of int32", func(t *testing.T) {
 		got := postVars(t, srv, `query($i: IntWidthsInput!) { intWidths(input: $i) { narrow } }`,
 			map[string]any{"i": map[string]any{"narrow": 1, "list": []any{1, -2147483649}}})
-		// KNOWN BUG: as for the variable above.
-		// Expected: a request error and no data, as above.
-		// Issue: https://github.com/99designs/gqlgen/issues/4460
 		require.JSONEq(t, `{"data":null,"errors":[
-			{"message":"-2147483649 overflows signed 32-bit integer","path":["intWidths","input","list",1]}]}`, got)
+			{"message":"-2147483649 overflows signed 32-bit integer","path":["variable","i","list",1],
+			 "extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, got)
 	})
 }

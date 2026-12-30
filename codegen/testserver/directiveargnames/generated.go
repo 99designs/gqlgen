@@ -90,6 +90,10 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	return 0, false
 }
 
+func (e *executableSchema) CoerceVariables(ctx context.Context) error {
+	return nil
+}
+
 func (e *executableSchema) complexityBox(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	switch field {
 	case "v":
@@ -1798,76 +1802,87 @@ func (ec *executionContext) unmarshalInputProbeInput(ctx context.Context, obj an
 		switch k {
 		case "v":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("v"))
-			directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalOString2ᚖstring(ctx, v) }
+			if graphql.IsVariableCoercion(ctx) {
+				data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+				if err != nil {
+					return it, err
+				}
+				it.V = data
+			} else {
+				directive0 := func(ctx context.Context) (any, error) { return ec.unmarshalOString2ᚖstring(ctx, v) }
 
-			directive1 := func(ctx context.Context) (any, error) {
-				arg0, err := ec.unmarshalOString2ᚖstring(ctx, "vo")
+				directive1 := func(ctx context.Context) (any, error) {
+					arg0, err := ec.unmarshalOString2ᚖstring(ctx, "vo")
+					if err != nil {
+						var zeroVal *string
+						return zeroVal, err
+					}
+					arg4, err := ec.unmarshalOString2ᚖstring(ctx, "dc")
+					if err != nil {
+						var zeroVal *string
+						return zeroVal, err
+					}
+					arg9, err := ec.unmarshalOString2ᚖstring(ctx, "vd")
+					if err != nil {
+						var zeroVal *string
+						return zeroVal, err
+					}
+					if ec.Directives.Probe == nil {
+						var zeroVal *string
+						return zeroVal, errors.New("directive probe is not implemented")
+					}
+					return ec.Directives.Probe(ctx, obj, directive0, arg0, nil, nil, nil, arg4, nil, nil, nil, nil, arg9, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+				}
+
+				tmp, err := directive1(ctx)
 				if err != nil {
-					var zeroVal *string
-					return zeroVal, err
+					return it, graphql.ErrorOnPath(ctx, err)
 				}
-				arg4, err := ec.unmarshalOString2ᚖstring(ctx, "dc")
-				if err != nil {
-					var zeroVal *string
-					return zeroVal, err
+				if data, ok := tmp.(*string); ok {
+					it.V = data
+				} else if tmp == nil {
+					it.V = nil
+				} else {
+					err := fmt.Errorf(`unexpected type %T from directive, should be *string`, tmp)
+					return it, graphql.ErrorOnPath(ctx, err)
 				}
-				arg9, err := ec.unmarshalOString2ᚖstring(ctx, "vd")
-				if err != nil {
-					var zeroVal *string
-					return zeroVal, err
-				}
-				if ec.Directives.Probe == nil {
-					var zeroVal *string
-					return zeroVal, errors.New("directive probe is not implemented")
-				}
-				return ec.Directives.Probe(ctx, obj, directive0, arg0, nil, nil, nil, arg4, nil, nil, nil, nil, arg9, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 			}
+		}
+	}
+	if !graphql.IsVariableCoercion(ctx) {
+		// Execute INPUT_OBJECT level directives (e.g., @oneOf, @directive3)
+		// These run after all fields have been unmarshaled
+		directive0 := func(ctx context.Context) (any, error) { return it, nil }
 
-			tmp, err := directive1(ctx)
+		directive1 := func(ctx context.Context) (any, error) {
+			arg2, err := ec.unmarshalOString2ᚖstring(ctx, "m")
 			if err != nil {
 				return it, graphql.ErrorOnPath(ctx, err)
 			}
-			if data, ok := tmp.(*string); ok {
-				it.V = data
-			} else if tmp == nil {
-				it.V = nil
-			} else {
-				err := fmt.Errorf(`unexpected type %T from directive, should be *string`, tmp)
+			arg3, err := ec.unmarshalOString2ᚖstring(ctx, "i")
+			if err != nil {
 				return it, graphql.ErrorOnPath(ctx, err)
 			}
+			arg4, err := ec.unmarshalOString2ᚖstring(ctx, "dc")
+			if err != nil {
+				return it, graphql.ErrorOnPath(ctx, err)
+			}
+			if ec.Directives.Probe == nil {
+				return it, graphql.ErrorOnPath(ctx, errors.New("directive probe is not implemented"))
+			}
+			return ec.Directives.Probe(ctx, asMap, directive0, nil, nil, arg2, arg3, arg4, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
 		}
-	}
-	// Execute INPUT_OBJECT level directives (e.g., @oneOf, @directive3)
-	// These run after all fields have been unmarshaled
-	directive0 := func(ctx context.Context) (any, error) { return it, nil }
 
-	directive1 := func(ctx context.Context) (any, error) {
-		arg2, err := ec.unmarshalOString2ᚖstring(ctx, "m")
+		tmp, err := directive1(ctx)
 		if err != nil {
 			return it, graphql.ErrorOnPath(ctx, err)
 		}
-		arg3, err := ec.unmarshalOString2ᚖstring(ctx, "i")
-		if err != nil {
-			return it, graphql.ErrorOnPath(ctx, err)
+		if data, ok := tmp.(ProbeInput); ok {
+			return data, nil
 		}
-		arg4, err := ec.unmarshalOString2ᚖstring(ctx, "dc")
-		if err != nil {
-			return it, graphql.ErrorOnPath(ctx, err)
-		}
-		if ec.Directives.Probe == nil {
-			return it, graphql.ErrorOnPath(ctx, errors.New("directive probe is not implemented"))
-		}
-		return ec.Directives.Probe(ctx, asMap, directive0, nil, nil, arg2, arg3, arg4, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+		return it, graphql.ErrorOnPath(ctx, fmt.Errorf(`unexpected type %T from INPUT_OBJECT directive, should be ProbeInput`, tmp))
 	}
-
-	tmp, err := directive1(ctx)
-	if err != nil {
-		return it, graphql.ErrorOnPath(ctx, err)
-	}
-	if data, ok := tmp.(ProbeInput); ok {
-		return data, nil
-	}
-	return it, graphql.ErrorOnPath(ctx, fmt.Errorf(`unexpected type %T from INPUT_OBJECT directive, should be ProbeInput`, tmp))
+	return it, nil
 }
 
 // UnmarshalProbeInput unmarshals raw into the ProbeInput input type, using the
@@ -2728,3 +2743,7 @@ func (ec *executionContext) marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgen�
 }
 
 // endregion ***************************** type.gotpl *****************************
+
+// region    ************************** variables.gotpl ***************************
+
+// endregion ************************** variables.gotpl ***************************

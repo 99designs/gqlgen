@@ -1,0 +1,306 @@
+{{- if .NeedsVariableCoercion -}}
+func {{$.FuncReceiver}}coerceOperationVariables(ctx context.Context{{if $.Config.UseFunctionSyntaxForExecutionContext}}, ec *executionContext{{end}}) error {
+	opCtx := graphql.GetOperationContext(ctx)
+	if opCtx.Operation == nil || len(opCtx.Operation.VariableDefinitions) == 0 {
+		return nil
+	}
+
+	ctx = graphql.WithVariableCoercion(ctx)
+	used := map[string]struct{}{}
+	visited := map[string]bool{}
+
+	if err := {{$.ECDot}}coerceDirectiveVariables(ctx, {{$.ECArg}}opCtx.Operation.Directives, opCtx.Variables, used); err != nil {
+		return err
+	}
+
+	var root string
+	switch opCtx.Operation.Operation {
+	case ast.Query:
+		if parsedSchema.Query != nil {
+			root = parsedSchema.Query.Name
+		}
+	case ast.Mutation:
+		if parsedSchema.Mutation != nil {
+			root = parsedSchema.Mutation.Name
+		}
+	case ast.Subscription:
+		if parsedSchema.Subscription != nil {
+			root = parsedSchema.Subscription.Name
+		}
+	}
+	if err := {{$.ECDot}}coerceSelectionVariables(ctx, {{$.ECArg}}root, opCtx.Operation.SelectionSet, opCtx, used, visited); err != nil {
+		return err
+	}
+
+	for _, def := range opCtx.Operation.VariableDefinitions {
+		if _, seen := used[def.Variable]; seen {
+			continue
+		}
+		raw, ok := opCtx.Variables[def.Variable]
+		if !ok || raw == nil {
+			continue
+		}
+		varCtx := graphql.WithPathContext(ctx, graphql.NewPathWithField("variable"))
+		varCtx = graphql.WithPathContext(varCtx, graphql.NewPathWithField(def.Variable))
+		if err := {{$.ECDot}}coerceDeclaredVariable(varCtx, {{$.ECArg}}def.Type, raw); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func {{$.FuncReceiver}}coerceSelectionVariables(
+	ctx context.Context,
+	{{$.ECFuncParam}}parentType string,
+	selSet ast.SelectionSet,
+	opCtx *graphql.OperationContext,
+	used map[string]struct{},
+	visited map[string]bool,
+) error {
+	for _, sel := range selSet {
+		switch sel := sel.(type) {
+		case *ast.Field:
+			if err := {{$.ECDot}}coerceDirectiveVariables(ctx, {{$.ECArg}}sel.Directives, opCtx.Variables, used); err != nil {
+				return err
+			}
+			if err := {{$.ECDot}}coerceFieldArgumentVariables(ctx, {{$.ECArg}}parentType, sel, opCtx.Variables, used); err != nil {
+				return err
+			}
+			nextType := parentType
+			if def := parsedSchema.Types[parentType]; def != nil {
+				if field := def.Fields.ForName(sel.Name); field != nil {
+					nextType = field.Type.Name()
+				}
+			}
+			if err := {{$.ECDot}}coerceSelectionVariables(ctx, {{$.ECArg}}nextType, sel.SelectionSet, opCtx, used, visited); err != nil {
+				return err
+			}
+		case *ast.InlineFragment:
+			if err := {{$.ECDot}}coerceDirectiveVariables(ctx, {{$.ECArg}}sel.Directives, opCtx.Variables, used); err != nil {
+				return err
+			}
+			nextType := parentType
+			if sel.TypeCondition != "" {
+				nextType = sel.TypeCondition
+			}
+			if err := {{$.ECDot}}coerceSelectionVariables(ctx, {{$.ECArg}}nextType, sel.SelectionSet, opCtx, used, visited); err != nil {
+				return err
+			}
+		case *ast.FragmentSpread:
+			if err := {{$.ECDot}}coerceDirectiveVariables(ctx, {{$.ECArg}}sel.Directives, opCtx.Variables, used); err != nil {
+				return err
+			}
+			if _, seen := visited[sel.Name]; seen {
+				continue
+			}
+			visited[sel.Name] = true
+			fragment := opCtx.Doc.Fragments.ForName(sel.Name)
+			if fragment == nil {
+				continue
+			}
+			nextType := parentType
+			if fragment.TypeCondition != "" {
+				nextType = fragment.TypeCondition
+			}
+			if err := {{$.ECDot}}coerceSelectionVariables(ctx, {{$.ECArg}}nextType, fragment.SelectionSet, opCtx, used, visited); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func {{$.FuncReceiver}}coerceFieldArgumentVariables(
+	ctx context.Context,
+	{{$.ECFuncParam}}parentType string,
+	field *ast.Field,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	switch parentType {
+	{{- range $object := .Objects }}
+		{{- $hasArgs := false }}
+		{{- range $object.Fields }}
+			{{- if .Args }}
+				{{- $hasArgs = true }}
+			{{- end }}
+		{{- end }}
+		{{- if $hasArgs }}
+	case {{ $object.Name | quote }}:
+		switch field.Name {
+			{{- range $field := $object.Fields }}
+				{{- if $field.Args }}
+		case {{ $field.Name | quote }}:
+			for _, arg := range field.Arguments {
+				switch arg.Name {
+					{{- range $arg := $field.Args }}
+				case {{ $arg.Name | quote }}:
+					if err := {{$.ECDot}}coerce{{ $arg.TypeReference.UniquenessKey }}(ctx, {{$.ECArg}}arg.Value, vars, used); err != nil {
+						return err
+					}
+					{{- end }}
+				}
+			}
+			return nil
+				{{- end }}
+			{{- end }}
+		}
+		return nil
+		{{- end }}
+	{{- end }}
+	}
+
+	if def := parsedSchema.Types[parentType]; def != nil && (def.Kind == ast.Interface || def.Kind == ast.Union) {
+		for _, impl := range parsedSchema.GetPossibleTypes(def) {
+			if impl.Fields.ForName(field.Name) == nil {
+				continue
+			}
+			if err := {{$.ECDot}}coerceFieldArgumentVariables(ctx, {{$.ECArg}}impl.Name, field, vars, used); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func {{$.FuncReceiver}}coerceDirectiveVariables(
+	ctx context.Context,
+	{{$.ECFuncParam}}directives ast.DirectiveList,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	for _, dir := range directives {
+		switch dir.Name {
+		{{- range $directive := .SortedDirectivesForCoercion }}
+		case {{ $directive.Name | quote }}:
+			for _, arg := range dir.Arguments {
+				switch arg.Name {
+				{{- range $arg := $directive.Args }}
+				case {{ $arg.Name | quote }}:
+					if err := {{$.ECDot}}coerce{{ $arg.TypeReference.UniquenessKey }}(ctx, {{$.ECArg}}arg.Value, vars, used); err != nil {
+						return err
+					}
+				{{- end }}
+				}
+			}
+		{{- end }}
+		}
+	}
+	return nil
+}
+
+func variableValueForCoercion(vars map[string]any, used map[string]struct{}, name string) (any, bool) {
+	used[name] = struct{}{}
+	raw, ok := vars[name]
+	if !ok || raw == nil {
+		return nil, false
+	}
+	return raw, true
+}
+
+func withVariablePath(ctx context.Context, name string) context.Context {
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("variable"))
+	return graphql.WithPathContext(ctx, graphql.NewPathWithField(name))
+}
+
+{{- range $type := .SortedReferencedTypes }}
+	{{- if $type.UnmarshalFunc }}
+func {{$.FuncReceiver}}coerce{{ $type.UniquenessKey }}(
+	ctx context.Context,
+	{{$.ECFuncParam}}value *ast.Value,
+	vars map[string]any,
+	used map[string]struct{},
+) error {
+	if value == nil {
+		return nil
+	}
+	if value.Kind == ast.Variable {
+		raw, ok := variableValueForCoercion(vars, used, value.Raw)
+		if !ok {
+			return nil
+		}
+		_, err := {{$.ECDot}}{{ $type.UnmarshalFunc }}(withVariablePath(ctx, value.Raw), {{$.ECArg}}raw)
+		return err
+	}
+		{{- if or $type.IsSlice $type.IsPtrToSlice }}
+	if value.Kind == ast.ListValue {
+		for _, child := range value.Children {
+			if err := {{$.ECDot}}coerce{{ $type.Elem.UniquenessKey }}(ctx, {{$.ECArg}}child.Value, vars, used); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return {{$.ECDot}}coerce{{ $type.Elem.UniquenessKey }}(ctx, {{$.ECArg}}value, vars, used)
+		{{- else if eq $type.Definition.Kind "INPUT_OBJECT" }}
+			{{- $input := $.Inputs.ByName $type.Definition.Name }}
+			{{- if $input }}
+	if value.Kind != ast.ObjectValue {
+		return nil
+	}
+	for _, child := range value.Children {
+		switch child.Name {
+				{{- range $field := $input.Fields }}
+		case {{ $field.Name | quote }}:
+			if err := {{$.ECDot}}coerce{{ $field.TypeReference.UniquenessKey }}(ctx, {{$.ECArg}}child.Value, vars, used); err != nil {
+				return err
+			}
+				{{- end }}
+		}
+	}
+			{{- end }}
+	return nil
+		{{- else }}
+	return nil
+		{{- end }}
+}
+	{{- end }}
+{{- end }}
+
+func {{$.FuncReceiver}}coerceDeclaredVariable(ctx context.Context, {{$.ECFuncParam}}typ *ast.Type, val any) error {
+	if typ == nil || val == nil {
+		return nil
+	}
+	if typ.Elem != nil {
+		for i, item := range graphql.CoerceList(val) {
+			itemCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+			if err := {{$.ECDot}}coerceDeclaredVariable(itemCtx, {{$.ECArg}}typ.Elem, item); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	switch typ.Name() {
+	case "Int", "Float", "String", "Boolean", "ID":
+		return nil
+	}
+	{{- range $input := .Inputs }}
+		{{- $unmarshal := "" }}
+		{{- range $ref := $.SortedReferencedTypes }}
+			{{- if and $ref.UnmarshalFunc (not $ref.GQL.Elem) (eq $ref.Definition.Name $input.Name) }}
+				{{- $unmarshal = $ref.UnmarshalFunc }}
+			{{- end }}
+		{{- end }}
+		{{- if $unmarshal }}
+	if typ.Name() == {{ $input.Name | quote }} {
+		_, err := {{$.ECDot}}{{ $unmarshal }}(ctx, {{$.ECArg}}val)
+		return err
+	}
+		{{- else if not $input.HasUnmarshal }}
+	if typ.Name() == {{ $input.Name | quote }} {
+		_, err := {{$.ECDot}}unmarshalInput{{ $input.Name }}(ctx, {{$.ECArg}}val)
+		return err
+	}
+		{{- end }}
+	{{- end }}
+	{{- range $ref := .SortedReferencedTypes }}
+		{{- if and $ref.UnmarshalFunc (not $ref.GQL.Elem) (ne $ref.Definition.Kind "INPUT_OBJECT") }}
+	if typ.Name() == {{ $ref.Definition.Name | quote }} {
+		_, err := {{$.ECDot}}{{ $ref.UnmarshalFunc }}(ctx, {{$.ECArg}}val)
+		return err
+	}
+		{{- end }}
+	{{- end }}
+	return nil
+}
+{{- end }}

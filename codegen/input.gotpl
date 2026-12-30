@@ -39,6 +39,26 @@
 					{{- $lhs = (printf "it[%q]" $field.Name) }}
 				{{- end }}
 				ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField({{$field.Name|quote}}))
+				{{- if or $field.ImplDirectives $field.IsResolver }}
+				if graphql.IsVariableCoercion(ctx) {
+					{{- if $field.IsResolver }}
+					_, err := {{$.ECDot}}{{ $field.TypeReference.UnmarshalFunc }}(ctx, {{$.ECArg}}v)
+					if err != nil {
+						return {{$it}}, err
+					}
+					{{- else }}
+					data, err := {{$.ECDot}}{{ $field.TypeReference.UnmarshalFunc }}(ctx, {{$.ECArg}}v)
+					if err != nil {
+						return {{$it}}, err
+					}
+						{{- if $field.TypeReference.IsOmittable }}
+							{{ $lhs }} = graphql.OmittableOf(data)
+						{{- else }}
+							{{ $lhs }} = data
+						{{- end }}
+					{{- end }}
+				} else {
+				{{- end }}
 				{{- if $field.ImplDirectives }}
 					directive0 := func(ctx context.Context) (any, error) { return {{$.ECDot}}{{ $field.TypeReference.UnmarshalFunc }}(ctx, {{$.ECArg}}v) }
 					{{ template "implDirectives" ($.ImplDirectivesCtx $field) }}
@@ -96,11 +116,15 @@
 						{{- end }}
 					{{- end }}
 				{{- end }}
+				{{- if or $field.ImplDirectives $field.IsResolver }}
+				}
+				{{- end }}
 			{{- end }}
 			}
 		}
 
 		{{- if $input.InputObjectDirectives }}
+		if !graphql.IsVariableCoercion(ctx) {
 		// Execute INPUT_OBJECT level directives (e.g., @oneOf, @directive3)
 		// These run after all fields have been unmarshaled
 		directive0 := func(ctx context.Context) (any, error) { return {{$it}}, nil }
@@ -113,9 +137,9 @@
 			return data, nil
 		}
 		return {{$it}}, graphql.ErrorOnPath(ctx, fmt.Errorf(`unexpected type %T from INPUT_OBJECT directive, should be {{ if $input.PointersInUnmarshalInput }}*{{ end }}{{$input.Type | ref}}`, tmp))
-		{{- else }}
-		return {{$it}}, nil
+		}
 		{{- end }}
+		return {{$it}}, nil
 	}
 
 	{{- if not $.Config.OmitTypedInputUnmarshalers }}
@@ -134,4 +158,3 @@
 	{{- end }}
 	{{- end }}
 {{ end }}
-

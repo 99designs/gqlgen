@@ -1,0 +1,37 @@
+# Variable values of custom scalars, inputs with UnmarshalGQL and Int bound to
+# int32 are coerced before the operation runs. Uses Strict from arguments.graphql,
+# Coordinates from input_unmarshaler.graphql, IntWidths from int_widths.graphql,
+# CtxMaybe from function_scalars.graphql and CoerceInput from input_coercion.graphql.
+scalar PathScalar
+
+input MixedStrictInput {
+  a: Strict
+  b: Strict
+}
+
+directive @ignoreInvalidInput on INPUT_FIELD_DEFINITION
+
+input IgnoredInvalidInput {
+  value: Strict @ignoreInvalidInput
+}
+
+interface WidthIface {
+  width(n: Int!): Int!
+}
+
+type WidthWide implements WidthIface {
+  width(n: Int!): Int!
+}
+
+type WidthNarrow implements WidthIface {
+  width(n: Int!): Int!
+}
+
+extend type Query {
+  strictList(values: [Strict!]): String
+  mixedStrict(input: MixedStrictInput): String
+  nestedStrict(input: CoerceInput): String
+  pathScalar(v: PathScalar): String
+  ignoredInvalid(input: IgnoredInvalidInput): String
+  widthIface: WidthIface!
+}

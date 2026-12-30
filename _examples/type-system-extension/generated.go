@@ -99,6 +99,10 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	return 0, false
 }
 
+func (e *executableSchema) CoerceVariables(ctx context.Context) error {
+	return nil
+}
+
 func (e *executableSchema) complexityMyMutation(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	switch field {
 	case "createTodo":
@@ -1516,25 +1520,28 @@ func (ec *executionContext) unmarshalInputTodoInput(ctx context.Context, obj any
 			it.Text = data
 		}
 	}
-	// Execute INPUT_OBJECT level directives (e.g., @oneOf, @directive3)
-	// These run after all fields have been unmarshaled
-	directive0 := func(ctx context.Context) (any, error) { return it, nil }
+	if !graphql.IsVariableCoercion(ctx) {
+		// Execute INPUT_OBJECT level directives (e.g., @oneOf, @directive3)
+		// These run after all fields have been unmarshaled
+		directive0 := func(ctx context.Context) (any, error) { return it, nil }
 
-	directive1 := func(ctx context.Context) (any, error) {
-		if ec.Directives.InputLogging == nil {
-			return it, graphql.ErrorOnPath(ctx, errors.New("directive inputLogging is not implemented"))
+		directive1 := func(ctx context.Context) (any, error) {
+			if ec.Directives.InputLogging == nil {
+				return it, graphql.ErrorOnPath(ctx, errors.New("directive inputLogging is not implemented"))
+			}
+			return ec.Directives.InputLogging(ctx, asMap, directive0)
 		}
-		return ec.Directives.InputLogging(ctx, asMap, directive0)
-	}
 
-	tmp, err := directive1(ctx)
-	if err != nil {
-		return it, graphql.ErrorOnPath(ctx, err)
+		tmp, err := directive1(ctx)
+		if err != nil {
+			return it, graphql.ErrorOnPath(ctx, err)
+		}
+		if data, ok := tmp.(TodoInput); ok {
+			return data, nil
+		}
+		return it, graphql.ErrorOnPath(ctx, fmt.Errorf(`unexpected type %T from INPUT_OBJECT directive, should be TodoInput`, tmp))
 	}
-	if data, ok := tmp.(TodoInput); ok {
-		return data, nil
-	}
-	return it, graphql.ErrorOnPath(ctx, fmt.Errorf(`unexpected type %T from INPUT_OBJECT directive, should be TodoInput`, tmp))
+	return it, nil
 }
 
 // UnmarshalTodoInput unmarshals raw into the TodoInput input type, using the
@@ -2456,3 +2463,7 @@ func (ec *executionContext) marshalO__Type2ᚖgithubᚗcomᚋ99designsᚋgqlgen�
 }
 
 // endregion ***************************** type.gotpl *****************************
+
+// region    ************************** variables.gotpl ***************************
+
+// endregion ************************** variables.gotpl ***************************

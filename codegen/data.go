@@ -3,6 +3,7 @@ package codegen
 import (
 	"errors"
 	"fmt"
+	"go/types"
 	"maps"
 	"os"
 	"path/filepath"
@@ -49,6 +50,35 @@ type Data struct {
 
 	// cachedBatchFieldTypes is populated on first use by batchFieldTypes.
 	cachedBatchFieldTypes map[string]bool
+}
+
+// SortedReferencedTypes returns ReferencedTypes in uniqueness-key order so
+// generated switches and helpers stay stable across runs.
+func (d *Data) SortedReferencedTypes() []*config.TypeReference {
+	keys := slices.Sorted(maps.Keys(d.ReferencedTypes))
+	out := make([]*config.TypeReference, 0, len(keys))
+	for _, key := range keys {
+		out = append(out, d.ReferencedTypes[key])
+	}
+	return out
+}
+
+// SortedDirectivesForCoercion returns directives that have arguments, in name
+// order, for the generated variable-coercion walk.
+func (d *Data) SortedDirectivesForCoercion() []*Directive {
+	src := d.AllDirectives
+	if len(src) == 0 {
+		src = d.Directives()
+	}
+	names := slices.Sorted(maps.Keys(src))
+	out := make([]*Directive, 0, len(names))
+	for _, name := range names {
+		dir := src[name]
+		if dir != nil && len(dir.Args) > 0 {
+			out = append(out, dir)
+		}
+	}
+	return out
 }
 
 func (d *Data) HasEmbeddableSources() bool {
@@ -624,4 +654,240 @@ func (b *builder) injectIntrospectionRoots(s *Data) error {
 	}
 
 	return nil
+}
+
+// NeedsVariableCoercion reports whether generated CoerceVariables must walk the
+// operation. gqlparser already coerces the default bindings of Int, Float,
+// String, Boolean and ID; the walk is required when the schema can reject a
+// value the parser accepted.
+func (d *Data) NeedsVariableCoercion() bool {
+	if d == nil || d.Schema == nil {
+		return false
+	}
+	for _, schemaType := range d.Schema.Types {
+		if schemaType.Kind == ast.Scalar && !isGraphQLBuiltinScalar(schemaType.Name) {
+			return true
+		}
+	}
+	if slices.ContainsFunc(d.Inputs, objectHasGQLUnmarshaler) {
+		return true
+	}
+	for _, ref := range d.ReferencedTypes {
+		if d.typeRefNeedsVariableCoercion(ref) {
+			return true
+		}
+	}
+	return false
+}
+
+func isGraphQLBuiltinScalar(name string) bool {
+	switch name {
+	case "Int", "Float", "String", "Boolean", "ID":
+		return true
+	default:
+		return false
+	}
+}
+
+func objectHasGQLUnmarshaler(obj *Object) bool {
+	if obj == nil {
+		return false
+	}
+	return typeHasGQLUnmarshaler(obj.Type)
+}
+
+func typeHasGQLUnmarshaler(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+	t = types.Unalias(t)
+	if ptr, ok := t.(*types.Pointer); ok {
+		t = types.Unalias(ptr.Elem())
+	}
+	named, ok := t.(*types.Named)
+	if !ok {
+		return false
+	}
+	for method := range types.NewMethodSet(types.NewPointer(named)).Methods() {
+		name := method.Obj().Name()
+		if name == "UnmarshalGQL" || name == "UnmarshalGQLContext" {
+			return true
+		}
+	}
+	return false
+}
+
+func (d *Data) typeRefNeedsVariableCoercion(ref *config.TypeReference) bool {
+	if ref == nil || ref.Definition == nil {
+		return false
+	}
+	switch ref.Definition.Kind {
+	case ast.Scalar:
+		if !isGraphQLBuiltinScalar(ref.Definition.Name) {
+			return true
+		}
+		if ref.IsMarshaler || typeHasGQLUnmarshaler(ref.GO) {
+			return true
+		}
+		if ref.Unmarshaler != nil && !isDefaultGraphQLUnmarshaler(ref.Unmarshaler) {
+			return true
+		}
+		return builtinScalarBindingNeedsCoercion(ref)
+	case ast.InputObject:
+		return ref.IsMarshaler || ref.Unmarshaler != nil || typeHasGQLUnmarshaler(ref.GO)
+	case ast.Enum:
+		return d.enumBindingNeedsVariableCoercion(ref)
+	default:
+		return false
+	}
+}
+
+func (d *Data) enumBindingNeedsVariableCoercion(ref *config.TypeReference) bool {
+	if ref.HasEnumValues() {
+		return false
+	}
+	if !ref.IsMarshaler && !typeHasGQLUnmarshaler(ref.GO) {
+		return false
+	}
+	return !d.isGeneratedEnumModel(ref)
+}
+
+func (d *Data) isGeneratedEnumModel(ref *config.TypeReference) bool {
+	if d == nil || d.Config == nil || ref == nil || ref.Definition == nil {
+		return false
+	}
+	named := namedVariableCoercionType(ref.GO)
+	if named == nil || named.Obj() == nil || named.Obj().Pkg() == nil {
+		return false
+	}
+	if named.Obj().Name() != ref.Definition.Name {
+		return false
+	}
+	if named.Obj().Pkg().Path() != d.Config.Model.ImportPath() {
+		return false
+	}
+	return d.enumUnmarshalerDefinedInModelFile(named)
+}
+
+func (d *Data) enumUnmarshalerDefinedInModelFile(named *types.Named) bool {
+	if d.Config.Packages == nil || !d.Config.Model.IsDefined() {
+		return false
+	}
+	pkg := d.Config.Packages.Load(d.Config.Model.ImportPath())
+	if pkg == nil || pkg.Fset == nil {
+		return false
+	}
+	modelFile := filepath.Base(d.Config.Model.Filename)
+	found := false
+	for method := range types.NewMethodSet(types.NewPointer(named)).Methods() {
+		name := method.Obj().Name()
+		if name != "UnmarshalGQL" && name != "UnmarshalGQLContext" {
+			continue
+		}
+		found = true
+		if filepath.Base(pkg.Fset.Position(method.Obj().Pos()).Filename) != modelFile {
+			return false
+		}
+	}
+	return found
+}
+
+func namedVariableCoercionType(t types.Type) *types.Named {
+	t = unwrapVariableCoercionType(t)
+	named, _ := t.(*types.Named)
+	return named
+}
+
+func isDefaultGraphQLUnmarshaler(fn *types.Func) bool {
+	if fn == nil || fn.Pkg() == nil {
+		return false
+	}
+	if fn.Pkg().Path() != "github.com/99designs/gqlgen/graphql" {
+		return false
+	}
+	switch fn.Name() {
+	case "UnmarshalInt", "UnmarshalInt32", "UnmarshalInt64",
+		"UnmarshalFloat", "UnmarshalFloatContext",
+		"UnmarshalString", "UnmarshalBoolean", "UnmarshalID":
+		return true
+	default:
+		return false
+	}
+}
+
+func builtinScalarBindingNeedsCoercion(ref *config.TypeReference) bool {
+	goType := unwrapVariableCoercionType(ref.GO)
+	if goType == nil {
+		return true
+	}
+	switch ref.Definition.Name {
+	case "Int":
+		return intBindingNeedsCoercion(goType)
+	case "Float":
+		return !goTypeHasBasicKind(goType, types.Float64)
+	case "String", "ID":
+		return !goTypeHasBasicKind(goType, types.String)
+	case "Boolean":
+		return !goTypeHasBasicKind(goType, types.Bool)
+	default:
+		return true
+	}
+}
+
+func intBindingNeedsCoercion(goType types.Type) bool {
+	basic := goBasicType(goType)
+	if basic == nil || basic.Info()&types.IsInteger == 0 {
+		return true
+	}
+	if basic.Info()&types.IsUnsigned != 0 {
+		return true
+	}
+	switch basic.Kind() {
+	case types.Int64:
+		return false
+	case types.Int:
+		return strconv.IntSize < 64
+	default:
+		return true
+	}
+}
+
+func unwrapVariableCoercionType(t types.Type) types.Type {
+	for t != nil {
+		t = types.Unalias(t)
+		switch u := t.(type) {
+		case *types.Pointer:
+			t = u.Elem()
+		case *types.Slice:
+			t = u.Elem()
+		case *types.Array:
+			t = u.Elem()
+		case *types.Named:
+			if u.Origin().String() == "github.com/99designs/gqlgen/graphql.Omittable[T any]" {
+				t = u.TypeArgs().At(0)
+				continue
+			}
+			return t
+		default:
+			return t
+		}
+	}
+	return nil
+}
+
+func goBasicType(t types.Type) *types.Basic {
+	t = unwrapVariableCoercionType(t)
+	if t == nil {
+		return nil
+	}
+	if named, ok := t.(*types.Named); ok {
+		t = named.Underlying()
+	}
+	basic, _ := t.(*types.Basic)
+	return basic
+}
+
+func goTypeHasBasicKind(t types.Type, kind types.BasicKind) bool {
+	basic := goBasicType(t)
+	return basic != nil && basic.Kind() == kind
 }

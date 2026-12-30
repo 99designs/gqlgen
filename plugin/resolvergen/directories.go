@@ -331,20 +331,14 @@ func (p *resolverPackages) forward(
 	if p.cfg.Resolver.OmitResolverEmbedding {
 		root = "r"
 	}
-	return &Resolver{
-		Object: o,
-		Field:  f,
-		ImplementationRender: func(string, *codegen.Field) string {
-			signature := f.ShortResolverDeclaration()
-			if f.IsBatch() {
-				signature = f.ShortBatchResolverDeclaration()
-			}
-			return fmt.Sprintf("return r.%s.%s.%s.%s().%s(%s)",
-				root, directoryResolversType, pkg.field,
-				templates.UcFirst(o.Name), f.GoFieldName, strings.Join(paramNames(signature), ", "),
-			)
-		},
+	resolver := &Resolver{Object: o, Field: f}
+	resolver.ImplementationRender = func(string, *codegen.Field) string {
+		return fmt.Sprintf("return r.%s.%s.%s.%s().%s(%s)",
+			root, directoryResolversType, pkg.field, templates.UcFirst(o.Name), f.GoFieldName,
+			strings.Join(paramNames(resolver.Signature()), ", "),
+		)
 	}
+	return resolver
 }
 
 func paramNames(signature string) []string {

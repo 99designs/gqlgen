@@ -18,14 +18,21 @@ func (r *queryResolver) Users(ctx context.Context) ([]*model.User, error) {
 	return store.Users(), nil
 }
 
-func (r *userResolver) Name(ctx context.Context, obj *model.User, upper bool) (string, error) {
+func (r *userResolver) Name(
+	ctx context.Context,
+	obj *model.User,
+	upper bool, // true if the client does not set it
+) (string, error) {
 	if upper {
 		return str.ToUpper(obj.Name), nil
 	}
 	return obj.Name, nil
 }
 
-func (r *userResolver) Todos(ctx context.Context, objs []*model.User) ([][]*model.Todo, error) {
+func (r *userResolver) Todos(
+	ctx context.Context,
+	objs []*model.User, // all users of one response
+) ([][]*model.Todo, error) {
 	todos := make([][]*model.Todo, len(objs))
 	for i, user := range objs {
 		todos[i] = []*model.Todo{{Text: print.Sprintf("%s-%d", str.ToLower(user.Name), 1)}}

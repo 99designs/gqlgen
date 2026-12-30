@@ -75,6 +75,7 @@ func TestGeneratePackagePerDirectory(t *testing.T) {
 	moved, err := os.ReadFile("graph/user/user.resolvers.go")
 	require.NoError(t, err)
 	require.Contains(t, string(moved), "// Users lists everybody.")
+	require.Contains(t, string(moved), "\tupper bool, // true if the client does not set it\n")
 
 	deps, err := exec.Command("go", "list", "-deps", "./graph/user", "./graph/todo").
 		CombinedOutput()
@@ -90,6 +91,9 @@ func TestGeneratePackagePerDirectory(t *testing.T) {
 	require.NoError(t, os.Rename("graph/schema/go-tasks", "graph/schema/tasks"))
 	generateAndQuery(t)
 	require.NoFileExists(t, "graph/go-tasks/todo.resolvers.go")
+	moved, err = os.ReadFile("graph/tasks/todo.resolvers.go")
+	require.NoError(t, err)
+	require.Contains(t, string(moved), "\tobjs []*model.User, // all users of one response\n")
 }
 
 // TestGeneratePackagePerDirectoryKeepsHelpers has helper methods with the names of GraphQL types that

@@ -165,7 +165,50 @@ func TestFederationVersion(t *testing.T) {
 		{"link with other version after it", []string{`extend schema ` + federation + `
 			@link(url: "https://example.com/owner/v1.0", import: ["@owner"])
 			@composeDirective(name: "@owner")`}, 2},
-		{"only another link", []string{`@link(url: "https://example.com/owner/v2.0")`}, 1},
+		{
+			"only another link",
+			[]string{`extend schema @link(url: "https://example.com/owner/v2.0")`},
+			1,
+		},
+		{
+			"federation 1",
+			[]string{`extend schema @link(url: "https://specs.apollo.dev/federation/v1.0")`},
+			1,
+		},
+		{
+			"newer major version",
+			[]string{`extend schema @link(url: "https://specs.apollo.dev/federation/v3.0")`},
+			2,
+		},
+		{
+			"unparsable version",
+			[]string{`extend schema @link(url: "https://specs.apollo.dev/federation/vX.0")`},
+			1,
+		},
+		{"schema definition", []string{`schema ` + federation + ` { query: Query }
+			type Query { a: Int }`}, 2},
+		{
+			"block string url",
+			[]string{`extend schema @link(url: """https://specs.apollo.dev/federation/v2.7""")`},
+			2,
+		},
+		{"federation 1 before federation 2", []string{
+			`extend schema @link(url: "https://specs.apollo.dev/federation/v1.0")`,
+			`extend schema ` + federation,
+		}, 2},
+		// Only an @link on the schema links a spec; the sources below merely mention the url.
+		{"in a comment", []string{`# extend schema ` + federation + `
+			type Query { a: Int }`}, 1},
+		{"in a description", []string{`"""
+			extend schema ` + federation + `
+			"""
+			type Query { a: Int }`}, 1},
+		{"commented out before the link", []string{`
+			# extend schema @link(url: "https://specs.apollo.dev/federation/v1.0")
+			extend schema ` + federation}, 2},
+		{"url argument of another directive", []string{`
+			type Query { a: Int @doc(url: "https://specs.apollo.dev/federation/v2.0") }`}, 1},
+		{"link on a type", []string{`type Query ` + federation + ` { a: Int }`}, 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -173,9 +216,21 @@ func TestFederationVersion(t *testing.T) {
 			for _, input := range tt.sources {
 				sources = append(sources, &ast.Source{Input: input})
 			}
-			require.Equal(t, tt.want, federationVersion(sources))
+			got, err := federationVersion(sources)
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func TestFederationVersionInvalidSchema(t *testing.T) {
+	sources := []*ast.Source{
+		{Name: "valid.graphql", Input: `type Query { a: Int }`},
+		{Name: "invalid.graphql", Input: `extend schema @link(url: `},
+	}
+
+	_, err := federationVersion(sources)
+	require.ErrorContains(t, err, "invalid.graphql")
 }
 
 // TestGenerateValidatesOutput pins the fact that Generate compiles what it generates.

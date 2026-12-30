@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"go/ast"
-	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -115,7 +114,7 @@ func (m *Plugin) generateSingleFile(data *codegen.Data) error {
 	var clashes []importClash
 	file.resolverImports, clashes = file.bodyImports(rewriter, data.Config.Packages)
 	for _, c := range clashes {
-		log.Print(c)
+		fmt.Fprintln(os.Stderr, c)
 	}
 	file.RemainingSource = rewriter.RemainingSource(file.name)
 
@@ -239,13 +238,6 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 	}
 	data.Config.Packages.LoadAllNames(
 		allImports...) // Preload all names in one Load call for performance reasons
-	for _, file := range files {
-		var clashes []importClash
-		file.resolverImports, clashes = file.bodyImports(rewriter, data.Config.Packages)
-		for _, c := range clashes {
-			log.Print(c)
-		}
-	}
 
 	newResolverTemplate := resolverTemplate
 	if data.Config.Resolver.ResolverTemplate != "" {
@@ -257,6 +249,11 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 			data.Config.Resolver.PreserveResolver {
 			// file already exists and config says not to update resolver
 			continue
+		}
+		var clashes []importClash
+		file.resolverImports, clashes = file.bodyImports(rewriter, data.Config.Packages)
+		for _, c := range clashes {
+			fmt.Fprintln(os.Stderr, c)
 		}
 		resolverBuild := &ResolverBuild{
 			File:                  file,

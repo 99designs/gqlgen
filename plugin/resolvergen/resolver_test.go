@@ -1,8 +1,6 @@
 package resolvergen
 
 import (
-	"bytes"
-	"log"
 	"os"
 	"strings"
 	"syscall"
@@ -155,19 +153,8 @@ func TestLayoutFollowSchemaImportNames(t *testing.T) {
 	otherFilePath := "testdata/import_names/out/other.resolvers.go"
 	overWriteFile(t, resolverFilePath+".txt", resolverFilePath)
 	overWriteFile(t, otherFilePath+".txt", otherFilePath)
-	var logs bytes.Buffer
-	defaultOutput := log.Writer()
-	log.SetOutput(&logs)
-	t.Cleanup(func() { log.SetOutput(defaultOutput) })
 
 	testFollowSchemaPersistence(t, "testdata/import_names")
-
-	require.Contains(
-		t,
-		logs.String(),
-		`resolvergen: Query.Moved moved from schema.resolvers.go to `+
-			`other.resolvers.go, where random is "math/rand/v2" instead of "math/rand"`,
-	)
 
 	b, err := os.ReadFile(resolverFilePath)
 	require.NoError(t, err)

@@ -12,8 +12,12 @@
 {{- else -}}
 // {{.FuncName}} is the requires populator for the {{.Entity.Def.Name}} entity.
 {{- end }}
-func (ec *executionContext) {{.FuncName}}(ctx context.Context, entity *{{.Entity.GetTypeInfo}}, reps map[string]any) error {
-	{{.Implementation}}
+func (ec *executionContext) {{.FuncName}}(ctx {{ lookupImport "context" }}.Context, entity *{{.Entity.GetTypeInfo}}, reps map[string]any) error {
+	{{- with .Implementation }}
+	{{ . }}
+	{{- else }}
+	panic({{ lookupImport "fmt" }}.Errorf("not implemented: {{ .FuncName }}"))
+	{{- end }}
 }
 {{ end }}
 

@@ -1,0 +1,11 @@
+package generated
+
+import (
+	"context"
+
+	"github.com/99designs/gqlgen/plugin/resolvergen/testdata/import_names/fmt"
+)
+
+func (ec *executionContext) PopulatePersonRequires(ctx context.Context, entity *Person, reps map[string]any) error {
+	return fmt.Error("own fmt")
+}

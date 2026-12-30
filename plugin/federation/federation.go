@@ -539,10 +539,9 @@ type Entity {
 }
 
 func (f *Federation) GenerateCode(data *codegen.Data) error {
-	// requires imports
+	// requires imports; the template looks up context and fmt itself, so a package of the
+	// same name in federation.requires.go can't clash with them.
 	requiresImports := make(map[string]bool, 0)
-	requiresImports["context"] = true
-	requiresImports["fmt"] = true
 
 	requiresEntities := make(map[string]*Entity, 0)
 
@@ -1289,7 +1288,6 @@ func (f *Federation) generateExplicitRequires(
 	// check for existing requires functions
 	type Populator struct {
 		FuncName       string
-		Exists         bool
 		Comment        string
 		Implementation string
 		Entity         *Entity
@@ -1316,14 +1314,6 @@ func (f *Federation) generateExplicitRequires(
 		populator.Implementation = strings.TrimSpace(
 			rewriter.GetMethodBody("executionContext", populator.FuncName),
 		)
-
-		if populator.Implementation == "" {
-			populator.Exists = false
-			populator.Implementation = fmt.Sprintf(
-				"panic(fmt.Errorf(\"not implemented: %v\"))",
-				populator.FuncName,
-			)
-		}
 		populators = append(populators, populator)
 	}
 

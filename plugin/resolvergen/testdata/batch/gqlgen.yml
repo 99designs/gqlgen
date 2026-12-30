@@ -1,0 +1,21 @@
+schema:
+  - "testdata/schema.graphql"
+
+exec:
+  filename: testdata/batch/out/ignored.go
+model:
+  filename: testdata/batch/out/generated.go
+resolver:
+  type: CustomResolverType
+  layout: follow-schema
+  dir: testdata/batch/out
+
+models:
+  Resolver:
+    model: github.com/99designs/gqlgen/plugin/resolvergen/testdata/batch/out.Resolver
+    fields:
+      name:
+        resolver: true
+        batch: true
+
+omit_gqlgen_version_in_file_notice: true

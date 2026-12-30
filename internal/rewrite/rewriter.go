@@ -5,7 +5,6 @@ import (
 	"cmp"
 	"fmt"
 	"go/ast"
-	"go/format"
 	"go/token"
 	"log"
 	"os"
@@ -130,20 +129,15 @@ func (r *Rewriter) GetPrevDecl(structname, methodname string) *ast.FuncDecl {
 	return nil
 }
 
-// PreserveSignature keeps a resolver's line breaks only while its signature
-// still matches the schema. An empty file set lets gofmt ignore the old layout.
-func (r *Rewriter) PreserveSignature(ft *ast.FuncType, generated string) string {
-	params := ft.Params
-	if r.pkg.Fset.Position(params.Opening).Line == r.pkg.Fset.Position(params.Closing).Line {
-		return generated
+// GetMethodSignature returns the parameters and results of the named method
+// exactly as written, from the opening parenthesis through the last result,
+// including line breaks and comments. It returns "" when no such method exists.
+func (r *Rewriter) GetMethodSignature(structname, methodname string) string {
+	d := r.GetPrevDecl(structname, methodname)
+	if d == nil {
+		return ""
 	}
-
-	var flat bytes.Buffer
-	err := format.Node(&flat, token.NewFileSet(), ft)
-	if err != nil || flat.String() != "func"+generated {
-		return generated
-	}
-	return r.getSource(params.Opening, ft.End())
+	return r.getSource(d.Type.Params.Opening, d.Type.End())
 }
 
 func (r *Rewriter) GetMethodComment(structname, methodname string) string {

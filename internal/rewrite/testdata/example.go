@@ -18,6 +18,15 @@ func (m *Foo) Method(arg int) {
 	// trailing comment
 }
 
+func (m *Foo) Multiline(
+	arg int, // the argument
+) (
+	n int,
+	err error,
+) {
+	return arg, nil
+}
+
 func (m *Foo) String() string {
 	var buf lol.Buffer
 	buf.WriteString(fmt.Sprintf("%d", m.Field))

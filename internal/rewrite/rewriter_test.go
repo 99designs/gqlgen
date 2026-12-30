@@ -31,6 +31,11 @@ func TestRewriter(t *testing.T) {
 	// trailing comment
 `, strings.ReplaceAll(body, "\r\n", "\n"))
 
+		sig := r.GetMethodSignature("Foo", "Multiline")
+		require.Equal(t, "(\n\targ int, // the argument\n) (\n\tn int,\n\terr error,\n)",
+			strings.ReplaceAll(sig, "\r\n", "\n"))
+		require.Empty(t, r.GetMethodSignature("Foo", "Missing"))
+
 		imps := r.ExistingImports("testdata/example.go")
 		require.Len(t, imps, 2)
 		assert.Equal(t, []Import{

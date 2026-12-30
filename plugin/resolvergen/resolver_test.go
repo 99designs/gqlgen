@@ -249,28 +249,95 @@ func TestClaimImports(t *testing.T) {
 	}
 }
 
-func TestMultilineResolverParameters(t *testing.T) {
-	const dir = "testdata/followschema"
-	const file = dir + "/out/schema.resolvers.go"
-	original, err := os.ReadFile(file)
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, os.WriteFile(file, original, 0o644)) })
+// TestKeepResolverSignature checks that regenerating keeps a resolver's
+// signature text, including line breaks, comments and the doc comment, while
+// the signature still matches the schema, and replaces it once it does not.
+// The rewriter needs an import path inside this module, so each case edits
+// its checked-in fixture in place and restores it afterwards.
+func TestKeepResolverSignature(t *testing.T) {
+	tests := map[string]struct {
+		dir  string // holds gqlgen.yml; generated code goes to dir/out
+		file string // resolver file to edit before generating
+		from string
+		to   string
+		want string
+	}{
+		"follow-schema multiline parameters": {
+			dir:  "testdata/followschema",
+			file: "out/schema.resolvers.go",
+			from: "Resolver(ctx context.Context) (_ *customresolver.Resolver, err error)",
+			to:   "Resolver(\n\tctx context.Context,\n) (_ *customresolver.Resolver, err error)",
+			want: "Resolver(\n\tctx context.Context,\n) (_ *customresolver.Resolver, err error)",
+		},
+		"follow-schema multiline results": {
+			dir:  "testdata/followschema",
+			file: "out/schema.resolvers.go",
+			from: "obj *customresolver.Resolver) (string, error)",
+			to:   "obj *customresolver.Resolver) (\n\tstring,\n\terror,\n)",
+			want: "obj *customresolver.Resolver) (\n\tstring,\n\terror,\n)",
+		},
+		"follow-schema stale parameter": {
+			dir:  "testdata/followschema",
+			file: "out/schema.resolvers.go",
+			from: "Name(ctx context.Context, obj *customresolver.Resolver)",
+			to:   "Name(\n\tctx context.Context,\n\told int,\n)",
+			want: "Name(ctx context.Context, obj *customresolver.Resolver)",
+		},
+		"single file multiline parameters": {
+			dir:  "testdata/singlefile",
+			file: "out/resolver.go",
+			from: "Name(ctx context.Context, obj *Resolver)",
+			to:   "Name(\n\tctx context.Context,\n\tobj *Resolver, // the parent\n)",
+			want: "Name(\n\tctx context.Context,\n\tobj *Resolver, // the parent\n)",
+		},
+		"batch multiline parameters and doc comment": {
+			dir:  "testdata/batch",
+			file: "out/schema.resolvers.go",
+			from: "// Name is the batch resolver for the name field.\n" +
+				"func (r *resolverCustomResolverType) Name(ctx context.Context, objs []*Resolver)",
+			to: "// Name loads every name in one call.\n" +
+				"func (r *resolverCustomResolverType) Name(\n\tctx context.Context,\n\tobjs []*Resolver,\n)",
+			want: "// Name loads every name in one call.\n" +
+				"func (r *resolverCustomResolverType) Name(\n\tctx context.Context,\n\tobjs []*Resolver,\n)",
+		},
+		"batch stale parameter": {
+			dir:  "testdata/batch",
+			file: "out/schema.resolvers.go",
+			from: "Name(ctx context.Context, objs []*Resolver)",
+			to:   "Name(\n\tctx context.Context,\n\tobjs []Resolver,\n)",
+			want: "Name(ctx context.Context, objs []*Resolver)",
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			file := tc.dir + "/" + tc.file
+			original, err := os.ReadFile(file)
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, os.WriteFile(file, original, 0o644)) })
 
-	// The first signature still matches the schema. The second has a stale argument.
-	const multiline = "Resolver(\n\tctx context.Context,\n)"
-	source := strings.Replace(string(original), "Resolver(ctx context.Context)", multiline, 1)
-	const name = "Name(ctx context.Context, obj *customresolver.Resolver)"
-	const stale = "Name(\n\tctx context.Context,\n\told int,\n)"
-	source = strings.Replace(source, name, stale, 1)
-	require.Contains(t, source, stale)
-	require.NoError(t, os.WriteFile(file, []byte(source), 0o644))
+			require.Contains(t, string(original), tc.from)
+			edited := strings.Replace(string(original), tc.from, tc.to, 1)
+			require.NoError(t, os.WriteFile(file, []byte(edited), 0o644))
 
-	testFollowSchemaPersistence(t, dir)
+			var outputs []string
+			for range 2 {
+				cfg, err := config.LoadConfig(tc.dir + "/gqlgen.yml")
+				require.NoError(t, err)
+				require.NoError(t, cfg.Init())
+				data, err := codegen.BuildData(cfg)
+				require.NoError(t, err)
+				require.NoError(t, (&Plugin{}).GenerateCode(data))
 
-	generated, err := os.ReadFile(file)
-	require.NoError(t, err)
-	require.Contains(t, string(generated), multiline+" (_ *customresolver.Resolver, err error)")
-	require.Contains(t, string(generated), name)
+				generated, err := os.ReadFile(file)
+				require.NoError(t, err)
+				outputs = append(outputs, string(generated))
+			}
+
+			require.Contains(t, outputs[0], tc.want)
+			require.Equal(t, outputs[0], outputs[1], "regenerating must not change the output")
+			assertNoErrors(t, "github.com/99designs/gqlgen/plugin/resolvergen/"+tc.dir+"/out")
+		})
+	}
 }
 
 func TestLayoutFollowSchemaWithCustomFilename(t *testing.T) {

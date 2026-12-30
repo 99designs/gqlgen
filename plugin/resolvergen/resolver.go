@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"text/template"
 
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
@@ -92,16 +91,20 @@ func (m *Plugin) generateSingleFile(data *codegen.Data) error {
 			implementation := strings.TrimSpace(rewriter.GetMethodBody(structName, f.GoFieldName))
 			if implementation != "" {
 				resolver := Resolver{
-					o,
-					f,
-					rewriter.GetPrevDecl(structName, f.GoFieldName),
-					comment,
-					implementation,
-					nil,
+					Object:            o,
+					Field:             f,
+					PrevDecl:          rewriter.GetPrevDecl(structName, f.GoFieldName),
+					Comment:           comment,
+					ImplementationStr: implementation,
+					prevSignature:     rewriter.GetMethodSignature(structName, f.GoFieldName),
 				}
 				file.Resolvers = append(file.Resolvers, &resolver)
 			} else {
-				resolver := Resolver{o, f, nil, "", `panic("not implemented")`, nil}
+				resolver := Resolver{
+					Object:            o,
+					Field:             f,
+					ImplementationStr: `panic("not implemented")`,
+				}
 				file.Resolvers = append(file.Resolvers, &resolver)
 			}
 		}
@@ -142,7 +145,6 @@ func (m *Plugin) generateSingleFile(data *codegen.Data) error {
 		Data:         resolverBuild,
 		Packages:     data.Config.Packages,
 		Template:     newResolverTemplate,
-		Funcs:        template.FuncMap{"preserveSignature": rewriter.PreserveSignature},
 		PruneOptions: data.Config.GetPruneOptions(),
 	})
 }
@@ -191,12 +193,12 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 			)
 			implementation := strings.TrimSpace(rewriter.GetMethodBody(structName, f.GoFieldName))
 			resolver := Resolver{
-				o,
-				f,
-				rewriter.GetPrevDecl(structName, f.GoFieldName),
-				comment,
-				implementation,
-				nil,
+				Object:            o,
+				Field:             f,
+				PrevDecl:          rewriter.GetPrevDecl(structName, f.GoFieldName),
+				Comment:           comment,
+				ImplementationStr: implementation,
+				prevSignature:     rewriter.GetMethodSignature(structName, f.GoFieldName),
 			}
 			var implExists bool
 			for _, p := range data.Plugins {
@@ -285,7 +287,6 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 			Data:         resolverBuild,
 			Packages:     data.Config.Packages,
 			Template:     newResolverTemplate,
-			Funcs:        template.FuncMap{"preserveSignature": rewriter.PreserveSignature},
 			PruneOptions: data.Config.GetPruneOptions(),
 		})
 		if err != nil {
@@ -534,6 +535,28 @@ type Resolver struct {
 	Comment              string
 	ImplementationStr    string
 	ImplementationRender func(prevImplementation string, r *codegen.Field) string
+
+	// prevSignature is the previous signature text, as GetMethodSignature
+	// returns it; "" when there is no previous declaration.
+	prevSignature string
+}
+
+// Signature returns the parameters and results of the resolver method. While
+// the previous declaration still has the signature the schema requires, it
+// returns the previous text, so line breaks and comments the user added
+// survive regeneration. Call it during template rendering: the generated
+// signature depends on the imports of the file being rendered.
+func (r *Resolver) Signature() string {
+	var generated string
+	switch {
+	case r.Field.IsBatch():
+		generated = r.Field.ShortBatchResolverDeclaration()
+	case r.PrevDecl != nil:
+		generated = r.Field.ShortResolverSignature(r.PrevDecl.Type)
+	default:
+		generated = r.Field.ShortResolverDeclaration()
+	}
+	return reuseSignature(r.prevSignature, generated)
 }
 
 func (r *Resolver) Implementation() string {

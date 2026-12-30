@@ -97,15 +97,16 @@ func (s *Imports) Reserve(path string, aliases ...string) (string, error) {
 		alias = aliases[0]
 	}
 
-	if existing := s.findByPath(path); existing != nil {
-		if existing.Alias == alias {
+	for _, existing := range s.imports {
+		if existing.Alias != alias {
+			continue
+		}
+		if existing.Path == path {
 			return "", nil
 		}
-		return "", errors.New("ambient import already exists")
-	}
-
-	if alias := s.findByAlias(alias); alias != nil {
-		return "", errors.New("ambient import collides on an alias")
+		if alias != "_" && alias != "." {
+			return "", errors.New("ambient import collides on an alias")
+		}
 	}
 
 	s.imports = append(s.imports, &Import{
@@ -164,7 +165,7 @@ func (s *Imports) LookupType(t types.Type) string {
 
 func (s Imports) findByPath(importPath string) *Import {
 	for _, imp := range s.imports {
-		if imp.Path == importPath {
+		if imp.Path == importPath && imp.Alias != "_" && imp.Alias != "." {
 			return imp
 		}
 	}

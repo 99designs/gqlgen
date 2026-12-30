@@ -1,6 +1,8 @@
 package resolvergen
 
 import (
+	"bytes"
+	"log"
 	"os"
 	"strings"
 	"syscall"
@@ -12,6 +14,8 @@ import (
 
 	"github.com/99designs/gqlgen/codegen"
 	"github.com/99designs/gqlgen/codegen/config"
+	"github.com/99designs/gqlgen/codegen/templates"
+	"github.com/99designs/gqlgen/internal/rewrite"
 )
 
 func TestResolverBuild_ResolverTypeDeclarations(t *testing.T) {
@@ -122,10 +126,10 @@ func TestLayoutSingleFileWithEnableRewrite(t *testing.T) {
 }
 
 func TestLayoutFollowSchema(t *testing.T) {
-	testFollowSchemaPersistence(t, "testdata/followschema")
-
 	resolverFilePath := "testdata/followschema/out/schema.resolvers.go"
 	overWriteFile(t, resolverFilePath+".txt", resolverFilePath)
+
+	testFollowSchemaPersistence(t, "testdata/followschema")
 
 	b, err := os.ReadFile(resolverFilePath)
 	require.NoError(t, err)
@@ -135,6 +139,114 @@ func TestLayoutFollowSchema(t *testing.T) {
 	require.Contains(t, source, "// Named return values are supported.")
 	require.Contains(t, source, "// CustomerResolverType.Name implementation")
 	require.Contains(t, source, "// AUserHelperFunction implementation")
+	for _, imp := range []string{
+		`stderrors "errors"`,
+		`f "fmt"`,
+		`"go/ast"`,
+		`_ "image/jpeg"`,
+		`_ "image/png"`,
+	} {
+		require.Contains(t, source, "\t"+imp+"\n")
+	}
+}
+
+func TestLayoutFollowSchemaImportNames(t *testing.T) {
+	resolverFilePath := "testdata/import_names/out/schema.resolvers.go"
+	otherFilePath := "testdata/import_names/out/other.resolvers.go"
+	overWriteFile(t, resolverFilePath+".txt", resolverFilePath)
+	overWriteFile(t, otherFilePath+".txt", otherFilePath)
+	var logs bytes.Buffer
+	defaultOutput := log.Writer()
+	log.SetOutput(&logs)
+	t.Cleanup(func() { log.SetOutput(defaultOutput) })
+
+	testFollowSchemaPersistence(t, "testdata/import_names")
+
+	require.Contains(
+		t,
+		logs.String(),
+		`resolvergen: Query.Moved moved from schema.resolvers.go to `+
+			`other.resolvers.go, where random is "math/rand/v2" instead of "math/rand"`,
+	)
+
+	b, err := os.ReadFile(resolverFilePath)
+	require.NoError(t, err)
+	for _, pkg := range []string{"context", "fmt"} {
+		require.Contains(
+			t,
+			string(b),
+			"\t\"github.com/99designs/gqlgen/plugin/resolvergen/testdata/import_names/"+pkg+"\"\n",
+		)
+	}
+
+	b, err = os.ReadFile(otherFilePath)
+	require.NoError(t, err)
+	for _, line := range []string{
+		`	random "math/rand/v2"`,
+		`	str "strings"`,
+		`	panic(fmt.Errorf("not implemented: Added - added"))`,
+	} {
+		require.Contains(t, string(b), line+"\n")
+	}
+}
+
+func TestClaimImports(t *testing.T) {
+	errs := rewrite.Import{Alias: "errors", ImportPath: "errors"}
+	pkgErrs := rewrite.Import{Alias: "errors", ImportPath: "github.com/pkg/errors"}
+	str := rewrite.Import{Alias: "str", ImportPath: "strings"}
+
+	cases := map[string]struct {
+		own         []rewrite.Import
+		moved       []movedResolver
+		wantClaimed []rewrite.Import
+		wantClashes []importClash
+	}{
+		"no imports": {},
+		"a name used twice for one package is claimed once": {
+			own: []rewrite.Import{errs, str, errs},
+			moved: []movedResolver{
+				{name: "Query.A", from: "a.go", imports: []rewrite.Import{str}},
+			},
+			wantClaimed: []rewrite.Import{errs, str},
+		},
+		"the file keeps a name before a moved resolver": {
+			own: []rewrite.Import{errs},
+			moved: []movedResolver{
+				{name: "Query.A", from: "a.go", imports: []rewrite.Import{pkgErrs, str}},
+			},
+			wantClaimed: []rewrite.Import{errs, str},
+			wantClashes: []importClash{{
+				resolver: "Query.A",
+				from:     "a.go",
+				to:       "b.go",
+				alias:    "errors",
+				path:     "github.com/pkg/errors",
+				kept:     "errors",
+			}},
+		},
+		"the first moved resolver keeps a name before later ones": {
+			moved: []movedResolver{
+				{name: "Query.A", from: "a.go", imports: []rewrite.Import{pkgErrs}},
+				{name: "Query.C", from: "c.go", imports: []rewrite.Import{errs}},
+			},
+			wantClaimed: []rewrite.Import{pkgErrs},
+			wantClashes: []importClash{{
+				resolver: "Query.C",
+				from:     "c.go",
+				to:       "b.go",
+				alias:    "errors",
+				path:     "errors",
+				kept:     "github.com/pkg/errors",
+			}},
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			claimed, clashes := claimImports(tc.own, tc.moved, "b.go")
+			require.Equal(t, tc.wantClaimed, claimed)
+			require.Equal(t, tc.wantClashes, clashes)
+		})
+	}
 }
 
 func TestLayoutFollowSchemaWithCustomFilename(t *testing.T) {
@@ -203,8 +315,17 @@ func TestOmitResolverEmbedding(t *testing.T) {
 	require.Contains(t, string(b), "struct{ r *CustomResolverType }")
 }
 
+func TestResolver_ImplementationWithoutImports(t *testing.T) {
+	require.Nil(t, templates.CurrentImports)
+	r := &Resolver{Field: &codegen.Field{
+		FieldDefinition: &ast.FieldDefinition{Name: "hello"},
+		GoFieldName:     "Hello",
+	}}
+	require.Equal(t, `panic(fmt.Errorf("not implemented: Hello - hello"))`, r.Implementation())
+}
+
 func TestResolver_Implementation(t *testing.T) {
-	_ = syscall.Unlink("testdata/resolver_implementor/resolver.go")
+	_ = syscall.Unlink("testdata/resolver_implementor/out/schema.resolvers.go")
 
 	cfg, err := config.LoadConfig("testdata/resolver_implementor/gqlgen.yml")
 	require.NoError(t, err)
@@ -224,6 +345,8 @@ func TestResolver_Implementation(t *testing.T) {
 
 func TestCustomResolverTemplate(t *testing.T) {
 	_ = syscall.Unlink("testdata/resolvertemplate/out/resolver.go")
+	resolverFilePath := "testdata/resolvertemplate/out/schema.resolvers.go"
+	overWriteFile(t, resolverFilePath+".txt", resolverFilePath)
 	cfg, err := config.LoadConfig("testdata/resolvertemplate/gqlgen.yml")
 	require.NoError(t, err)
 	p := Plugin{}
@@ -234,6 +357,10 @@ func TestCustomResolverTemplate(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NoError(t, p.GenerateCode(data))
+	assertNoErrors(
+		t,
+		"github.com/99designs/gqlgen/plugin/resolvergen/testdata/resolvertemplate/out",
+	)
 }
 
 func TestCommentDirective(t *testing.T) {
@@ -312,5 +439,5 @@ func assertNoErrors(t *testing.T, pkg string) {
 type implementorTest struct{}
 
 func (i *implementorTest) Implement(_ string, _ *codegen.Field) string {
-	return "panic(\"implementor implemented me\")"
+	return `panic(errors.New("implementor implemented me"))`
 }

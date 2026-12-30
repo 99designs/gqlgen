@@ -1,0 +1,5 @@
+extend type Query {
+    kept: Int!
+    moved: String!
+    added: String!
+}

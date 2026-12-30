@@ -3,7 +3,7 @@ package generated
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+	f "fmt"
 )
 
 // PopulateMultiHelloMultipleRequiresRequires is the requires populator for the MultiHelloMultipleRequires entity.
@@ -34,7 +34,7 @@ func (ec *executionContext) PopulateMultiPlanetRequiresNestedRequires(ctx contex
 
 // PopulatePersonRequires is the requires populator for the Person entity.
 func (ec *executionContext) PopulatePersonRequires(ctx context.Context, entity *Person, reps map[string]any) error {
-	panic(fmt.Errorf("not implemented: PopulatePersonRequires"))
+	panic(f.Errorf("not implemented: PopulatePersonRequires"))
 }
 
 // PopulatePlanetMultipleRequiresRequires is the requires populator for the PlanetMultipleRequires entity.

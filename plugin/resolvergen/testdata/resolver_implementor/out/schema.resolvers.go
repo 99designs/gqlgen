@@ -7,16 +7,17 @@ package customresolver
 
 import (
 	"context"
+	"errors"
 )
 
 // Resolver is the resolver for the resolver field.
 func (r *queryCustomResolverType) Resolver(ctx context.Context) (*Resolver, error) {
-	panic("implementor implemented me")
+	panic(errors.New("implementor implemented me"))
 }
 
 // Name is the resolver for the name field.
 func (r *resolverCustomResolverType) Name(ctx context.Context, obj *Resolver) (string, error) {
-	panic("implementor implemented me")
+	panic(errors.New("implementor implemented me"))
 }
 
 // Query returns QueryResolver implementation.

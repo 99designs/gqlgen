@@ -1,6 +1,8 @@
 package testdata
 
 import (
+	"errors"
+	stderrors "errors"
 	a "fmt"
 	"time"
 

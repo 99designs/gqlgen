@@ -9,11 +9,11 @@
 {{ reserveImport "encoding/json"  }}
 
 {{ reserveImport "github.com/vektah/gqlparser/v2" }}
-{{ reserveImport "github.com/vektah/gqlparser/v2/ast" }}
 {{ reserveImport "github.com/99designs/gqlgen/graphql" }}
 {{ reserveImport "github.com/99designs/gqlgen/graphql/introspection" }}
 
 {{ .Imports }}
+{{ reserveImport "go/ast" }}
 
 {{ if .HasRoot }}
 	type {{.ResolverType}} struct {}

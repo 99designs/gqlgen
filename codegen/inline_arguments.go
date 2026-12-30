@@ -134,10 +134,6 @@ func ClearInlineArgsMetadata() {
 	inlineArgsMetadata = make(map[string]*InlineArgsInfo)
 }
 
-// transformedSchemaName is the name of the source returned by SerializeTransformedSchema.
-// There is no such file on disk, so the source has to be inlined rather than embedded.
-const transformedSchemaName = "inline_arguments_transformed_schema.graphql"
-
 func SerializeTransformedSchema(
 	schema *ast.Schema,
 	originalSources []*ast.Source,
@@ -152,7 +148,7 @@ func SerializeTransformedSchema(
 
 	return []*ast.Source{
 		{
-			Name:  transformedSchemaName,
+			Name:  "inline_arguments_transformed_schema.graphql",
 			Input: buf.String(),
 		},
 	}, nil

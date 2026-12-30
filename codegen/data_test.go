@@ -1,6 +1,7 @@
 package codegen
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -398,4 +399,55 @@ func TestData_BatchImplementors(t *testing.T) {
 	// empty type switch would not compile.
 	assert.Empty(t, d.BatchImplementors("Empty"))
 	assert.Empty(t, d.BatchImplementors("NotAnInterface"))
+}
+
+func TestAugmentSources(t *testing.T) {
+	inOutputDir := &ast.Source{Name: "graph/schema.graphql"}
+	outsideOutputDir := &ast.Source{Name: "schema.graphql"}
+	builtIn := &ast.Source{Name: "graph/federation/directives.graphql", BuiltIn: true}
+	madeUp := &ast.Source{Name: "graph/inline_arguments_transformed_schema.graphql"}
+	verbatim := []*ast.Source{inOutputDir, outsideOutputDir, builtIn}
+
+	cases := map[string]struct {
+		source         *ast.Source
+		wantRelative   string
+		wantEmbeddable bool
+	}{
+		"verbatim source in the output directory": {
+			source:         inOutputDir,
+			wantRelative:   "schema.graphql",
+			wantEmbeddable: true,
+		},
+		"verbatim source outside the output directory": {
+			source:       outsideOutputDir,
+			wantRelative: "../schema.graphql",
+		},
+		"built-in source": {
+			source:       builtIn,
+			wantRelative: "federation/directives.graphql",
+		},
+		"source made up during generation": {
+			source:       madeUp,
+			wantRelative: "inline_arguments_transformed_schema.graphql",
+		},
+		"made-up source named like a verbatim one": {
+			source:       &ast.Source{Name: inOutputDir.Name},
+			wantRelative: "schema.graphql",
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			wd := filepath.FromSlash("/work")
+			got, err := augmentSources(
+				[]*ast.Source{tc.source},
+				verbatim,
+				wd,
+				filepath.Join(wd, "graph"),
+			)
+			require.NoError(t, err)
+			require.Len(t, got, 1)
+			assert.Equal(t, tc.wantRelative, got[0].RelativePath)
+			assert.Equal(t, tc.wantEmbeddable, got[0].Embeddable)
+		})
+	}
 }

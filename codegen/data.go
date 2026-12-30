@@ -555,13 +555,29 @@ func BuildData(cfg *config.Config, plugins ...any) (*Data, error) {
 		return nil, fmt.Errorf("failed to serialize transformed schema: %w", err)
 	}
 
-	aSources := []AugmentedSource{}
+	wd, err := os.Getwd()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get working directory: %w", err)
+	}
+	s.AugmentedSources, err = augmentSources(sources, cfg.Sources, wd, cfg.Exec.Dir())
+	if err != nil {
+		return nil, err
+	}
+
+	return &s, nil
+}
+
+// augmentSources locates each of sources relative to outputDir, where wd is the directory
+// source names are relative to. A source can be embedded only if it is one of verbatim, the
+// sources generation started from, and is neither built-in nor outside outputDir. A source
+// made up during generation, such as the schema with inlined arguments, has no file to embed,
+// and its name may even be that of a file with other content.
+func augmentSources(
+	sources, verbatim []*ast.Source,
+	wd, outputDir string,
+) ([]AugmentedSource, error) {
+	aSources := make([]AugmentedSource, 0, len(sources))
 	for _, s := range sources {
-		wd, err := os.Getwd()
-		if err != nil {
-			return nil, fmt.Errorf("failed to get working directory: %w", err)
-		}
-		outputDir := cfg.Exec.Dir()
 		sourcePath := filepath.Join(wd, s.Name)
 		relative, err := filepath.Rel(outputDir, sourcePath)
 		if err != nil {
@@ -573,20 +589,15 @@ func BuildData(cfg *config.Config, plugins ...any) (*Data, error) {
 			)
 		}
 		relative = filepath.ToSlash(relative)
-		embeddable := true
-		if strings.HasPrefix(relative, "..") || s.BuiltIn || s.Name == transformedSchemaName {
-			embeddable = false
-		}
 		aSources = append(aSources, AugmentedSource{
 			RelativePath: relative,
-			Embeddable:   embeddable,
-			BuiltIn:      s.BuiltIn,
-			Source:       s.Input,
+			Embeddable: !strings.HasPrefix(relative, "..") && !s.BuiltIn &&
+				slices.Contains(verbatim, s),
+			BuiltIn: s.BuiltIn,
+			Source:  s.Input,
 		})
 	}
-	s.AugmentedSources = aSources
-
-	return &s, nil
+	return aSources, nil
 }
 
 // injectIntrospectionRoots adds __type and __schema to the query object. The query

@@ -58,6 +58,18 @@ func TestDefer(t *testing.T) {
 		]`, got)
 	})
 
+	// A field without a resolver is written when its object is, so it goes in the
+	// response that carries the object even inside a deferred fragment. The
+	// @defer proposal lets a server send deferred data early, and the merged
+	// result is the same.
+	t.Run("deferred field without a resolver", func(t *testing.T) {
+		got := execute(t, es, `{ deferItem { ... @defer(label: "later") { id __typename slow } } }`)
+		require.JSONEq(t, `[
+			{"data":{"deferItem":{"id":1,"__typename":"DeferItem"}},"hasNext":true},
+			{"data":{"slow":"slow"},"label":"later","path":["deferItem"]}
+		]`, got)
+	})
+
 	t.Run("defer with if false", func(t *testing.T) {
 		got := execute(t, es, `{ deferItem { id ... @defer(label: "later", if: false) { slow } } }`)
 		require.JSONEq(t, `[{"data":{"deferItem":{"id":1,"slow":"slow"}}}]`, got)

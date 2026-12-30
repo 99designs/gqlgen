@@ -97,15 +97,17 @@ bbar "github.com/99designs/gqlgen/codegen/templates/testdata/b/bar"`, a.String()
 	})
 
 	t.Run("a blank or dot import doesn't name the package", func(t *testing.T) {
-		for _, alias := range []string{"_", "."} {
-			a := Imports{destDir: wd, packages: code.NewPackages()}
+		for name, alias := range map[string]string{"blank": "_", "dot": "."} {
+			t.Run(name, func(t *testing.T) {
+				a := Imports{destDir: wd, packages: code.NewPackages()}
 
-			_, err := a.Reserve(aBar, alias)
-			require.NoError(t, err)
-			_, err = a.Reserve(bBar, alias)
-			require.NoError(t, err)
+				_, err := a.Reserve(aBar, alias)
+				require.NoError(t, err)
+				_, err = a.Reserve(bBar, alias)
+				require.NoError(t, err)
 
-			require.Equal(t, "bar", a.Lookup(aBar))
+				require.Equal(t, "bar", a.Lookup(aBar))
+			})
 		}
 	})
 

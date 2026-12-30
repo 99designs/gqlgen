@@ -837,6 +837,8 @@ func formatGoType(goType string) string {
 }
 
 // contextType looks up the package name, since a resolver file can have its own context package.
+// Without CurrentImports, as when a signature is built outside a template, it uses the usual name;
+// LookupType likewise needs no imports for types outside a package.
 func contextType() string {
 	if templates.CurrentImports == nil {
 		return "context.Context"

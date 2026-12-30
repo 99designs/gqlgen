@@ -137,6 +137,11 @@ func (d delayedResult) marksInvalid(result Marshaler) bool {
 	return d.invalidResult != nil && result == d.invalidResult
 }
 
+// deferredValue is the value of a field whose real value travels in a later
+// incremental payload. [FieldSet.MarshalGQL] recognizes it by identity, as Null
+// is, and leaves the field out.
+var deferredValue = &lit{nullLit}
+
 func NewFieldSet(fields []CollectedField) *FieldSet {
 	return &FieldSet{
 		fields: fields,
@@ -221,10 +226,15 @@ func (m *FieldSet) executeDelayed(ctx context.Context, delayed *delayedResult) {
 	}
 }
 
+// MarshalGQL writes the JSON object of the fields, without those that were
+// moved to a deferred group.
 func (m *FieldSet) MarshalGQL(writer io.Writer) {
 	writer.Write(openBrace)
 	written := make(map[string]struct{}, len(m.fields))
 	for i := range m.fields {
+		if m.Values[i] == deferredValue {
+			continue
+		}
 		writeField(writer, written, m.fields[i].Alias, m.Values[i])
 	}
 	writer.Write(closeBrace)

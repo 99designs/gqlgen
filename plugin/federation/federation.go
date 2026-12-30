@@ -1339,7 +1339,7 @@ func (f *Federation) generateExplicitRequires(
 			delete(requiresImports, imp.ImportPath)
 		}
 	}
-	rewrite.SortImports(existingImports, data.Config.Packages)
+	existingImports = rewrite.SortedImports(existingImports, data.Config.Packages)
 
 	for k := range requiresImports {
 		existingImports = append(existingImports, rewrite.Import{ImportPath: k})

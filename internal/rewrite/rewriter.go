@@ -217,17 +217,20 @@ func (r *Rewriter) ExistingImports(filename string) []Import {
 	return nil
 }
 
-// SortImports puts the package's own name before its aliases. The first name of a package is used, so
-// the order can't depend on the formatting of the file.
-func SortImports(imports []Import, pkgs *code.Packages) {
-	for i, imp := range imports {
+// SortedImports returns a copy of imports with the package's own name before its aliases, and with
+// an alias that equals the package name cleared. The first name of a package is used, so the order
+// can't depend on the formatting of the file.
+func SortedImports(imports []Import, pkgs *code.Packages) []Import {
+	sorted := slices.Clone(imports)
+	for i, imp := range sorted {
 		if imp.Alias != "" && imp.Alias == pkgs.NameForPackage(imp.ImportPath) {
-			imports[i].Alias = ""
+			sorted[i].Alias = ""
 		}
 	}
-	slices.SortFunc(imports, func(a, b Import) int {
+	slices.SortFunc(sorted, func(a, b Import) int {
 		return cmp.Or(cmp.Compare(a.ImportPath, b.ImportPath), cmp.Compare(a.Alias, b.Alias))
 	})
+	return sorted
 }
 
 // BodyImports returns the imports that the body of fn refers to and the file that fn is in.

@@ -134,6 +134,11 @@ func ClearInlineArgsMetadata() {
 	inlineArgsMetadata = make(map[string]*InlineArgsInfo)
 }
 
+// SerializeTransformedSchema returns the sources the generated code loads its schema from.
+// When no arguments were inlined, it returns originalSources as they are. Otherwise it returns
+// one new source holding every user definition of the expanded schema, followed by the
+// built-in sources of originalSources, unchanged. The formatter leaves out built-in
+// definitions, so dropping those sources would lose, for example, the federation directives.
 func SerializeTransformedSchema(
 	schema *ast.Schema,
 	originalSources []*ast.Source,
@@ -146,10 +151,14 @@ func SerializeTransformedSchema(
 	f := formatter.NewFormatter(&buf)
 	f.FormatSchema(schema)
 
-	return []*ast.Source{
-		{
-			Name:  "inline_arguments_transformed_schema.graphql",
-			Input: buf.String(),
-		},
-	}, nil
+	sources := []*ast.Source{{
+		Name:  "inline_arguments_transformed_schema.graphql",
+		Input: buf.String(),
+	}}
+	for _, s := range originalSources {
+		if s.BuiltIn {
+			sources = append(sources, s)
+		}
+	}
+	return sources, nil
 }

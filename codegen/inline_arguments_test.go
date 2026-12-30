@@ -78,35 +78,84 @@ func TestExpandInlineArguments(t *testing.T) {
 	require.Equal(t, []string{"query", "category", "minPrice"}, metadata.ExpandedArgs)
 }
 
-func TestSerializeTransformedSchemaIsNotBuiltIn(t *testing.T) {
-	ClearInlineArgsMetadata()
-	t.Cleanup(ClearInlineArgsMetadata)
+func TestSerializeTransformedSchema(t *testing.T) {
+	cases := map[string]struct {
+		sources    []*ast.Source
+		wantSDL    string
+		wantFields []string
+	}{
+		"user definitions are not built-in": {
+			sources: []*ast.Source{{Name: "schema.graphql", Input: `
+				directive @inlineArguments on ARGUMENT_DEFINITION
 
-	schema, err := gqlparser.LoadSchema(&ast.Source{Input: `
-		directive @inlineArguments on ARGUMENT_DEFINITION
+				input SearchArgs {
+					query: String
+					category: String
+				}
 
-		input SearchArgs {
-			query: String
-			category: String
-		}
+				type Query {
+					search(args: SearchArgs @inlineArguments): String
+				}
+			`}},
+			wantSDL:    "search(query: String, category: String): String",
+			wantFields: []string{"search"},
+		},
+		"built-in sources are kept": {
+			sources: []*ast.Source{
+				{Name: "federation/directives.graphql", BuiltIn: true, Input: `
+					directive @key(fields: String!) repeatable on OBJECT | INTERFACE
+					directive @inlineArguments on ARGUMENT_DEFINITION
 
-		type Query {
-			search(args: SearchArgs @inlineArguments): String
-		}
-	`})
-	require.NoError(t, err)
-	require.NoError(t, ExpandInlineArguments(schema))
+					type _Service {
+						sdl: String
+					}
 
-	sources, err := SerializeTransformedSchema(schema, nil)
-	require.NoError(t, err)
+					extend type Query {
+						_service: _Service!
+					}
+				`},
+				{Name: "schema.graphql", Input: `
+					input SearchArgs {
+						query: String
+					}
 
-	reloaded, err := gqlparser.LoadSchema(sources...)
-	require.NoError(t, err)
+					type User @key(fields: "id") {
+						id: ID!
+					}
 
-	// The formatter leaves out built-in definitions unless told otherwise.
-	var sdl strings.Builder
-	formatter.NewFormatter(&sdl).FormatSchema(reloaded)
-	require.Contains(t, sdl.String(), "search(query: String, category: String): String")
+					type Query {
+						search(args: SearchArgs @inlineArguments): User
+					}
+				`},
+			},
+			wantSDL:    `type User @key(fields: "id")`,
+			wantFields: []string{"search", "_service"},
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			ClearInlineArgsMetadata()
+			t.Cleanup(ClearInlineArgsMetadata)
+
+			schema, err := gqlparser.LoadSchema(tc.sources...)
+			require.NoError(t, err)
+			require.NoError(t, ExpandInlineArguments(schema))
+
+			sources, err := SerializeTransformedSchema(schema, tc.sources)
+			require.NoError(t, err)
+
+			reloaded, err := gqlparser.LoadSchema(sources...)
+			require.NoError(t, err)
+
+			// The formatter leaves out built-in definitions unless told otherwise.
+			var sdl strings.Builder
+			formatter.NewFormatter(&sdl).FormatSchema(reloaded)
+			require.Contains(t, sdl.String(), tc.wantSDL)
+			for _, field := range tc.wantFields {
+				require.NotNil(t, reloaded.Query.Fields.ForName(field), field)
+			}
+		})
+	}
 }
 
 func TestExpandInlineArgumentsError(t *testing.T) {

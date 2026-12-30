@@ -19,6 +19,7 @@ import (
 
 type (
 	SSE struct {
+		// KeepAlivePingInterval sets the idle time between pings. Zero or a negative value disables pings.
 		KeepAlivePingInterval time.Duration
 		// MinEventInterval optionally paces SSE event frames for high-throughput streams.
 		MinEventInterval time.Duration
@@ -196,7 +197,7 @@ func waitForMinEventInterval(
 }
 
 func (c *sseConnection) resetTicker(interval time.Duration) {
-	if interval != 0 {
+	if interval > 0 {
 		c.mu.Lock()
 		c.keepAliveTicker.Reset(interval)
 		c.mu.Unlock()

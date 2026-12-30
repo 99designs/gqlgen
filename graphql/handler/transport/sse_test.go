@@ -243,6 +243,24 @@ func TestSSE(t *testing.T) {
 		wg.Wait()
 	})
 
+	t.Run("negative keep alive interval disables pings", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		transport.SSE{KeepAlivePingInterval: -time.Second}.Do(
+			w,
+			createHTTPTestRequest(`{"query":"subscription { name }"}`),
+			&sseGraphExecutor{responses: []*graphql.Response{
+				{Data: []byte(`{"name":"first"}`)},
+				{Data: []byte(`{"name":"second"}`)},
+			}},
+		)
+
+		assert.Equal(t, ":\n\n"+
+			"event: next\ndata: "+`{"data":{"name":"first"}}`+"\n\n"+
+			"event: next\ndata: "+`{"data":{"name":"second"}}`+"\n\n"+
+			"event: complete\n\n",
+			w.Body.String())
+	})
+
 	t.Run("min event interval paces rapid events", func(t *testing.T) {
 		interval := 10 * time.Millisecond
 		responses := []*graphql.Response{

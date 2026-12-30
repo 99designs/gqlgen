@@ -20,30 +20,44 @@ type fileFormDataMap struct {
 func findFiles(parentMapKey string, variables map[string]any) []*fileFormDataMap {
 	files := []*fileFormDataMap{}
 	for key, value := range variables {
-		if v, ok := value.(map[string]any); ok {
-			files = append(files, findFiles(parentMapKey+"."+key, v)...)
-		} else if v, ok := value.([]map[string]any); ok {
-			for i, arr := range v {
-				files = append(
-					files,
-					findFiles(fmt.Sprintf(`%s.%s.%d`, parentMapKey, key, i), arr)...)
-			}
-		} else if v, ok := value.([]*os.File); ok {
-			for i, file := range v {
-				files = append(files, &fileFormDataMap{
-					mapKey: fmt.Sprintf(`%s.%s.%d`, parentMapKey, key, i),
-					file:   file,
-				})
-			}
-		} else if v, ok := value.(*os.File); ok {
+		files = append(files, findFilesInValue(parentMapKey+"."+key, value)...)
+	}
+	return files
+}
+
+// findFilesInValue collects the files under value, whose multipart map key
+// is mapKey. Besides maps and file slices it walks []any, the shape a list
+// of input objects takes in a generic variables map.
+func findFilesInValue(mapKey string, value any) []*fileFormDataMap {
+	switch v := value.(type) {
+	case map[string]any:
+		return findFiles(mapKey, v)
+	case []map[string]any:
+		files := []*fileFormDataMap{}
+		for i, arr := range v {
+			files = append(files, findFiles(fmt.Sprintf(`%s.%d`, mapKey, i), arr)...)
+		}
+		return files
+	case []any:
+		files := []*fileFormDataMap{}
+		for i, elem := range v {
+			files = append(files, findFilesInValue(fmt.Sprintf(`%s.%d`, mapKey, i), elem)...)
+		}
+		return files
+	case []*os.File:
+		files := []*fileFormDataMap{}
+		for i, file := range v {
 			files = append(files, &fileFormDataMap{
-				mapKey: parentMapKey + "." + key,
-				file:   v,
+				mapKey: fmt.Sprintf(`%s.%d`, mapKey, i),
+				file:   file,
 			})
 		}
+		return files
+	case *os.File:
+		return []*fileFormDataMap{{mapKey: mapKey, file: v}}
+	default:
+		return nil
 	}
-
-	return files
 }
 
 // WithFiles encodes the outgoing request body as multipart form data for file variables

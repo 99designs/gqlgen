@@ -289,3 +289,48 @@ func TestWithFiles(t *testing.T) {
 		)
 	})
 }
+
+// Files nested in []any variables (the shape generic variable maps take)
+// must be found and uploaded like files in []map[string]any.
+func TestWithFilesAnySlice(t *testing.T) {
+	tempFile, err := os.CreateTemp(t.TempDir(), "tempFile")
+	require.NoError(t, err)
+	defer tempFile.Close()
+	_, err = tempFile.WriteString(`hello world`)
+	require.NoError(t, err)
+
+	var mapField, fileContent string
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mediaType, params, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		require.NoError(t, err)
+		require.True(t, strings.HasPrefix(mediaType, "multipart/"))
+		mr := multipart.NewReader(r.Body, params["boundary"])
+		for {
+			p, err := mr.NextPart()
+			if err == io.EOF {
+				break
+			}
+			require.NoError(t, err)
+			slurp, err := io.ReadAll(p)
+			require.NoError(t, err)
+			switch p.FormName() {
+			case "map":
+				mapField = string(slurp)
+			case "0":
+				fileContent = string(slurp)
+			}
+		}
+		_, _ = w.Write([]byte(`{}`))
+	})
+
+	c := client.New(h)
+	var resp struct{}
+	c.MustPost("{ id }", &resp,
+		client.Var("input", map[string]any{
+			"files": []any{map[string]any{"file": tempFile}},
+		}),
+		client.WithFiles(),
+	)
+	assert.JSONEq(t, `{"0":["variables.input.files.0.file"]}`, mapField)
+	assert.Equal(t, `hello world`, fileContent)
+}

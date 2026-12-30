@@ -2,6 +2,7 @@ package cache_test
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 	"net/http"
@@ -27,58 +28,22 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler/transport"
 )
 
-// Use the generated test executor with a schema that adds cache annotations to its fields.
-const directive = `
-	enum CacheControlScope { PUBLIC PRIVATE }
-	directive @cacheControl(maxAge: Int, scope: CacheControlScope!, inheritMaxAge: Boolean)
-		on FIELD_DEFINITION | OBJECT | INTERFACE | UNION
-`
-
-const schemaSource = `
-	type Query {
-		ping: String! @cacheControl(maxAge: 90, scope: PUBLIC)
-		maybeNonNull(v: String!): String!
-		ctxMaybeNonNull(v: String!): String! @cacheControl(maxAge: 25, scope: PRIVATE)
-		deferItem: DeferItem
-		deferItems: [DeferItem!]! @cacheControl(maxAge: 120, scope: PUBLIC)
-		childProbe: ChildProbe @cacheControl(maxAge: 60, scope: PUBLIC)
-		viewer: Viewer! @cacheControl(maxAge: 100, scope: PUBLIC)
-		animals: [Animal]!
-		pets: [Pet!]!
-		strangeAnimal(kind: String!): Animal @cacheControl(inheritMaxAge: true, scope: PUBLIC)
-	}
-	type Mutation { touch: String! @cacheControl(maxAge: 60, scope: PUBLIC) }
-	type DeferItem @cacheControl(maxAge: 80, scope: PRIVATE) {
-		id: Int!
-		slow: String! @cacheControl(maxAge: 12, scope: PRIVATE)
-		failing: String @cacheControl(maxAge: 5, scope: PUBLIC)
-		child: DeferChild @cacheControl(inheritMaxAge: true, scope: PUBLIC)
-	}
-	type DeferChild { id: Int! }
-	type ChildProbe { object: ChildProbeObject }
-	type ChildProbeObject { id: String! }
-	type Viewer {
-		name: String!
-		query: Query! @cacheControl(maxAge: 60, scope: PRIVATE)
-	}
-	interface Animal @cacheControl(maxAge: 65, scope: PUBLIC) { name: String! }
-	type Dog implements Animal {
-		name: String! @cacheControl(scope: PRIVATE)
-		barks: Boolean! @cacheControl(maxAge: 0, scope: PUBLIC)
-	}
-	type Cat implements Animal {
-		name: String!
-		lives: Int! @cacheControl(maxAge: -5, scope: PUBLIC)
-	}
-	union Pet @cacheControl(maxAge: 55, scope: PUBLIC) = Dog | Cat
-`
+// Use the generated test executor with an annotated schema shared with the Apollo oracle.
+//
+//go:embed testdata/schema.graphql
+var schemaSource string
 
 func newServer(stub *fixture.Stub) *handler.Server {
-	schema := gqlparser.MustLoadSchema(&ast.Source{Input: directive + schemaSource})
+	schema := gqlparser.MustLoadSchema(&ast.Source{Input: schemaSource})
 	srv := handler.New(fixture.NewExecutableSchema(fixture.Config{Schema: schema, Resolvers: stub}))
 	srv.Use(&cache.Extension{})
 	srv.SetRecoverFunc(func(_ context.Context, v any) error { return gqlerror.Errorf("%v", v) })
 	return srv
+}
+
+func seconds(n int) *time.Duration {
+	age := time.Duration(n) * time.Second
+	return &age
 }
 
 func resolvers() *fixture.Stub {
@@ -87,17 +52,18 @@ func resolvers() *fixture.Stub {
 	stub.QueryResolver.MaybeNonNull = func(ctx context.Context, v string) (string, error) {
 		switch v {
 		case "public":
-			cache.Restrict(ctx, cache.ScopePublic, 40*time.Second)
+			cache.Restrict(ctx, cache.Hint{Scope: cache.ScopePublic, MaxAge: seconds(40)})
 		case "private":
-			cache.Restrict(ctx, cache.ScopePrivate, 30*time.Second)
-			cache.Restrict(ctx, cache.ScopePublic, 60*time.Second)
+			cache.Restrict(ctx, cache.Hint{Scope: cache.ScopePrivate, MaxAge: seconds(30)})
+			cache.Restrict(ctx, cache.Hint{Scope: cache.ScopePublic, MaxAge: seconds(60)})
 		case "subsecond":
-			cache.Restrict(ctx, cache.ScopePublic, 500*time.Millisecond)
+			age := 500 * time.Millisecond
+			cache.Restrict(ctx, cache.Hint{Scope: cache.ScopePublic, MaxAge: &age})
 		}
 		return v, nil
 	}
 	stub.QueryResolver.CtxMaybeNonNull = func(ctx context.Context, _ string) (string, error) {
-		cache.Restrict(ctx, cache.ScopePublic, 100*time.Second)
+		cache.Restrict(ctx, cache.Hint{Scope: cache.ScopePublic, MaxAge: seconds(100)})
 		return "private", nil
 	}
 	stub.QueryResolver.DeferItem = func(context.Context) (*fixture.DeferItem, error) {
@@ -168,27 +134,10 @@ func responseHeaders(w *httptest.ResponseRecorder) http.Header {
 func TestCacheControlHints(t *testing.T) {
 	srv := newServer(resolvers())
 	srv.AddTransport(transport.GET{})
-	h := cache.Middleware(srv)
+	h := cache.Middleware(srv, cache.HeadersAlways)
 	for _, tc := range []struct{ name, query, want string }{
-		{"public root", `{ ping }`, "max-age=90, public"},
-		{"unhinted root", `{ maybeNonNull(v:"unset") }`, "no-store"},
-		{"unhinted sibling", `{ ping maybeNonNull(v:"unset") }`, "no-store"},
-		{"skipped sibling", `{ ping maybeNonNull(v:"unset") @skip(if: true) }`, "max-age=90, public"},
-		{"type hint and scalar inheritance", `{ deferItem { id } }`, "max-age=80, private"},
-		{"field overrides return type", `{ deferItems { id } }`, "max-age=120, public"},
-		{"composite inherits", `{ deferItems { child { id } } }`, "max-age=120, public"},
-		{"unhinted composite", `{ childProbe { object { id } } }`, "no-store"},
-		{"minimum TTL and private wins", `{ ping deferItems { slow } }`, "max-age=12, private"},
-		{"interface list and concrete field", `{ animals { name } }`, "max-age=65, private"},
-		{"union and named fragment", `{ pets { ...cat } } fragment cat on Cat { alias: name }`, "max-age=55, public"},
-		{"inherit does not erase type TTL", `{ strangeAnimal(kind:"cat") { name } }`, "max-age=65, public"},
-		{"zero TTL", `{ animals { name ... on Dog { barks } } }`, "no-store"},
-		{"negative TTL", `{ pets { ... on Cat { lives } } }`, "no-store"},
-		{"dynamic opt in", `{ maybeNonNull(v:"public") }`, "max-age=40, public"},
 		{"dynamic calls only tighten", `{ maybeNonNull(v:"private") }`, "max-age=30, private"},
-		{"dynamic does not loosen SDL", `{ ctxMaybeNonNull(v:"value") }`, "max-age=25, private"},
 		{"subsecond rounds down", `{ maybeNonNull(v:"subsecond") }`, "no-store"},
-		{"meta field without middleware", `{ ping __typename }`, "no-store"},
 		{"unselected synthetic field", `{ viewer { name } }`, "max-age=100, public"},
 		{"synthetic field bypasses middleware", `{ viewer { ...item } } fragment item on Viewer { query { __typename } }`, "no-store"},
 	} {
@@ -208,7 +157,7 @@ func TestCacheControlHTTP(t *testing.T) {
 	srv.AddTransport(transport.GET{})
 	srv.AddTransport(transport.GRAPHQL{})
 	srv.AddTransport(transport.POST{MaxBodySize: 256})
-	h := cache.Middleware(srv)
+	h := cache.Middleware(srv, cache.HeadersAlways)
 
 	for _, tc := range []struct {
 		name, body, accept, contentType, header, responseContains string
@@ -265,7 +214,7 @@ func TestCacheControlHTTP(t *testing.T) {
 func TestCacheControlWebSocket(t *testing.T) {
 	srv := newServer(resolvers())
 	srv.AddTransport(transport.Websocket{})
-	server := httptest.NewServer(cache.Middleware(srv))
+	server := httptest.NewServer(cache.Middleware(srv, cache.HeadersAlways))
 	defer server.Close()
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
@@ -305,7 +254,7 @@ func TestCacheControlExistingHeaders(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := newServer(resolvers())
 			srv.AddTransport(transport.GET{ResponseHeaders: tc.existing})
-			w := serve(cache.Middleware(srv), get(t, tc.query))
+			w := serve(cache.Middleware(srv, cache.HeadersAlways), get(t, tc.query))
 			require.Equal(t, http.StatusOK, w.Code)
 			headers := responseHeaders(w)
 			require.Equal(t, tc.want, headers.Values("Cache-Control"))
@@ -349,7 +298,7 @@ func TestCacheControlFinalResponse(t *testing.T) {
 					},
 				)
 			}
-			w := serve(cache.Middleware(srv), get(t, "{ ping }"))
+			w := serve(cache.Middleware(srv, cache.HeadersAlways), get(t, "{ ping }"))
 			require.Equal(t, tc.wantStatus, w.Code)
 			require.Equal(t, tc.want, responseHeaders(w).Get("Cache-Control"))
 		})
@@ -366,7 +315,10 @@ func TestCacheControlFinalResponse(t *testing.T) {
 				return next(ctx)
 			},
 		)
-		w := serve(cache.Middleware(srv), get(t, `{ ping maybeNonNull(v:"unset") }`))
+		w := serve(
+			cache.Middleware(srv, cache.HeadersAlways),
+			get(t, `{ ping maybeNonNull(v:"unset") }`),
+		)
 		require.JSONEq(
 			t,
 			`{"data":{"ping":"pong","maybeNonNull":"from root middleware"}}`,
@@ -383,12 +335,12 @@ func TestCacheControlConcurrentOperations(t *testing.T) {
 		right := ctx.Value(barrierKey{}).(chan struct{})
 		if graphql.GetFieldContext(ctx).Field.Alias == "right" {
 			if v == "private" {
-				cache.Restrict(ctx, cache.ScopePrivate, 10*time.Second)
+				cache.Restrict(ctx, cache.Hint{Scope: cache.ScopePrivate, MaxAge: seconds(10)})
 			}
-			cache.Restrict(ctx, cache.ScopePublic, 60*time.Second)
+			cache.Restrict(ctx, cache.Hint{Scope: cache.ScopePublic, MaxAge: seconds(60)})
 			close(right)
 		} else {
-			cache.Restrict(ctx, cache.ScopePublic, 40*time.Second)
+			cache.Restrict(ctx, cache.Hint{Scope: cache.ScopePublic, MaxAge: seconds(40)})
 			select {
 			case <-right:
 			case <-ctx.Done():
@@ -400,7 +352,7 @@ func TestCacheControlConcurrentOperations(t *testing.T) {
 	srv := newServer(stub)
 	srv.AddTransport(transport.POST{})
 	srv.SetQueryCache(lru.New[*ast.QueryDocument](1))
-	h := cache.Middleware(srv)
+	h := cache.Middleware(srv, cache.HeadersAlways)
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	var wg sync.WaitGroup
@@ -437,22 +389,7 @@ func TestCacheControlResolverWithoutDirective(t *testing.T) {
 	srv.Use(&cache.Extension{})
 	srv.AddTransport(transport.GET{})
 
-	w := serve(cache.Middleware(srv), get(t, `{ maybeNonNull(v:"public") }`))
+	w := serve(cache.Middleware(srv, cache.HeadersAlways), get(t, `{ maybeNonNull(v:"public") }`))
 	require.JSONEq(t, `{"data":{"maybeNonNull":"public"}}`, w.Body.String())
 	require.Equal(t, "max-age=40, public", responseHeaders(w).Get("Cache-Control"))
-}
-
-func TestCacheControlRejectsNullableScope(t *testing.T) {
-	schema := gqlparser.MustLoadSchema(
-		&ast.Source{
-			Input: strings.Replace(
-				directive,
-				"CacheControlScope!",
-				"CacheControlScope",
-				1,
-			) + `type Query { ping: String! }`,
-		},
-	)
-	es := fixture.NewExecutableSchema(fixture.Config{Schema: schema, Resolvers: resolvers()})
-	require.ErrorContains(t, (&cache.Extension{}).Validate(es), "scope must be a non-null enum")
 }

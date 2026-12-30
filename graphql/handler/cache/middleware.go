@@ -17,10 +17,26 @@ import (
 
 const cacheControl = "Cache-Control"
 
-// Middleware writes Cache-Control for a server using [Extension]. It permits caching only
-// successful, single-result GET and JSON POST queries with a positive max age. It defaults
-// to no-store, including for request errors, mutations, and streaming responses.
-func Middleware(next http.Handler) http.Handler {
+// HeaderMode controls when the middleware adds or updates Cache-Control.
+type HeaderMode uint8
+
+const (
+	// HeadersAlways also writes no-store for responses that must not be cached.
+	HeadersAlways HeaderMode = iota
+	// HeadersIfCacheable omits the header for uncacheable responses unless they
+	// set a cookie or a pre-existing header needs to be tightened.
+	HeadersIfCacheable
+	// HeadersDisabled leaves header handling entirely to the application.
+	HeadersDisabled
+)
+
+// Middleware writes Cache-Control for a server using [Extension]. It permits
+// caching only successful, single-result GET and JSON POST queries. The mode
+// does not affect hint calculation. An unrecognized mode acts like [HeadersAlways].
+func Middleware(next http.Handler, mode HeaderMode) http.Handler {
+	if mode == HeadersDisabled {
+		return next
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		eligible := r.Method == http.MethodGet
 		if r.Method == http.MethodPost {
@@ -28,7 +44,7 @@ func Middleware(next http.Handler) http.Handler {
 			eligible = mediaType == "application/json"
 		}
 		state := &requestState{eligible: eligible && r.Header.Get("Upgrade") == ""}
-		writer := &responseWriter{ResponseWriter: w, state: state}
+		writer := &responseWriter{ResponseWriter: w, state: state, mode: mode}
 		next.ServeHTTP(
 			wrapWriter(writer),
 			r.WithContext(httpresponse.WithObserver(r.Context(), state)),
@@ -49,7 +65,7 @@ func (s *requestState) ObserveResponse(
 	status int,
 	resp *graphql.Response,
 ) {
-	if status != http.StatusOK || resp == nil || len(resp.Errors) != 0 ||
+	if !s.eligible || status != http.StatusOK || resp == nil || len(resp.Errors) != 0 ||
 		resp.HasNext != nil || resp.Label != "" || len(resp.Path) != 0 || ctx.Err() != nil {
 		return
 	}
@@ -60,22 +76,32 @@ func (s *requestState) ObserveResponse(
 	if mediaType != "application/json" && mediaType != "application/graphql-response+json" {
 		return
 	}
-	state, _ := ctx.Value(operationKey{}).(*operationState)
+	state := getOperationState(ctx)
 	if state == nil {
 		return
 	}
-	state.mu.Lock()
-	policy, roots := state.policy, state.rootCount
-	state.mu.Unlock()
-	if !policy.hasMaxAge || policy.maxAge <= 0 || roots == 0 {
+	op := graphql.GetOperationContext(ctx)
+	if op.Operation.Operation != ast.Query {
 		return
 	}
-	// A result must not inherit another root's hint if a root was answered
-	// without running field middleware (for example, by root middleware).
-	op := graphql.GetOperationContext(ctx)
+	state.mu.Lock()
+	policy, roots, failed := state.policy, state.rootCount, state.failed
+	state.mu.Unlock()
+	if failed || !policy.hasMaxAge || policy.maxAge <= 0 || roots == 0 {
+		return
+	}
+
+	// A result cannot inherit another root's hint if a root was answered
+	// without field middleware. __typename only describes the schema type
+	// and does not run a resolver in either gqlgen or Apollo.
 	selection := op.Operation.SelectionSet
 	ext := state.extension
-	if roots != len(graphql.CollectFields(op, selection, ext.queryTypes)) {
+	for _, field := range graphql.CollectFields(op, selection, ext.queryTypes) {
+		if field.Name != "__typename" {
+			roots--
+		}
+	}
+	if roots != 0 {
 		return
 	}
 	if len(ext.untrackedFields) > 0 &&
@@ -92,6 +118,7 @@ func (s *requestState) ObserveResponse(
 type responseWriter struct {
 	http.ResponseWriter
 	state   *requestState
+	mode    HeaderMode
 	written bool
 }
 
@@ -134,7 +161,7 @@ func (w *responseWriter) WriteHeader(status int) {
 
 func (w *responseWriter) commitHeader() {
 	if !w.written {
-		applyCacheControl(w.Header(), w.state.responsePolicy)
+		applyCacheControl(w.Header(), w.state.responsePolicy, w.mode)
 		w.written = true
 	}
 }
@@ -154,19 +181,24 @@ func (w *flushingResponseWriter) FlushError() error {
 	return http.NewResponseController(w.ResponseWriter).Flush()
 }
 
-func applyCacheControl(headers http.Header, policy hint) {
-	understood, noStore := true, false
+func applyCacheControl(headers http.Header, policy hint, mode HeaderMode) {
+	understood, noStore, hasHeader, setsCookie := true, false, false, false
+	var headerPolicy hint
 	for name, values := range headers {
 		switch {
-		case strings.EqualFold(name, "Set-Cookie"):
-			policy.hasMaxAge = false
+		case strings.EqualFold(name, "Set-Cookie") && len(values) > 0:
+			setsCookie = true
 		case strings.EqualFold(name, cacheControl):
 			for _, value := range values {
+				if strings.TrimSpace(value) == "" {
+					continue
+				}
+				hasHeader = true
 				if strings.EqualFold(strings.TrimSpace(value), "no-store") {
 					noStore = true
 					continue
 				}
-				understood = restrictHeader(&policy, value) && understood
+				understood = restrictHeader(&headerPolicy, value) && understood
 			}
 		}
 	}
@@ -179,23 +211,35 @@ func applyCacheControl(headers http.Header, policy hint) {
 		headers.Add(cacheControl, "no-store")
 		return
 	}
+	// An existing HTTP header may tighten, but never supply an otherwise missing TTL.
+	cacheable := !setsCookie && policy.hasMaxAge && policy.maxAge > 0
+	policy.restrict(headerPolicy)
+	if !cacheable || policy.maxAge <= 0 {
+		if mode == HeadersIfCacheable && !hasHeader && !setsCookie {
+			return
+		}
+		setCacheControl(headers, "no-store")
+		return
+	}
+
+	value := "max-age=" + strconv.FormatInt(min(policy.maxAge, math.MaxInt32), 10)
+	if policy.scope == ScopePrivate {
+		value += ", private"
+	} else if !hasHeader || headerPolicy.scope == ScopePublic {
+		// Do not add an explicit public directive to an existing max-age-only
+		// header: public changes shared-cache behavior for Authorization requests.
+		value += ", public"
+	}
+	setCacheControl(headers, value)
+}
+
+func setCacheControl(headers http.Header, value string) {
 	for name := range headers {
 		if strings.EqualFold(name, cacheControl) {
 			delete(headers, name)
 		}
 	}
-	if policy.maxAge <= 0 || !policy.hasMaxAge {
-		headers.Set(cacheControl, "no-store")
-		return
-	}
-	scope := "public"
-	if policy.scope == ScopePrivate {
-		scope = "private"
-	}
-	headers.Set(
-		cacheControl,
-		"max-age="+strconv.FormatInt(min(policy.maxAge, math.MaxInt32), 10)+", "+scope,
-	)
+	headers.Set(cacheControl, value)
 }
 
 func restrictHeader(policy *hint, value string) bool {
@@ -203,16 +247,17 @@ func restrictHeader(policy *hint, value string) bool {
 		part = strings.TrimSpace(part)
 		name, age, hasValue := strings.Cut(part, "=")
 		switch {
-		case part == "", strings.EqualFold(part, "public"):
+		case part == "":
+		case strings.EqualFold(part, "public"):
+			policy.restrict(hint{scope: ScopePublic})
 		case strings.EqualFold(part, "private"):
-			policy.scope = ScopePrivate
+			policy.restrict(hint{scope: ScopePrivate})
 		case hasValue && strings.EqualFold(strings.TrimSpace(name), "max-age"):
 			seconds, err := strconv.ParseUint(strings.TrimSpace(age), 10, 31)
 			if err != nil {
 				return false
 			}
-			// A configured header can only reduce the lifetime of a hinted response.
-			policy.maxAge = min(policy.maxAge, int64(seconds))
+			policy.restrict(hint{maxAge: int64(seconds), hasMaxAge: true})
 		default:
 			return false
 		}

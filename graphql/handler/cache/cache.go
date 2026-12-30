@@ -3,13 +3,13 @@ package cache
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
 	"github.com/vektah/gqlparser/v2/ast"
 
 	"github.com/99designs/gqlgen/graphql"
-	"github.com/99designs/gqlgen/graphql/handler/internal/httpresponse"
 )
 
 // Scope controls whether a response can be cached by shared caches.
@@ -23,12 +23,19 @@ const (
 )
 
 // Extension reads @cacheControl from the schema and collects the hints of executed fields.
-// Install it before other field extensions and serve the server with [Middleware].
-// Use a separate instance for each server.
+// Install it before other field extensions. Use a separate instance for each server
+// and configure it before registration. [Middleware] is only needed to write HTTP headers.
 type Extension struct {
-	schema          *ast.Schema
-	queryTypes      []string
-	untrackedFields map[*ast.FieldDefinition]struct{}
+	// DefaultMaxAge applies to root fields and non-inheriting composite fields
+	// that did not set a max age. A positive value can opt unannotated data into
+	// shared caching; leave it at zero unless that is safe for the entire schema.
+	DefaultMaxAge time.Duration
+
+	// SkipDirectiveValidation allows legacy definitions, including nullable scope.
+	SkipDirectiveValidation bool
+	schema                  *ast.Schema
+	queryTypes              []string
+	untrackedFields         map[*ast.FieldDefinition]struct{}
 }
 
 // ExtensionName returns the gqlgen extension name.
@@ -37,8 +44,13 @@ func (*Extension) ExtensionName() string { return "CacheControl" }
 // Validate checks the @cacheControl definition, if present, and binds the extension to the schema.
 func (e *Extension) Validate(es graphql.ExecutableSchema) error {
 	schema := es.Schema()
-	if err := validateDirective(schema); err != nil {
-		return err
+	if e.DefaultMaxAge < 0 {
+		return errors.New("cache control DefaultMaxAge must not be negative")
+	}
+	if !e.SkipDirectiveValidation {
+		if err := validateDirective(schema); err != nil {
+			return err
+		}
 	}
 	e.schema = schema
 	e.untrackedFields = rootTypedFields(schema)
@@ -52,14 +64,13 @@ func (e *Extension) Validate(es graphql.ExecutableSchema) error {
 	return nil
 }
 
-// InterceptOperation enables hint collection for a query served over eligible HTTP transports.
+// InterceptOperation initializes an isolated policy for a query or mutation.
 func (e *Extension) InterceptOperation(
 	ctx context.Context,
 	next graphql.OperationHandler,
 ) graphql.ResponseHandler {
-	request, _ := httpresponse.GetObserver(ctx).(*requestState)
-	if request != nil && request.eligible &&
-		graphql.GetOperationContext(ctx).Operation.Operation == ast.Query {
+	op := graphql.GetOperationContext(ctx).Operation.Operation
+	if op == ast.Query || op == ast.Mutation {
 		ctx = context.WithValue(ctx, operationKey{}, &operationState{extension: e})
 	}
 	return next(ctx)
@@ -67,60 +78,22 @@ func (e *Extension) InterceptOperation(
 
 // InterceptField contributes the field's final hint to the request's cache policy.
 func (e *Extension) InterceptField(ctx context.Context, next graphql.Resolver) (any, error) {
-	state, _ := ctx.Value(operationKey{}).(*operationState)
+	state := getOperationState(ctx)
 	if state == nil {
 		return next(ctx)
 	}
 	fc := graphql.GetFieldContext(ctx)
 	result, err := next(ctx)
-	state.collect(fc, e.schema, err)
+	state.collect(fc, err)
 	return result, err
 }
 
-// Restrict sets or tightens the current resolver's cache hint. It cannot extend an
-// explicit maxAge or move a private field to public scope. A nonpositive maxAge
-// disables caching, as does a positive duration shorter than one second.
-// It has no effect outside a field resolver served by Extension and Middleware.
-func Restrict(ctx context.Context, scope Scope, maxAge time.Duration) {
-	state, _ := ctx.Value(operationKey{}).(*operationState)
-	if state == nil {
-		return
-	}
-	fc := graphql.GetFieldContext(ctx)
-	if fc == nil {
-		return
-	}
-	seconds := max(int64(maxAge/time.Second), 0)
-	if scope != ScopePublic && scope != ScopePrivate {
-		seconds = 0
-	}
-	state.mu.Lock()
-	defer state.mu.Unlock()
-	if state.dynamic == nil {
-		state.dynamic = make(map[*graphql.FieldContext]hint)
-	}
-	h := state.dynamic[fc]
-	h.restrict(hint{maxAge: seconds, hasMaxAge: true, scope: scope})
-	state.dynamic[fc] = h
-}
-
-type hint struct {
-	maxAge    int64
-	hasMaxAge bool
-	scope     Scope
-}
-
-func (h *hint) restrict(other hint) {
-	if other.hasMaxAge && (!h.hasMaxAge || other.maxAge < h.maxAge) {
-		h.maxAge = other.maxAge
-		h.hasMaxAge = true
-	}
-	if other.scope == ScopePrivate {
-		h.scope = ScopePrivate
-	}
-}
-
 type operationKey struct{}
+
+func getOperationState(ctx context.Context) *operationState {
+	state, _ := ctx.Value(operationKey{}).(*operationState)
+	return state
+}
 
 type operationState struct {
 	extension *Extension
@@ -129,39 +102,50 @@ type operationState struct {
 	dynamic   map[*graphql.FieldContext]hint
 	policy    hint
 	rootCount int
+	failed    bool
 }
 
-func (s *operationState) collect(fc *graphql.FieldContext, schema *ast.Schema, err error) {
-	if fc == nil || fc.Field.Field == nil || err != nil {
+func (s *operationState) collect(fc *graphql.FieldContext, err error) {
+	if fc == nil || fc.Field.Field == nil {
 		s.mu.Lock()
-		s.policy.restrict(hint{hasMaxAge: true})
+		s.failed = true
 		s.mu.Unlock()
 		return
 	}
 
-	// Use the executed object's field. A selection via an interface can refer to a different
-	// definition, including a different return type for a covariant implementation.
-	field := fc.Field.Definition
-	if fc.Field.ObjectDefinition == nil || fc.Field.ObjectDefinition.Name != fc.Object {
-		if obj := schema.Types[fc.Object]; obj != nil {
-			field = obj.Fields.ForName(fc.Field.Name)
-		}
-	}
-	h, composite, inherit := fieldHint(schema, field)
+	field := s.fieldDefinition(fc)
+	h, composite, inherit := fieldHint(s.extension.schema, field)
 	root := isRootField(fc)
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if dynamic, ok := s.dynamic[fc]; ok {
-		h.restrict(dynamic)
+		h = dynamic
 		delete(s.dynamic, fc)
+	}
+	if err != nil || field == nil {
+		s.failed = true
 	}
 	if root {
 		s.rootCount++
 	}
-	if !h.hasMaxAge && (field == nil || root || (composite && !inherit)) {
-		h.hasMaxAge = true // Unhinted roots and non-inheriting composite fields default to zero.
+	if !h.hasMaxAge && (root || (composite && !inherit)) {
+		h.maxAge = maxAgeSeconds(s.extension.DefaultMaxAge)
+		h.hasMaxAge = true
 	}
 	s.policy.restrict(h)
+}
+
+func (s *operationState) fieldDefinition(fc *graphql.FieldContext) *ast.FieldDefinition {
+	// A selection via an interface may have a different definition than the
+	// executed object's field, including a covariantly narrowed return type.
+	if fc.Field.ObjectDefinition != nil && fc.Field.ObjectDefinition.Name == fc.Object {
+		return fc.Field.Definition
+	}
+	if obj := s.extension.schema.Types[fc.Object]; obj != nil {
+		return obj.Fields.ForName(fc.Field.Name)
+	}
+	return nil
 }
 
 func isRootField(fc *graphql.FieldContext) bool {

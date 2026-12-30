@@ -67,47 +67,65 @@ func fieldHint(schema *ast.Schema, field *ast.FieldDefinition) (h hint, composit
 		h, inherit = annotation(schema, target.Directives)
 	}
 	fieldHint, fieldInherits := annotation(schema, field.Directives)
-	// A field overrides the return type per argument. inheritMaxAge omits a
-	// default, but never discards an explicit maxAge from the return type.
-	if fieldHint.hasMaxAge {
-		h.maxAge, h.hasMaxAge = fieldHint.maxAge, true
-	}
-	if fieldHint.scope != "" {
-		h.scope = fieldHint.scope
-	}
+	// inheritMaxAge omits a default, but never discards an explicit maxAge from
+	// the return type. An explicit scope still replaces the type's scope.
+	h.replace(fieldHint)
 	return h, composite, inherit || fieldInherits
 }
 
 func annotation(schema *ast.Schema, directives ast.DirectiveList) (h hint, inherit bool) {
-	d := directives.ForName(directiveName)
+	var d *ast.Directive
+	for _, candidate := range directives {
+		if candidate.Name != directiveName {
+			continue
+		}
+		if d != nil {
+			// With validation disabled, do not silently ignore a competing hint.
+			return hint{hasMaxAge: true, scope: ScopePrivate}, false
+		}
+		d = candidate
+	}
 	if d == nil {
 		return hint{}, false
 	}
-	value := func(name string) *ast.Value {
-		if arg := d.Arguments.ForName(name); arg != nil {
-			return arg.Value
+
+	if arg := d.Arguments.ForName("scope"); arg != nil {
+		switch {
+		case arg.Value.Kind == ast.NullValue:
+		case arg.Value.Kind == ast.EnumValue &&
+			(arg.Value.Raw == string(ScopePublic) || arg.Value.Raw == string(ScopePrivate)):
+			h.scope = Scope(arg.Value.Raw)
+		default:
+			return hint{hasMaxAge: true, scope: ScopePrivate}, false
 		}
-		if def := schema.Directives[directiveName]; def != nil {
-			if arg := def.Arguments.ForName(name); arg != nil {
-				return arg.DefaultValue
+	} else if def := schema.Directives[directiveName]; def != nil {
+		// Apollo uses AST literals, not input defaults. Honor an omitted private
+		// scope default anyway; ignoring it can expose data in a shared cache.
+		if arg := def.Arguments.ForName("scope"); arg != nil && arg.DefaultValue != nil &&
+			arg.DefaultValue.Kind == ast.EnumValue && arg.DefaultValue.Raw == string(ScopePrivate) {
+			h.scope = ScopePrivate
+		}
+	}
+
+	if arg := d.Arguments.ForName("inheritMaxAge"); arg != nil {
+		switch arg.Value.Kind {
+		case ast.BooleanValue:
+			inherit = arg.Value.Raw == "true"
+		case ast.NullValue:
+		default:
+			return hint{hasMaxAge: true, scope: h.scope}, false
+		}
+	}
+	if inherit {
+		return h, true
+	}
+	if arg := d.Arguments.ForName("maxAge"); arg != nil && arg.Value.Kind != ast.NullValue {
+		h.hasMaxAge = true
+		if arg.Value.Kind == ast.IntValue {
+			if ttl, err := strconv.ParseInt(arg.Value.Raw, 10, 32); err == nil {
+				h.maxAge = max(ttl, 0)
 			}
 		}
-		return nil
 	}
-	scope := value("scope")
-	if scope == nil || (scope.Raw != string(ScopePublic) && scope.Raw != string(ScopePrivate)) {
-		return hint{hasMaxAge: true}, false
-	}
-	h.scope = Scope(scope.Raw)
-	if flag := value("inheritMaxAge"); flag != nil {
-		inherit = flag.Kind == ast.BooleanValue && flag.Raw == "true"
-	}
-	if age := value("maxAge"); !inherit && age != nil && age.Kind != ast.NullValue {
-		seconds, err := strconv.ParseInt(age.Raw, 10, 32)
-		if err != nil || seconds < 0 {
-			seconds = 0
-		}
-		h.maxAge, h.hasMaxAge = seconds, true
-	}
-	return h, inherit
+	return h, false
 }

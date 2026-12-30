@@ -62,7 +62,8 @@ resolver:
   # omit_template_comment: false
   # Optional: Pass in a path to a new gotpl template to use for generating resolvers.
   # Start it with {{ .ImportsWithDefaults }} instead of reserveImport lines and {{ .Imports }}, so
-  # the imports your resolvers use keep their names.
+  # the imports your resolvers use keep their names. Write each resolver's parameters and results
+  # with {{ $resolver.Signature }}, so a signature the user split across lines keeps its layout.
   # resolver_template: [your/path/resolver.gotpl]
   # Optional: turn on to avoid rewriting existing resolver(s) when generating
   # preserve_resolver: false

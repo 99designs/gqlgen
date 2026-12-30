@@ -129,6 +129,17 @@ func (r *Rewriter) GetPrevDecl(structname, methodname string) *ast.FuncDecl {
 	return nil
 }
 
+// GetMethodSignature returns the parameters and results of the named method
+// exactly as written, from the opening parenthesis through the last result,
+// including line breaks and comments. It returns "" when no such method exists.
+func (r *Rewriter) GetMethodSignature(structname, methodname string) string {
+	d := r.GetPrevDecl(structname, methodname)
+	if d == nil {
+		return ""
+	}
+	return r.getSource(d.Type.Params.Opening, d.Type.End())
+}
+
 func (r *Rewriter) GetMethodComment(structname, methodname string) string {
 	d := r.GetPrevDecl(structname, methodname)
 	if d != nil && d.Doc != nil {

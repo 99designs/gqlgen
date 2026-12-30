@@ -33,12 +33,16 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 }
 
 func (e *executableSchema) CoerceVariables(ctx context.Context) error {
+	{{- if not .NeedsVariableCoercion }}
+	return nil
+	{{- else }}
 	opCtx := graphql.GetOperationContext(ctx)
 	if opCtx.Operation == nil || len(opCtx.Operation.VariableDefinitions) == 0 {
 		return nil
 	}
 	ec := newExecutionContext(opCtx, e, nil)
 	return {{$.ECDot}}coerceOperationVariables(ctx{{if $.Config.UseFunctionSyntaxForExecutionContext}}, ec{{end}})
+	{{- end }}
 }
 
 {{- if not .Config.OmitComplexity }}

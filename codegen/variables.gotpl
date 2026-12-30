@@ -1,3 +1,4 @@
+{{- if .NeedsVariableCoercion -}}
 func {{$.FuncReceiver}}coerceOperationVariables(ctx context.Context{{if $.Config.UseFunctionSyntaxForExecutionContext}}, ec *executionContext{{end}}) error {
 	opCtx := graphql.GetOperationContext(ctx)
 	if opCtx.Operation == nil || len(opCtx.Operation.VariableDefinitions) == 0 {
@@ -302,3 +303,4 @@ func {{$.FuncReceiver}}coerceDeclaredVariable(ctx context.Context, {{$.ECFuncPar
 	{{- end }}
 	return nil
 }
+{{- end }}

@@ -1,46 +1,127 @@
 package fieldset
 
 import (
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 
 	"github.com/99designs/gqlgen/codegen"
 	"github.com/99designs/gqlgen/codegen/templates"
 )
 
 // Set represents a FieldSet that is used in federation directives @key and @requires.
-// Would be happier to reuse FieldSet parsing from gqlparser, but this suits for now.
 type Set []Field
 
-// Field represents a single field in a FieldSet
+// Field is the names of the fields on the path from a FieldSet's root to one
+// of its leaves: the keys that lead to the leaf's value in an entity
+// representation.
 type Field []string
 
-// New parses a FieldSet string into a TinyFieldSet.
-func New(raw string, prefix []string) Set {
-	if !strings.Contains(raw, "{") {
-		return parseUnnestedKeyFieldSet(raw, prefix)
+// Step is one field on the path from a FieldSet's root to one of its leaves.
+type Step struct {
+	// Name is the field's name, without arguments. It may be __typename.
+	Name string
+	// TypeCondition is the type named by the innermost inline fragment that
+	// selects the field, or "" when the field is selected directly.
+	TypeCondition string
+}
+
+// Path is the steps from a FieldSet's root to one of its leaves.
+type Path []Step
+
+// Field returns the field names along p. An inline fragment adds no level to
+// an entity representation, so its type condition adds no name.
+func (p Path) Field() Field {
+	names := make(Field, len(p))
+	for i, step := range p {
+		names[i] = step.Name
 	}
+	return names
+}
 
-	var (
-		ret       = Set{}
-		subPrefix = prefix
-	)
-	before, during, after := extractSubs(raw)
+// Parse parses a FieldSet, the selection syntax of @key(fields:) and
+// @requires(fields:).
+//
+// Requires: raw is a selection set without its enclosing braces.
+// Ensures: one Path per leaf field, in document order, or none when raw is
+// blank; or an error when raw is not a selection set, or uses an alias or a
+// fragment spread, which a FieldSet cannot.
+func Parse(raw string) ([]Path, error) {
+	if strings.TrimSpace(raw) == "" {
+		return nil, nil
+	}
+	doc, err := parser.ParseQuery(&ast.Source{Input: "{" + raw + "}"})
+	if err != nil {
+		return nil, fmt.Errorf("invalid field set %q: %w", raw, err)
+	}
+	// A stray "}" in raw closes the selection set early and starts another
+	// definition.
+	if len(doc.Operations) != 1 || len(doc.Fragments) != 0 {
+		return nil, fmt.Errorf("invalid field set %q: unbalanced braces", raw)
+	}
+	paths, err := appendPaths(nil, nil, "", doc.Operations[0].SelectionSet)
+	if err != nil {
+		return nil, fmt.Errorf("invalid field set %q: %w", raw, err)
+	}
+	return paths, nil
+}
 
-	if before != "" {
-		befores := New(before, prefix)
-		if len(befores) > 0 {
-			subPrefix = befores[len(befores)-1]
-			ret = append(ret, befores[:len(befores)-1]...)
+// appendPaths appends to paths a Path for each leaf of set, each starting with
+// prefix; typeCondition is the condition of the inline fragment set is in.
+func appendPaths(
+	paths []Path,
+	prefix Path,
+	typeCondition string,
+	set ast.SelectionSet,
+) ([]Path, error) {
+	var err error
+	for _, selection := range set {
+		switch selection := selection.(type) {
+		case *ast.Field:
+			if selection.Alias != selection.Name {
+				return nil, fmt.Errorf("alias %q is not allowed", selection.Alias)
+			}
+			path := append(
+				slices.Clip(prefix),
+				Step{Name: selection.Name, TypeCondition: typeCondition},
+			)
+			if len(selection.SelectionSet) == 0 {
+				paths = append(paths, path)
+				continue
+			}
+			paths, err = appendPaths(paths, path, "", selection.SelectionSet)
+		case *ast.InlineFragment:
+			condition := selection.TypeCondition
+			if condition == "" {
+				condition = typeCondition
+			}
+			paths, err = appendPaths(paths, prefix, condition, selection.SelectionSet)
+		case *ast.FragmentSpread:
+			err = fmt.Errorf("fragment spread %q is not allowed", selection.Name)
+		default:
+			err = errors.New("unknown selection")
+		}
+		if err != nil {
+			return nil, err
 		}
 	}
-	if during != "" {
-		ret = append(ret, New(during, subPrefix)...)
+	return paths, nil
+}
+
+// New parses a FieldSet into the field names of each path in it, each after
+// prefix. It panics if raw is not a valid FieldSet; use Parse to get an error.
+func New(raw string, prefix []string) Set {
+	paths, err := Parse(raw)
+	if err != nil {
+		panic(err.Error())
 	}
-	if after != "" {
-		ret = append(ret, New(after, prefix)...)
+	ret := make(Set, 0, len(paths))
+	for _, path := range paths {
+		ret = append(ret, append(slices.Clip(Field(prefix)), path.Field()...))
 	}
 	return ret
 }
@@ -112,7 +193,6 @@ func (f Field) ToGoPrivate() string {
 	var retSb101 strings.Builder
 	for i, field := range f {
 		if i == 0 {
-			field = trimArgumentFromFieldName(field)
 			retSb101.WriteString(templates.ToGoPrivate(field))
 			continue
 		}
@@ -140,72 +220,6 @@ func (f Field) JoinGo(str string) string {
 
 func (f Field) LastIndex() int {
 	return len(f) - 1
-}
-
-// local functions
-
-// parseUnnestedKeyFieldSet // handles simple case where none of the fields are nested.
-func parseUnnestedKeyFieldSet(raw string, prefix []string) Set {
-	ret := Set{}
-	unionField := false
-
-	for s := range strings.FieldsSeq(raw) {
-		if s == "..." {
-			continue
-		}
-		if s == "on" {
-			unionField = true
-			continue
-		}
-
-		if unionField {
-			s = "... on " + s
-			unionField = false
-		}
-
-		next := prefix[0:len(prefix):len(prefix)]
-		next = append(next, s)
-		ret = append(ret, next)
-	}
-	return ret
-}
-
-// extractSubs splits out and trims sub-expressions from before, inside, and after "{}".
-func extractSubs(str string) (string, string, string) {
-	start := strings.Index(str, "{")
-	end := matchingBracketIndex(str, start)
-
-	if start < 0 || end < 0 {
-		panic("invalid key fieldSet: " + str)
-	}
-	return trimArgumentFromFieldName(
-			strings.TrimSpace(str[:start]),
-		), strings.TrimSpace(
-			str[start+1 : end],
-		), strings.TrimSpace(
-			str[end+1:],
-		)
-}
-
-// matchingBracketIndex returns the index of the closing bracket, assuming an open bracket at start.
-func matchingBracketIndex(str string, start int) int {
-	if start < 0 || len(str) <= start+1 {
-		return -1
-	}
-	var depth int
-
-	for i, c := range str[start+1:] {
-		switch c {
-		case '{':
-			depth++
-		case '}':
-			if depth == 0 {
-				return start + 1 + i
-			}
-			depth--
-		}
-	}
-	return -1
 }
 
 func fieldByName(obj *codegen.Object, name string) *codegen.Field {

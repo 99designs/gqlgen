@@ -552,32 +552,90 @@ func TestMultiWithOmitSliceElemPointersCfg(t *testing.T) {
 	})
 }
 
-func TestRequiresUnionSelection(t *testing.T) {
-	t.Parallel()
-
-	for _, selection := range []string{
-		"detail { item { __typename } }",
-		"detail { item { ... on Book { title } } }",
-	} {
-		t.Run(selection, func(t *testing.T) {
-			paths := fieldset.New(selection, nil)
-			require.Len(t, paths, 1)
-
-			entity := &Entity{Name: "Product", RequiresStrategy: RequiresDefault}
-			req := &Requires{Field: paths[0]}
-			err := populateRequiresFieldType(entity, req, nil, nil)
-			require.ErrorContains(t, err, "Product")
-			require.ErrorContains(t, err, selection)
-			require.ErrorContains(t, err, "explicit_requires or computed_requires")
-
-			req.Computed = true
-			require.NoError(t, populateRequiresFieldType(entity, req, nil, nil))
-			require.Nil(t, req.Type)
-
-			req.Computed = false
-			entity.RequiresStrategy = RequiresExplicit
-			require.NoError(t, populateRequiresFieldType(entity, req, nil, nil))
-			require.Nil(t, req.Type)
+func TestRequiresSelection(t *testing.T) {
+	// The resolver directive and the @requires field vary; the rest of the
+	// schema gives the selections a union, an interface and objects.
+	schema := func(resolver, field string) string {
+		return `
+			type Person @key(fields: "id") ` + resolver + ` {
+				id: ID!
+				gender: Gender @external
+				pet: Pet @external
+				home: Home @external
+				` + field + `
+			}
+			union Gender = Male | Female
+			type Male { description: String }
+			type Female { description: String }
+			interface Pet { name: String }
+			type Dog implements Pet { name: String }
+			type Home { city: String }`
+	}
+	cases := map[string]struct {
+		resolver string
+		field    string
+		err      string // part of the error; "" for none
+	}{
+		"default through an inline fragment": {
+			field: `greeting: String @requires(fields: "gender { ... on Male { description } }")`,
+			err: `entity "Person" field "greeting": ` +
+				`@requires(fields: "gender { ... on Male { description } }") ` +
+				`selects description inside an inline fragment on Male; the default strategy`,
+		},
+		"default selecting __typename": {
+			field: `greeting: String @requires(fields: "gender { __typename }")`,
+			err: `entity "Person" field "greeting": @requires(fields: "gender { __typename }") ` +
+				`selects __typename; the default strategy`,
+		},
+		"default through an interface": {
+			field: `greeting: String @requires(fields: "pet { name }")`,
+			err: `entity "Person" field "greeting": @requires(fields: "pet { name }") ` +
+				`selects name through interface Pet; the default strategy`,
+		},
+		"default selecting no field": {
+			field: `greeting: String @requires(fields: "home { street }")`,
+			err: `entity "Person" field "greeting": @requires(fields: "home { street }") ` +
+				`selects street, which is not a field of Home; the default strategy`,
+		},
+		"preloaded through an inline fragment": {
+			resolver: `@entityResolver(multi: true, requires: "preloaded")`,
+			field:    `greeting: String @requires(fields: "gender { ... on Female { description } }")`,
+			err: `entity "Person" field "greeting": ` +
+				`@requires(fields: "gender { ... on Female { description } }") ` +
+				`selects description inside an inline fragment on Female; the preloaded strategy`,
+		},
+		"invalid field set": {
+			field: `greeting: String @requires(fields: "home { city")`,
+			err:   `entity "Person" field "greeting": @requires: invalid field set "home { city"`,
+		},
+		"default through objects": {
+			field: `greeting: String @requires(fields: "home { city }")`,
+		},
+		"explicit reads any selection": {
+			resolver: `@entityResolver(requires: "explicit")`,
+			field: `greeting: String @requires(fields: ` +
+				`"gender { __typename ... on Male { description } } pet { name }")`,
+		},
+		"computed field reads any selection": {
+			field: `greeting: String @computedRequires @requires(fields: ` +
+				`"gender { __typename ... on Male { description } } pet { name }")`,
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := injectFederation(
+				t,
+				schema(tc.resolver, tc.field),
+				func(cfg *config.Config) {
+					// Computed @requires needs it; the other strategies ignore it.
+					cfg.CallArgumentDirectivesWithNull = true
+				},
+			)
+			if tc.err == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, tc.err)
 		})
 	}
 }
@@ -587,7 +645,8 @@ func TestHandlesRequiresArgumentCorrectlyIfNoSpace(t *testing.T) {
 	assert.Len(t, requiresFieldSet, 3)
 	assert.Equal(t, "Foo", requiresFieldSet[0].ToGo())
 	assert.Equal(t, "Bar", requiresFieldSet[1].ToGo())
-	assert.Equal(t, "Baz(limit:4)", requiresFieldSet[2].ToGo())
+	// Arguments select a value; they are not part of the field's name.
+	assert.Equal(t, "Baz", requiresFieldSet[2].ToGo())
 }
 
 func TestHandlesArgumentGeneration(t *testing.T) {

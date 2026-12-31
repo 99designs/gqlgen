@@ -176,10 +176,19 @@ type World @key(fields: "hello { name } foo   ") {
 type Person @key(fields: "name"){
     name: String!
     gender: Gender!
-    welcomeMessage: String @requires(fields:"gender { __typename ... on Male {description} ... on Female {description}}")
+    pet: Pet
+    welcomeMessage: String @requires(fields:"gender { __typename ... on Male {description} ... on Female {description}} pet { name }")
 }
 
 union Gender = Male | Female
+
+interface Pet {
+    name: String!
+}
+
+type Dog implements Pet {
+    name: String!
+}
 
 type Male {
     description: String!
@@ -424,11 +433,15 @@ func (ec *executionContext) childFields_Person(ctx context.Context, field graphq
 		return graphql.NewChildFieldContext(field, "Person", childFields_String, false, false)
 	case "gender":
 		return graphql.NewChildFieldContext(field, "Person", childFields_Gender, false, false)
+	case "pet":
+		return graphql.NewChildFieldContext(field, "Person", childFields_Pet, false, false)
 	case "welcomeMessage":
 		return graphql.NewChildFieldContext(field, "Person", childFields_String, false, false)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Person", field.Name)
 }
+
+var childFields_Pet = graphql.AbstractChildFields("INTERFACE")
 
 func (ec *executionContext) childFields_PlanetMultipleRequires(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
@@ -985,6 +998,25 @@ func (ec *executionContext) field___Type_inputFields_args(ctx context.Context, r
 // endregion ***************************** args.gotpl *****************************
 
 // region    **************************** field.gotpl *****************************
+
+func (ec *executionContext) _Dog_name(ctx context.Context, field graphql.CollectedField, obj *Dog) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContext(field, "Dog", childFields_String, false, false)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
 
 func (ec *executionContext) _Entity_findHelloByName(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
@@ -1763,6 +1795,25 @@ func (ec *executionContext) _Person_gender(ctx context.Context, field graphql.Co
 		ec.marshalNGender2githubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋexplicitrequiresᚋgeneratedᚐGender,
 		true,
 		true,
+	)
+}
+
+func (ec *executionContext) _Person_pet(ctx context.Context, field graphql.CollectedField, obj *Person) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContext(field, "Person", childFields_Pet, false, false)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Pet, nil
+		},
+		nil,
+
+		ec.marshalOPet2githubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋexplicitrequiresᚋgeneratedᚐPet,
+		true,
+		false,
 	)
 }
 
@@ -3215,6 +3266,26 @@ func (ec *executionContext) _Gender(ctx context.Context, sel ast.SelectionSet, o
 	}
 }
 
+func (ec *executionContext) _Pet(ctx context.Context, sel ast.SelectionSet, obj Pet) graphql.Marshaler {
+	switch obj := (obj).(type) {
+	case nil:
+		return graphql.Null
+	case Dog:
+		return ec._Dog(ctx, sel, &obj)
+	case *Dog:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._Dog(ctx, sel, obj)
+	default:
+		if typedObj, ok := obj.(graphql.Marshaler); ok {
+			return typedObj
+		} else {
+			panic(fmt.Errorf("unexpected type %T; non-generated variants of Pet must implement graphql.Marshaler", obj))
+		}
+	}
+}
+
 func (ec *executionContext) __Entity(ctx context.Context, sel ast.SelectionSet, obj fedruntime.Entity) graphql.Marshaler {
 	switch obj := (obj).(type) {
 	case nil:
@@ -3336,6 +3407,40 @@ func (ec *executionContext) __Entity(ctx context.Context, sel ast.SelectionSet, 
 // endregion ************************** interface.gotpl ***************************
 
 // region    **************************** object.gotpl ****************************
+
+var dogImplementors = []string{"Dog", "Pet"}
+
+func (ec *executionContext) _Dog(ctx context.Context, sel ast.SelectionSet, obj *Dog) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, dogImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Dog")
+		case "name":
+			out.Values[i] = ec._Dog_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
 
 var entityImplementors = []string{"Entity"}
 
@@ -3885,6 +3990,11 @@ func (ec *executionContext) _Person(ctx context.Context, sel ast.SelectionSet, o
 		case "gender":
 			out.Values[i] = ec._Person_gender(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pet":
+			out.Values[i] = ec._Person_pet(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		case "welcomeMessage":
@@ -5263,6 +5373,13 @@ func (ec *executionContext) unmarshalOMultiPlanetRequiresNestedByNamesInput2ᚖg
 	}
 	res, err := ec.unmarshalInputMultiPlanetRequiresNestedByNamesInput(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOPet2githubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋexplicitrequiresᚋgeneratedᚐPet(ctx context.Context, sel ast.SelectionSet, v Pet) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._Pet(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalOString2string(ctx context.Context, v any) (string, error) {

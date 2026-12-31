@@ -157,3 +157,80 @@ func TestFieldDefinitionMissingField(t *testing.T) {
 	// A valid nested path still resolves.
 	require.NotNil(t, Field{"i", "d"}.FieldDefinition(testEnt, schema))
 }
+
+func TestParse(t *testing.T) {
+	cases := map[string]struct {
+		raw  string
+		want []Path
+	}{
+		"blank": {raw: " ", want: nil},
+		"flat": {
+			raw:  "foo bar",
+			want: []Path{{{Name: "foo"}}, {{Name: "bar"}}},
+		},
+		"nested, with commas": {
+			raw: "a { b, c { d } } e",
+			want: []Path{
+				{{Name: "a"}, {Name: "b"}},
+				{{Name: "a"}, {Name: "c"}, {Name: "d"}},
+				{{Name: "e"}},
+			},
+		},
+		"arguments are not part of the name": {
+			raw:  "baz(limit: 4) { id }",
+			want: []Path{{{Name: "baz"}, {Name: "id"}}},
+		},
+		"union members and __typename": {
+			raw: "gender { __typename ... on Male { description } ... on Female { description } }",
+			want: []Path{
+				{{Name: "gender"}, {Name: "__typename"}},
+				{{Name: "gender"}, {Name: "description", TypeCondition: "Male"}},
+				{{Name: "gender"}, {Name: "description", TypeCondition: "Female"}},
+			},
+		},
+		"a type condition applies only to the fields it selects directly": {
+			raw: "pet { ... on Dog { owner { name } } }",
+			want: []Path{
+				{{Name: "pet"}, {Name: "owner", TypeCondition: "Dog"}, {Name: "name"}},
+			},
+		},
+		"innermost type condition wins; a fragment without one keeps the outer": {
+			raw: "pet { ... on Animal { ... on Dog { bark } ... { legs } } }",
+			want: []Path{
+				{{Name: "pet"}, {Name: "bark", TypeCondition: "Dog"}},
+				{{Name: "pet"}, {Name: "legs", TypeCondition: "Animal"}},
+			},
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			got, err := Parse(tc.raw)
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func TestParseErrors(t *testing.T) {
+	cases := map[string]struct {
+		raw  string
+		want string
+	}{
+		"unclosed brace":  {raw: "foo bar{baz", want: `invalid field set "foo bar{baz"`},
+		"stray brace":     {raw: "a } { b", want: "unbalanced braces"},
+		"stray fragment":  {raw: "a } fragment F on T { b", want: "unbalanced braces"},
+		"alias":           {raw: "a: b", want: `alias "a" is not allowed`},
+		"fragment spread": {raw: "a { ...F }", want: `fragment spread "F" is not allowed`},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, err := Parse(tc.raw)
+			require.ErrorContains(t, err, tc.want)
+		})
+	}
+}
+
+func TestNewDropsTypeConditions(t *testing.T) {
+	set := New("gender { __typename ... on Male { description } }", []string{"p"})
+	require.Equal(t, Set{{"p", "gender", "__typename"}, {"p", "gender", "description"}}, set)
+}

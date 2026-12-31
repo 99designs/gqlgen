@@ -603,9 +603,14 @@ func (f *Federation) GenerateCode(data *codegen.Data) error {
 				typeString := strings.Split(obj.Type.String(), ".")
 				requiresImports[strings.Join(typeString[:len(typeString)-1], ".")] = true
 
-				if err := populateRequiresFieldType(e, reqField, obj, data.Objects); err != nil {
-					return err
+				// Only a strategy that sets Go fields uses their Go types.
+				// buildRequires has rejected default paths without one.
+				// Preloaded paths are flat (preloadedRequiresField), except
+				// per entity, where the representation type carries them.
+				if reqField.Computed || !e.RequiresStrategy.setsGoFields() {
+					continue
 				}
+				reqField.Type = reqField.Field.TypeReference(obj, data.Objects).TypeReference
 			}
 			// add type info to entity
 			e.Type = obj.Type
@@ -681,30 +686,6 @@ func (f *Federation) GenerateCode(data *codegen.Data) error {
 		Template:        federationTemplate,
 		PruneOptions:    data.Config.GetPruneOptions(),
 	})
-}
-
-// populateRequiresFieldType binds the Go field used to unmarshal a required value.
-// Inline fragments and __typename do not name Go fields. Explicit and computed
-// resolvers read the representation directly, without a generated assignment.
-func populateRequiresFieldType(
-	entity *Entity,
-	req *Requires,
-	obj *codegen.Object,
-	objects codegen.Objects,
-) error {
-	for _, part := range req.Field {
-		if part == "__typename" || strings.HasPrefix(part, "... on ") {
-			if req.Computed || entity.IsExplicitRequires() {
-				return nil
-			}
-			return fmt.Errorf(
-				"entity %q: @requires selection %q needs explicit_requires or computed_requires",
-				entity.Name, selectionText([][]string{req.Field}),
-			)
-		}
-	}
-	req.Type = req.Field.TypeReference(obj, objects).TypeReference
-	return nil
 }
 
 // fieldByName returns obj's field with the given GraphQL name, or nil.
@@ -881,7 +862,10 @@ func (f *Federation) buildEntity(
 	entity.Resolvers = resolvers
 	// Set only here: an entity returned above has no resolver to replace.
 	entity.PerEntity = perEntity
-	entity.Requires = buildRequires(schemaType, entity.RequiresStrategy)
+	entity.Requires, err = buildRequires(schema, schemaType, entity.RequiresStrategy)
+	if err != nil {
+		return nil, err
+	}
 	// Delivering @requires sets fields on the resolved entity, which an
 	// interface value does not have. Federation rejects the schema anyway
 	// (REQUIRES_UNSUPPORTED_ON_INTERFACE), so per-key generation is left as
@@ -1239,7 +1223,17 @@ func requiresFieldIsComputed(strategy RequiresStrategy, field *ast.FieldDefiniti
 // buildRequires collects an entity's @requires fields. Each entry's Computed
 // flag records whether the field is delivered via a standalone field resolver
 // rather than the entity resolver (see requiresFieldIsComputed).
-func buildRequires(schemaType *ast.Definition, strategy RequiresStrategy) []*Requires {
+//
+// Requires: schemaType is an entity of schema whose @requires strategy is
+// strategy.
+// Ensures: one Requires per leaf of each @requires field set; or an error
+// naming the entity and field when a field set does not parse, or when the
+// strategy cannot deliver a path in it (see checkRequiresPath).
+func buildRequires(
+	schema *ast.Schema,
+	schemaType *ast.Definition,
+	strategy RequiresStrategy,
+) ([]*Requires, error) {
 	requires := make([]*Requires, 0)
 	for _, f := range schemaType.Fields {
 		dir := f.Directives.ForName(dirNameRequires)
@@ -1252,8 +1246,29 @@ func buildRequires(schemaType *ast.Definition, strategy RequiresStrategy) []*Req
 		if err != nil {
 			panic("Exactly one `fields` argument needed for @requires declaration.")
 		}
-		requiresFieldSet := fieldset.New(fieldsRaw, nil)
-		for _, field := range requiresFieldSet {
+		paths, err := fieldset.Parse(fieldsRaw)
+		if err != nil {
+			return nil, fmt.Errorf(
+				"entity %q field %q: @requires: %w",
+				schemaType.Name,
+				f.Name,
+				err,
+			)
+		}
+		for _, path := range paths {
+			if !computed && strategy.setsGoFields() {
+				if err := checkRequiresPath(schema, schemaType, path, strategy); err != nil {
+					return nil, fmt.Errorf(
+						"entity %q field %q: @requires(fields: %q) %w; the %s strategy sets each "+
+							"required value on a Go field, so use a resolver that reads the "+
+							"representation instead: mark the field @computedRequires, or use "+
+							"@entityResolver(requires: \"explicit\") or the explicit_requires or "+
+							"computed_requires option",
+						schemaType.Name, f.Name, fieldsRaw, err, strategy,
+					)
+				}
+			}
+			field := path.Field()
 			requires = append(requires, &Requires{
 				Name:     field.ToGoPrivate(),
 				Field:    field,
@@ -1262,7 +1277,53 @@ func buildRequires(schemaType *ast.Definition, strategy RequiresStrategy) []*Req
 		}
 	}
 
-	return requires
+	return requires, nil
+}
+
+// checkRequiresPath reports why generated code cannot set the value at path
+// on a Go field under strategy, or nil if it can.
+//
+// Requires: path is from a @requires field set of def in schema, and
+// strategy.setsGoFields().
+// Ensures: an error when a step is __typename or inside an inline fragment,
+// which have no Go field under any strategy; under RequiresDefault, also when
+// a step is not a field of the type the step before it reaches, or follows a
+// step of interface or union type, whose Go value has no field to set.
+// Preloaded checks field existence and shape where it builds its input type.
+func checkRequiresPath(
+	schema *ast.Schema,
+	def *ast.Definition,
+	path fieldset.Path,
+	strategy RequiresStrategy,
+) error {
+	typeDef := def
+	for i, step := range path {
+		if step.TypeCondition != "" {
+			return fmt.Errorf(
+				"selects %s inside an inline fragment on %s",
+				step.Name,
+				step.TypeCondition,
+			)
+		}
+		if step.Name == "__typename" {
+			return errors.New("selects __typename")
+		}
+		if strategy != RequiresDefault {
+			continue
+		}
+		if i > 0 && typeDef.Kind != ast.Object {
+			return fmt.Errorf(
+				"selects %s through %s %s",
+				step.Name, strings.ToLower(string(typeDef.Kind)), typeDef.Name,
+			)
+		}
+		field := typeDef.Fields.ForName(step.Name)
+		if field == nil {
+			return fmt.Errorf("selects %s, which is not a field of %s", step.Name, typeDef.Name)
+		}
+		typeDef = schema.Types[field.Type.Name()]
+	}
+	return nil
 }
 
 func isFederatedEntity(schemaType *ast.Definition) ([]*ast.Directive, bool) {

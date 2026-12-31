@@ -63,6 +63,13 @@ const (
 	RequiresPreloaded RequiresStrategy = "preloaded"
 )
 
+// setsGoFields reports whether generated code sets each @requires value that
+// is not computed on a Go field under s. Explicit and computed resolvers read
+// the representation map themselves, so any selection is theirs to interpret.
+func (s RequiresStrategy) setsGoFields() bool {
+	return s == RequiresDefault || s == RequiresPreloaded
+}
+
 // Entity represents a federated type
 // that was declared in the GQL schema.
 type Entity struct {

@@ -206,12 +206,13 @@ const (
 // of the nested representation.
 //
 // Ensures: the schema's types are not modified; or an error if the path
-// names no field, selects an object or interface without its fields, passes
-// through an inline fragment, or, as a key, selects a list or union field,
-// which federation does not allow in @key. A key field of interface type,
-// which federation does not allow either, is accepted, as per-key resolvers
-// serve it; a list fails the key check at runtime, and a union has no fields
-// to select without a fragment.
+// names no field, selects an object or interface without its fields, or, as
+// a key, selects a list or union field, which federation does not allow in
+// @key. A key field of interface type, which federation does not allow
+// either, is accepted, as per-key resolvers serve it; a list fails the key
+// check at runtime, and a union has no fields to select without a fragment.
+// buildRequires has already rejected @requires paths through inline
+// fragments.
 func (b *representationBuilder) add(
 	r *representation,
 	def *ast.Definition,
@@ -240,12 +241,6 @@ func (b *representationBuilder) add(
 
 	typeName := typeDef.Name
 	if len(path) > 1 {
-		if strings.HasPrefix(path[1], "...") {
-			return fmt.Errorf(
-				"%s path through inline fragment %q on %s.%s is not supported with the %s option",
-				kind, path[1], def.Name, fieldDef.Name, optionEntityResolverPerEntity,
-			)
-		}
 		nested, err := b.representationOf(typeDef)
 		if err != nil {
 			return err

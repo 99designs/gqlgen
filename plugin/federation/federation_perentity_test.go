@@ -232,8 +232,12 @@ func TestPerEntityErrors(t *testing.T) {
 				}
 				type Person { id: ID! }
 				union Owner = Person`,
-			err: `entity "Ship": @requires path through inline fragment "... on Person" on ` +
-				`Ship.owner is not supported with the entity_resolver_per_entity option`,
+			err: `entity "Ship" field "crew": @requires(fields: "owner { ... on Person { id } }") ` +
+				`selects id inside an inline fragment on Person; the preloaded strategy sets ` +
+				`each required value on a Go field, so use a resolver that reads the ` +
+				`representation instead: mark the field @computedRequires, or use ` +
+				`@entityResolver(requires: "explicit") or the explicit_requires or ` +
+				`computed_requires option`,
 		},
 		{
 			name: "preloaded @requires of no field",

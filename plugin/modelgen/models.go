@@ -659,8 +659,7 @@ func removeDuplicateTags(t string) string {
 			returnTags = " " + returnTags
 		}
 
-		isContained := containsInvalidSpace(value)
-		if isContained {
+		if (key == "json" || key == "gorm") && containsInvalidSpace(value) {
 			panic(
 				fmt.Errorf(
 					"tag value should not contain any leading or trailing spaces: %s",

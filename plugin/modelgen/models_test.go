@@ -16,6 +16,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	gqlast "github.com/vektah/gqlparser/v2/ast"
+	gqlparser "github.com/vektah/gqlparser/v2/parser"
 	"golang.org/x/tools/go/packages"
 
 	"github.com/99designs/gqlgen/codegen/config"
@@ -651,6 +653,29 @@ func goBuild(t *testing.T, path string) error {
 	}
 
 	return nil
+}
+
+func TestGoTagWithProse(t *testing.T) {
+	schema, err := gqlparser.ParseSchema(&gqlast.Source{Input: `
+		type License {
+			version: String!
+				@goTag(key: "doc", value: "Version of the license (e.g., 1)")
+				@goTag(key: "example", value: "Analytics; priority support")
+		}
+	`})
+	require.NoError(t, err)
+
+	license := schema.Definitions.ForName("License")
+	field, err := DefaultFieldMutateHook(
+		license,
+		license.Fields.ForName("version"),
+		&Field{Tag: `json:"version"`},
+	)
+	require.NoError(t, err)
+	tag := reflect.StructTag(field.Tag)
+	require.Equal(t, "version", tag.Get("json"))
+	require.Equal(t, "Version of the license (e.g., 1)", tag.Get("doc"))
+	require.Equal(t, "Analytics; priority support", tag.Get("example"))
 }
 
 func TestRemoveDuplicate(t *testing.T) {

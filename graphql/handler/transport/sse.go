@@ -40,7 +40,7 @@ type (
 var _ graphql.Transport = SSE{}
 
 func (t SSE) Supports(r *http.Request) bool {
-	if !strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
+	if !strings.Contains(strings.ToLower(r.Header.Get("Accept")), "text/event-stream") {
 		return false
 	}
 	mediaType, err := parseMediaType(r.Header.Get("Content-Type"))

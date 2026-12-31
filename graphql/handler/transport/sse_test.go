@@ -492,3 +492,18 @@ func (e *sseGraphExecutor) DispatchOperation(
 func (e *sseGraphExecutor) DispatchError(_ context.Context, errs gqlerror.List) *graphql.Response {
 	return &graphql.Response{Errors: errs}
 }
+
+func TestSSESupportsAcceptCaseInsensitive(t *testing.T) {
+	sse := transport.SSE{}
+	for _, accept := range []string{
+		"text/event-stream",
+		"Text/Event-Stream",
+		"TEXT/EVENT-STREAM",
+		"application/json, Text/Event-Stream;q=0.9",
+	} {
+		req := httptest.NewRequest(http.MethodPost, "/graphql", nil)
+		req.Header.Set("Accept", accept)
+		req.Header.Set("Content-Type", "application/json")
+		assert.True(t, sse.Supports(req), "expected Accept %q to be supported", accept)
+	}
+}

@@ -251,7 +251,12 @@ func TestConcurrentPostWithCustomDecodeConfig(t *testing.T) {
 	dc := &mapstructure.DecoderConfig{TagName: "custom"}
 	c.SetCustomDecodeConfig(dc)
 	t.Cleanup(func() {
+		// Neither the request's Result nor the defaults that mapstructure fills
+		// in may be written back to the caller's config.
 		require.Nil(t, dc.Result)
+		require.Empty(t, dc.SquashTagOption)
+		require.Nil(t, dc.MatchName)
+		require.Nil(t, dc.MapFieldName)
 	})
 
 	for _, value := range []string{"first", "second"} {
@@ -266,6 +271,33 @@ func TestConcurrentPostWithCustomDecodeConfig(t *testing.T) {
 			require.Equal(t, value, resp.Message)
 		})
 	}
+}
+
+func TestSetCustomDecodeConfigCopiesConfig(t *testing.T) {
+	c := client.New(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"data": map[string]string{"value": "set"},
+		})
+	}))
+	dc := &mapstructure.DecoderConfig{TagName: "custom"}
+	c.SetCustomDecodeConfig(dc)
+	dc.TagName = "changed"
+
+	var resp struct {
+		Message string `custom:"value"`
+	}
+	err := c.Post("{ value }", &resp)
+	require.NoError(t, err)
+	require.Equal(t, "set", resp.Message)
+
+	c.SetCustomDecodeConfig(nil)
+
+	var defaultResp struct {
+		Value string `json:"value"`
+	}
+	err = c.Post("{ value }", &defaultResp)
+	require.NoError(t, err)
+	require.Equal(t, "set", defaultResp.Value)
 }
 
 func TestClientWithCustomTarget(t *testing.T) {

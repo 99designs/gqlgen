@@ -28,6 +28,9 @@ type Step struct {
 	// TypeCondition is the type named by the innermost inline fragment that
 	// selects the field, or "" when the field is selected directly.
 	TypeCondition string
+	// HasArguments reports whether the selection passes the field any
+	// arguments. Only that fact is kept; the argument values are dropped.
+	HasArguments bool
 }
 
 // Path is the steps from a FieldSet's root to one of its leaves.
@@ -48,8 +51,8 @@ func (p Path) Field() Field {
 //
 // Requires: raw is a selection set without its enclosing braces.
 // Ensures: one Path per leaf field, in document order, or none when raw is
-// blank; or an error when raw is not a selection set, or uses an alias or a
-// fragment spread, which a FieldSet cannot.
+// blank; or an error when raw is not a selection set, or uses an alias, a
+// fragment spread or a directive, which a FieldSet cannot.
 func Parse(raw string) ([]Path, error) {
 	if strings.TrimSpace(raw) == "" {
 		return nil, nil
@@ -85,9 +88,16 @@ func appendPaths(
 			if selection.Alias != selection.Name {
 				return nil, fmt.Errorf("alias %q is not allowed", selection.Alias)
 			}
+			if err := checkNoDirectives(selection.Directives); err != nil {
+				return nil, err
+			}
 			path := append(
 				slices.Clip(prefix),
-				Step{Name: selection.Name, TypeCondition: typeCondition},
+				Step{
+					Name:          selection.Name,
+					TypeCondition: typeCondition,
+					HasArguments:  len(selection.Arguments) > 0,
+				},
 			)
 			if len(selection.SelectionSet) == 0 {
 				paths = append(paths, path)
@@ -95,6 +105,9 @@ func appendPaths(
 			}
 			paths, err = appendPaths(paths, path, "", selection.SelectionSet)
 		case *ast.InlineFragment:
+			if err := checkNoDirectives(selection.Directives); err != nil {
+				return nil, err
+			}
 			condition := selection.TypeCondition
 			if condition == "" {
 				condition = typeCondition
@@ -110,6 +123,15 @@ func appendPaths(
 		}
 	}
 	return paths, nil
+}
+
+// checkNoDirectives returns an error naming the first of directives, if any.
+// Federation rejects directive applications in a FieldSet.
+func checkNoDirectives(directives ast.DirectiveList) error {
+	if len(directives) > 0 {
+		return fmt.Errorf("directive @%s is not allowed", directives[0].Name)
+	}
+	return nil
 }
 
 // New parses a FieldSet into the field names of each path in it, each after

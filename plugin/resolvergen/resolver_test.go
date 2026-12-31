@@ -315,8 +315,10 @@ func TestKeepResolverSignature(t *testing.T) {
 			require.NoError(t, err)
 			t.Cleanup(func() { require.NoError(t, os.WriteFile(file, original, 0o644)) })
 
-			require.Contains(t, string(original), tc.from)
-			edited := strings.Replace(string(original), tc.from, tc.to, 1)
+			// Git may check the fixture out with CRLF line endings on Windows.
+			source := strings.ReplaceAll(string(original), "\r\n", "\n")
+			require.Contains(t, source, tc.from)
+			edited := strings.Replace(source, tc.from, tc.to, 1)
 			require.NoError(t, os.WriteFile(file, []byte(edited), 0o644))
 
 			var outputs []string

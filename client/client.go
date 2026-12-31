@@ -145,10 +145,18 @@ func (p *Client) newRequest(query string, options ...Option) (*http.Request, err
 }
 
 // SetCustomDecodeConfig sets the decoder configuration for subsequent requests.
-// Each request uses a shallow copy. For concurrent requests, configure the client
-// before use, leave Metadata nil and use concurrency-safe hooks.
+// It stores a shallow copy of dc, so later changes to dc do not affect the
+// client; a nil dc restores the default configuration. Each request decodes
+// with its own copy of the stored configuration. The copies still share
+// Metadata and hooks: for concurrent requests, call this before use, leave
+// Metadata nil (every decode appends to it) and use concurrency-safe hooks.
 func (p *Client) SetCustomDecodeConfig(dc *mapstructure.DecoderConfig) {
-	p.dc = dc
+	if dc == nil {
+		p.dc = nil
+		return
+	}
+	c := *dc
+	p.dc = &c
 }
 
 // SetCustomTarget sets a custom target path for the client

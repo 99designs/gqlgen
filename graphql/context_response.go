@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"sync"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -48,6 +49,42 @@ func WithFreshResponseContext(ctx context.Context) context.Context {
 		errorPresenter: e.errorPresenter,
 		recover:        e.recover,
 	})
+}
+
+// moveErrors moves the errors added with src to the response of dst, and reports whether
+// there were any.
+func moveErrors(dst, src context.Context) bool {
+	to, _ := dst.Value(resultCtx).(*responseContext)
+	from, _ := src.Value(resultCtx).(*responseContext)
+	if to == nil || from == nil || to == from {
+		return false
+	}
+
+	from.errorsMu.Lock()
+	errs := from.errors
+	from.errors = nil
+	from.errorsMu.Unlock()
+
+	to.errorsMu.Lock()
+	defer to.errorsMu.Unlock()
+	to.errors = append(to.errors, errs...)
+	return len(errs) > 0
+}
+
+// withEventResponse returns eventCtx with the response of ctx, which takes over what was added
+// with eventCtx. Otherwise events with a context from the resolver would share one response.
+func withEventResponse(ctx, eventCtx context.Context) context.Context {
+	moveErrors(ctx, eventCtx)
+	if from, ok := eventCtx.Value(resultCtx).(*responseContext); ok {
+		from.extensionsMu.Lock()
+		defer from.extensionsMu.Unlock()
+		to := getResponseContext(ctx)
+		if to.extensions == nil {
+			to.extensions = make(map[string]any, len(from.extensions))
+		}
+		maps.Copy(to.extensions, from.extensions)
+	}
+	return context.WithValue(eventCtx, resultCtx, ctx.Value(resultCtx))
 }
 
 // AddErrorf writes a formatted error to the client, first passing it through the error presenter.

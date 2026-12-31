@@ -239,6 +239,12 @@ func (a *multipartResponseAggregator) Done(w http.ResponseWriter) {
 func (a *multipartResponseAggregator) Add(resp *graphql.Response, initialResponse bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+
+	// Copy the data, as the next response may reuse its buffer before this one is sent.
+	held := *resp
+	held.Data = bytes.Clone(resp.Data)
+	resp = &held
+
 	if initialResponse {
 		a.initialResponse = resp
 		return

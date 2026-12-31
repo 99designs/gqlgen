@@ -3,12 +3,18 @@ package nopanichandler
 import (
 	"context"
 	"errors"
+	"net/http"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/99designs/gqlgen/codegen/testserver/execbehavior/internal/exectest"
+	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/executor"
+	"github.com/99designs/gqlgen/graphql/handler"
+	"github.com/99designs/gqlgen/graphql/handler/transport"
 )
 
 func TestSubscription(t *testing.T) {
@@ -44,4 +50,31 @@ func TestSubscription(t *testing.T) {
 			require.JSONEq(t, tc.want, exectest.Subscribe(t, exec, tc.query))
 		})
 	}
+}
+
+// The transport holds both responses, which the generated handler writes to one buffer.
+func TestMultipartSubscriptionErrorAfterStart(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		resolvers := &Stub{}
+		resolvers.SubscriptionResolver.Count = func(ctx context.Context) (<-chan int, error) {
+			ch := make(chan int)
+			go func() {
+				defer close(ch)
+				ch <- 10
+				synctest.Wait() // the event is handled
+				graphql.AddError(ctx, errors.New("upstream broke"))
+			}()
+			return ch, nil
+		}
+		srv := handler.New(NewExecutableSchema(Config{Resolvers: resolvers}))
+		srv.AddTransport(transport.MultipartMixed{DeliveryTimeout: time.Hour})
+		h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			r.Header.Set("Accept", "multipart/mixed")
+			srv.ServeHTTP(w, r)
+		})
+		body := exectest.RawPost(t, h, `subscription { count }`, nil).Body.String()
+		require.Contains(t, body, `{"data":{"count":10}}`)
+		require.Contains(t, body,
+			`{"errors":[{"message":"upstream broke","path":["count"]}],"data":null}`)
+	})
 }

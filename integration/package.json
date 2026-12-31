@@ -16,7 +16,7 @@
         "graphql": "^17.1.0",
         "graphql-sse": "^2.6.4",
         "graphql-ws": "^6.5.0",
-        "typescript": "^7.0.2",
+        "typescript": "^7.1.2",
         "urql": "^5.0.5",
         "vitest": "^5.1.2"
     }

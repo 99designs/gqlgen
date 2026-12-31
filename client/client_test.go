@@ -242,6 +242,32 @@ func TestSetCustomDecodeConfig(t *testing.T) {
 	require.WithinDuration(t, now, resp.CreatedAt, time.Second)
 }
 
+func TestConcurrentPostWithCustomDecodeConfig(t *testing.T) {
+	c := client.New(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"data": map[string]string{"value": r.Header.Get("X-Value")},
+		})
+	}))
+	dc := &mapstructure.DecoderConfig{TagName: "custom"}
+	c.SetCustomDecodeConfig(dc)
+	t.Cleanup(func() {
+		require.Nil(t, dc.Result)
+	})
+
+	for _, value := range []string{"first", "second"} {
+		t.Run(value, func(t *testing.T) {
+			t.Parallel()
+
+			var resp struct {
+				Message string `custom:"value"`
+			}
+			err := c.Post("{ value }", &resp, client.AddHeader("X-Value", value))
+			require.NoError(t, err)
+			require.Equal(t, value, resp.Message)
+		})
+	}
+}
+
 func TestClientWithCustomTarget(t *testing.T) {
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, err := io.ReadAll(r.Body)

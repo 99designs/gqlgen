@@ -144,7 +144,9 @@ func (p *Client) newRequest(query string, options ...Option) (*http.Request, err
 	return bd.HTTP, nil
 }
 
-// SetCustomDecodeConfig sets a custom decode hook for the client
+// SetCustomDecodeConfig sets the decoder configuration for subsequent requests.
+// Each request uses a shallow copy. For concurrent requests, configure the client
+// before use, leave Metadata nil and use concurrency-safe hooks.
 func (p *Client) SetCustomDecodeConfig(dc *mapstructure.DecoderConfig) {
 	p.dc = dc
 }
@@ -155,17 +157,17 @@ func (p *Client) SetCustomTarget(target string) {
 }
 
 func unpack(data, into any, customDc *mapstructure.DecoderConfig) error {
-	dc := &mapstructure.DecoderConfig{
+	dc := mapstructure.DecoderConfig{
 		TagName:     "json",
 		ErrorUnused: true,
 		ZeroFields:  true,
 	}
 	if customDc != nil {
-		dc = customDc
+		dc = *customDc
 	}
 	dc.Result = into
 
-	d, err := mapstructure.NewDecoder(dc)
+	d, err := mapstructure.NewDecoder(&dc)
 	if err != nil {
 		return fmt.Errorf("mapstructure: %w", err)
 	}

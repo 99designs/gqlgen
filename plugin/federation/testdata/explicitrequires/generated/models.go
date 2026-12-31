@@ -6,6 +6,18 @@ type Gender interface {
 	IsGender()
 }
 
+type Pet interface {
+	IsPet()
+	GetName() string
+}
+
+type Dog struct {
+	Name string `json:"name"`
+}
+
+func (Dog) IsPet()               {}
+func (this Dog) GetName() string { return this.Name }
+
 type Female struct {
 	Description string `json:"description"`
 }
@@ -100,6 +112,7 @@ type MultiPlanetRequiresNestedByNamesInput struct {
 type Person struct {
 	Name           string  `json:"name"`
 	Gender         Gender  `json:"gender"`
+	Pet            Pet     `json:"pet,omitempty"`
 	WelcomeMessage *string `json:"welcomeMessage,omitempty"`
 }
 

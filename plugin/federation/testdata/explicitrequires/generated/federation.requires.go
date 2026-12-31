@@ -34,7 +34,22 @@ func (ec *executionContext) PopulateMultiPlanetRequiresNestedRequires(ctx contex
 
 // PopulatePersonRequires is the requires populator for the Person entity.
 func (ec *executionContext) PopulatePersonRequires(ctx context.Context, entity *Person, reps map[string]any) error {
-	panic(f.Errorf("not implemented: PopulatePersonRequires"))
+	gender, _ := reps["gender"].(map[string]any)
+	description, _ := gender["description"].(string)
+	switch gender["__typename"] {
+	case "Male":
+		entity.Gender = Male{Description: description}
+	case "Female":
+		entity.Gender = Female{Description: description}
+	default:
+		return f.Errorf("unknown Gender member %v", gender["__typename"])
+	}
+	pet, _ := reps["pet"].(map[string]any)
+	name, _ := pet["name"].(string)
+	entity.Pet = Dog{Name: name}
+	message := f.Sprintf("%s (%s) with %s", gender["__typename"], description, name)
+	entity.WelcomeMessage = &message
+	return nil
 }
 
 // PopulatePlanetMultipleRequiresRequires is the requires populator for the PlanetMultipleRequires entity.

@@ -143,6 +143,40 @@ func TestExplicitRequires(t *testing.T) {
 			require.Equal(t, "B", resp.Entities[1].World.Foo)
 		},
 	)
+
+	t.Run("Person entities read the union member from __typename", func(t *testing.T) {
+		representations := []map[string]any{
+			{
+				"__typename": "Person",
+				"name":       "ann",
+				"gender":     map[string]any{"__typename": "Female", "description": "she"},
+				"pet":        map[string]any{"__typename": "Dog", "name": "rex"},
+			}, {
+				"__typename": "Person",
+				"name":       "bob",
+				"gender":     map[string]any{"__typename": "Male", "description": "he"},
+				"pet":        map[string]any{"__typename": "Dog", "name": "fido"},
+			},
+		}
+
+		var resp struct {
+			Entities []struct {
+				Name           string `json:"name"`
+				WelcomeMessage string `json:"welcomeMessage"`
+			} `json:"_entities"`
+		}
+
+		err := c.Post(
+			entityQuery([]string{"Person {name welcomeMessage}"}),
+			&resp,
+			client.Var("representations", representations),
+		)
+
+		require.NoError(t, err)
+		require.Len(t, resp.Entities, 2)
+		require.Equal(t, "Female (she) with rex", resp.Entities[0].WelcomeMessage)
+		require.Equal(t, "Male (he) with fido", resp.Entities[1].WelcomeMessage)
+	})
 }
 
 func TestMultiExplicitRequires(t *testing.T) {

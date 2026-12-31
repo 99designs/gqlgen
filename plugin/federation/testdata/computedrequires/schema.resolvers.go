@@ -44,7 +44,15 @@ func (r *multiPlanetRequiresNestedResolver) Sizes(ctx context.Context, obj *mode
 
 // WelcomeMessage is the resolver for the welcomeMessage field.
 func (r *personResolver) WelcomeMessage(ctx context.Context, obj *model.Person, federationRequires map[string]any) (*string, error) {
-	panic(fmt.Errorf("not implemented: WelcomeMessage - welcomeMessage"))
+	gender, _ := federationRequires["gender"].(map[string]any)
+	description, _ := gender["description"].(string)
+	if member := gender["__typename"]; member != "Male" && member != "Female" {
+		return nil, fmt.Errorf("unknown Gender member %v", member)
+	}
+	pet, _ := federationRequires["pet"].(map[string]any)
+	name, _ := pet["name"].(string)
+	message := fmt.Sprintf("%s (%s) with %s", gender["__typename"], description, name)
+	return &message, nil
 }
 
 // Weight is the resolver for the weight field.

@@ -112,7 +112,7 @@ func (r *entityResolver) FindManyMultiPlanetRequiresNestedByNames(ctx context.Co
 
 // FindPersonByName is the resolver for the findPersonByName field.
 func (r *entityResolver) FindPersonByName(ctx context.Context, name string) (*generated.Person, error) {
-	panic(fmt.Errorf("not implemented: FindPersonByName - findPersonByName"))
+	return &generated.Person{Name: name}, nil
 }
 
 // FindPlanetMultipleRequiresByName is the resolver for the findPlanetMultipleRequiresByName field.

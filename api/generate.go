@@ -2,10 +2,13 @@ package api
 
 import (
 	"fmt"
-	"regexp"
+	"slices"
+	"strconv"
+	"strings"
 	"syscall"
 
 	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 	"golang.org/x/tools/imports"
 
 	"github.com/99designs/gqlgen/codegen"
@@ -17,21 +20,51 @@ import (
 	"github.com/99designs/gqlgen/plugin/resolvergen"
 )
 
-// federationLinkRegex grabs the major version from the link to the federation spec, which can be one
-// of several @link directives, e.g. @link(url: "https://specs.apollo.dev/federation/v2.7")
-var federationLinkRegex = regexp.MustCompile(
-	`url\s*:\s*"https://specs\.apollo\.dev/federation/v(\d+)`,
-)
+// federationLinkPrefix starts the url that links a schema to the federation spec, followed by
+// its version, e.g. https://specs.apollo.dev/federation/v2.7.
+const federationLinkPrefix = "https://specs.apollo.dev/federation/v"
 
-// federationVersion returns 2 if one of the sources links to federation v2, and 1 otherwise.
-func federationVersion(sources []*ast.Source) int {
+// federationVersion returns 2 if one of the sources links to federation 2 or later, and 1
+// otherwise. It returns an error if a source is not valid GraphQL.
+//
+// The sources are parsed rather than searched as text, so that a url in a comment, a
+// description or another directive's argument is not mistaken for a link. Per the link spec
+// (https://specs.apollo.dev/link/v1.0), @link is only valid on the schema.
+func federationVersion(sources []*ast.Source) (int, error) {
 	for _, source := range sources {
-		matches := federationLinkRegex.FindStringSubmatch(source.Input)
-		if matches != nil && matches[1] == "2" {
-			return 2
+		doc, err := parser.ParseSchema(source)
+		if err != nil {
+			return 0, err
+		}
+		for _, schema := range slices.Concat(doc.Schema, doc.SchemaExtension) {
+			for _, link := range schema.Directives.ForNames("link") {
+				url := link.Arguments.ForName("url")
+				if url == nil ||
+					(url.Value.Kind != ast.StringValue && url.Value.Kind != ast.BlockValue) {
+					continue
+				}
+				if major, ok := federationMajorVersion(url.Value.Raw); ok && major >= 2 {
+					return 2, nil
+				}
+			}
 		}
 	}
-	return 1
+	return 1, nil
+}
+
+// federationMajorVersion returns the major version of the federation spec that url links to,
+// or false if url does not link to it.
+func federationMajorVersion(url string) (int, bool) {
+	version, ok := strings.CutPrefix(url, federationLinkPrefix)
+	if !ok {
+		return 0, false
+	}
+	majorText, _, _ := strings.Cut(version, ".")
+	major, err := strconv.Atoi(majorText)
+	if err != nil {
+		return 0, false
+	}
+	return major, true
 }
 
 // Generate generates GraphQL code based on the provided config.
@@ -74,7 +107,11 @@ func generate(
 	plugins = append(plugins, resolvergen.New())
 	if cfg.Federation.IsDefined() {
 		if cfg.Federation.Version == 0 { // default to using the user's choice of version, but if unset, try to sort out which federation version to use
-			cfg.Federation.Version = federationVersion(cfg.Sources)
+			version, err := federationVersion(cfg.Sources)
+			if err != nil {
+				return fmt.Errorf("failed to determine the federation version: %w", err)
+			}
+			cfg.Federation.Version = version
 		}
 		federationPlugin, err := federation.New(cfg.Federation.Version, cfg)
 		if err != nil {

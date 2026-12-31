@@ -148,6 +148,28 @@ func TestEntityResolver(t *testing.T) {
 		require.Equal(t, "first name - 2", resp.Entities[1].Name)
 	})
 
+	t.Run("Tagged entities keyed by a list", func(t *testing.T) {
+		representations := []map[string]any{
+			{"__typename": "Tagged", "tags": []any{"red", "round"}},
+		}
+
+		var resp struct {
+			Entities []struct {
+				Name string `json:"name"`
+			} `json:"_entities"`
+		}
+
+		err := c.Post(
+			entityQuery([]string{"Tagged {name}"}),
+			&resp,
+			client.Var("representations", representations),
+		)
+
+		require.NoError(t, err)
+		require.Len(t, resp.Entities, 1)
+		require.Equal(t, "red round", resp.Entities[0].Name)
+	})
+
 	t.Run("HelloWithError entities", func(t *testing.T) {
 		representations := []map[string]any{
 			{

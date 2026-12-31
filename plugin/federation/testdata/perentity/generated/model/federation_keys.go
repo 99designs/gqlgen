@@ -2,15 +2,6 @@
 
 package model
 
-// BerthMatchedKey is the @key a Berth representation matched, which
-// its MatchedKey field reports: one of the constants below, each holding
-// the key's fields as gqlgen prints them.
-type BerthMatchedKey string
-
-const (
-	BerthMatchedKeyHolderID BerthMatchedKey = "holder { id }"
-)
-
 // DockMatchedKey is the @key a Dock representation matched, which
 // its MatchedKey field reports: one of the constants below, each holding
 // the key's fields as gqlgen prints them.

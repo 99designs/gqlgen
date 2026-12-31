@@ -207,12 +207,10 @@ const (
 //
 // Ensures: the schema's types are not modified; or an error if the path
 // names no field, selects an object or interface without its fields, or, as
-// a key, selects a list or union field, which federation does not allow in
-// @key. A key field of interface type, which federation does not allow
-// either, is accepted, as per-key resolvers serve it; a list fails the key
-// check at runtime, and a union has no fields to select without a fragment.
-// buildRequires has already rejected @requires paths through inline
-// fragments.
+// a key, ends in a list, which federation allows but the generated check for
+// which key a representation matches does not handle. buildKeys has already
+// rejected other key paths gqlgen or federation cannot use, and buildRequires
+// has rejected @requires paths through inline fragments.
 func (b *representationBuilder) add(
 	r *representation,
 	def *ast.Definition,
@@ -225,11 +223,11 @@ func (b *representationBuilder) add(
 	}
 	typeDef := b.schema.Types[fieldDef.Type.Name()]
 
-	if kind == keyPath && (fieldDef.Type.Elem != nil || typeDef.Kind == ast.Union) {
+	if kind == keyPath && fieldDef.Type.Elem != nil {
 		return fmt.Errorf(
-			"key field %s.%s has type %s; federation does not allow list or "+
-				"union fields in @key",
-			def.Name, fieldDef.Name, fieldDef.Type,
+			"key field %s.%s has list type %s; the %s option does not support "+
+				"a list in @key",
+			def.Name, fieldDef.Name, fieldDef.Type, optionEntityResolverPerEntity,
 		)
 	}
 	if len(path) == 1 && typeDef.Kind != ast.Scalar && typeDef.Kind != ast.Enum {

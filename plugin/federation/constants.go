@@ -58,6 +58,10 @@ const DirNameEntityReference = "entityReference"
 // The fields arguments must be provided to both key and requires directives.
 const DirArgFields = "fields"
 
+// dirArgResolvable is the @key argument that, set to false, says the router
+// never asks this subgraph to resolve the entity by that key.
+const dirArgResolvable = "resolvable"
+
 // Tells the code generator what type the directive is referencing
 const DirArgType = "type"
 

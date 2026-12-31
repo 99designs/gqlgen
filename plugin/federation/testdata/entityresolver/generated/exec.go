@@ -60,6 +60,7 @@ type ComplexityRoot struct {
 		FindPlanetMultipleRequiresByName                        func(childComplexity int, name string) int
 		FindPlanetRequiresByName                                func(childComplexity int, name string) int
 		FindPlanetRequiresNestedByName                          func(childComplexity int, name string) int
+		FindTaggedByTags                                        func(childComplexity int, tags []string) int
 		FindWorldByHelloNameAndFoo                              func(childComplexity int, helloName string, foo string) int
 		FindWorldNameByName                                     func(childComplexity int, name string) int
 		FindWorldWithMultipleKeysByBar                          func(childComplexity int, bar int) int
@@ -137,6 +138,11 @@ type ComplexityRoot struct {
 		__resolve_entities func(childComplexity int, representations []map[string]any) int
 	}
 
+	Tagged struct {
+		Name func(childComplexity int) int
+		Tags func(childComplexity int) int
+	}
+
 	World struct {
 		Bar   func(childComplexity int) int
 		Foo   func(childComplexity int) int
@@ -176,6 +182,7 @@ type EntityResolver interface {
 	FindPlanetMultipleRequiresByName(ctx context.Context, name string) (*model.PlanetMultipleRequires, error)
 	FindPlanetRequiresByName(ctx context.Context, name string) (*model.PlanetRequires, error)
 	FindPlanetRequiresNestedByName(ctx context.Context, name string) (*model.PlanetRequiresNested, error)
+	FindTaggedByTags(ctx context.Context, tags []string) (*model.Tagged, error)
 	FindWorldByHelloNameAndFoo(ctx context.Context, helloName string, foo string) (*model.World, error)
 	FindWorldNameByName(ctx context.Context, name string) (*model.WorldName, error)
 	FindWorldWithMultipleKeysByHelloNameAndFoo(ctx context.Context, helloName string, foo string) (*model.WorldWithMultipleKeys, error)
@@ -231,6 +238,8 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		return e.complexityPlanetRequiresNested(ctx, ec, field, childComplexity, rawArgs)
 	case "Query":
 		return e.complexityQuery(ctx, ec, field, childComplexity, rawArgs)
+	case "Tagged":
+		return e.complexityTagged(ctx, ec, field, childComplexity, rawArgs)
 	case "World":
 		return e.complexityWorld(ctx, ec, field, childComplexity, rawArgs)
 	case "WorldName":
@@ -424,6 +433,17 @@ func (e *executableSchema) complexityEntity(ctx context.Context, ec *executionCo
 		}
 
 		return e.ComplexityRoot.Entity.FindPlanetRequiresNestedByName(childComplexity, args["name"].(string)), true
+	case "findTaggedByTags":
+		if e.ComplexityRoot.Entity.FindTaggedByTags == nil {
+			break
+		}
+
+		args, err := ec.field_Entity_findTaggedByTags_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Entity.FindTaggedByTags(childComplexity, args["tags"].([]string)), true
 	case "findWorldByHelloNameAndFoo":
 		if e.ComplexityRoot.Entity.FindWorldByHelloNameAndFoo == nil {
 			break
@@ -747,6 +767,24 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 	return 0, false
 }
 
+func (e *executableSchema) complexityTagged(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
+	switch field {
+	case "name":
+		if e.ComplexityRoot.Tagged.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Tagged.Name(childComplexity), true
+	case "tags":
+		if e.ComplexityRoot.Tagged.Tags == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Tagged.Tags(childComplexity), true
+	}
+	return 0, false
+}
+
 func (e *executableSchema) complexityWorld(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	switch field {
 	case "bar":
@@ -984,6 +1022,12 @@ type MultiCustomIDEntity @key(fields: "id owner { id } optionalID") @entityResol
 type CustomIDOwner {
     id: ID!
 }
+
+# A key field may be a list; federation allows it.
+type Tagged @key(fields: "tags") {
+    tags: [String!]!
+    name: String!
+}
 `, BuiltIn: false},
 	{Name: "../../../federation/directives.graphql", Input: `
 	directive @key(fields: _FieldSet!) repeatable on OBJECT | INTERFACE
@@ -997,7 +1041,7 @@ type CustomIDOwner {
 `, BuiltIn: true},
 	{Name: "../../../federation/entity.graphql", Input: `
 # a union of all types that use the @key directive
-union _Entity = CustomIDEntity | Hello | HelloMultiSingleKeys | HelloWithErrors | MultiCustomIDEntity | MultiHello | MultiHelloMultipleRequires | MultiHelloRequires | MultiHelloWithError | MultiPlanetRequiresNested | PlanetMultipleRequires | PlanetRequires | PlanetRequiresNested | World | WorldName | WorldWithMultipleKeys
+union _Entity = CustomIDEntity | Hello | HelloMultiSingleKeys | HelloWithErrors | MultiCustomIDEntity | MultiHello | MultiHelloMultipleRequires | MultiHelloRequires | MultiHelloWithError | MultiPlanetRequiresNested | PlanetMultipleRequires | PlanetRequires | PlanetRequiresNested | Tagged | World | WorldName | WorldWithMultipleKeys
 
 input MultiCustomIDEntityByIDAndOwnerIDAndOptionalIDsInput {
 	ID: ID!
@@ -1040,6 +1084,7 @@ type Entity {
 	findPlanetMultipleRequiresByName(name: String!,): PlanetMultipleRequires!
 	findPlanetRequiresByName(name: String!,): PlanetRequires!
 	findPlanetRequiresNestedByName(name: String!,): PlanetRequiresNested!
+	findTaggedByTags(tags: [String!]!,): Tagged!
 	findWorldByHelloNameAndFoo(helloName: String!,foo: String!,): World!
 	findWorldNameByName(name: String!,): WorldName!
 	findWorldWithMultipleKeysByHelloNameAndFoo(helloName: String!,foo: String!,): WorldWithMultipleKeys!
@@ -1219,6 +1264,16 @@ func (ec *executionContext) childFields_PlanetRequiresNested(ctx context.Context
 }
 
 var childFields_String = graphql.NoChildFields("String")
+
+func (ec *executionContext) childFields_Tagged(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "tags":
+		return graphql.NewChildFieldContext(field, "Tagged", childFields_String, false, false)
+	case "name":
+		return graphql.NewChildFieldContext(field, "Tagged", childFields_String, false, false)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Tagged", field.Name)
+}
 
 func (ec *executionContext) childFields_World(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
@@ -1585,6 +1640,20 @@ func (ec *executionContext) field_Entity_findPlanetRequiresNestedByName_args(ctx
 		return nil, err
 	}
 	args["name"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Entity_findTaggedByTags_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "tags",
+		func(ctx context.Context, v any) ([]string, error) {
+			return ec.unmarshalNString2ᚕstringᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["tags"] = arg0
 	return args, nil
 }
 
@@ -2093,6 +2162,26 @@ func (ec *executionContext) _Entity_findPlanetRequiresNestedByName(ctx context.C
 		nil,
 
 		ec.marshalNPlanetRequiresNested2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋentityresolverᚋgeneratedᚋmodelᚐPlanetRequiresNested,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) _Entity_findTaggedByTags(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Entity_findTaggedByTags_args, "Entity", ec.childFields_Tagged, true, true, true)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Entity().FindTaggedByTags(ctx, fc.Args["tags"].([]string))
+		},
+		nil,
+
+		ec.marshalNTagged2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋentityresolverᚋgeneratedᚋmodelᚐTagged,
 		true,
 		true,
 	)
@@ -2821,6 +2910,44 @@ func (ec *executionContext) _Query___schema(ctx context.Context, field graphql.C
 		nil,
 
 		ec.marshalN__Schema2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐSchema,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) _Tagged_tags(ctx context.Context, field graphql.CollectedField, obj *model.Tagged) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContext(field, "Tagged", childFields_String, false, false)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Tags, nil
+		},
+		nil,
+
+		ec.marshalNString2ᚕstringᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) _Tagged_name(ctx context.Context, field graphql.CollectedField, obj *model.Tagged) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContext(field, "Tagged", childFields_String, false, false)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+
+		ec.marshalNString2string,
 		true,
 		true,
 	)
@@ -4004,6 +4131,13 @@ func (ec *executionContext) __Entity(ctx context.Context, sel ast.SelectionSet, 
 			return graphql.Null
 		}
 		return ec._World(ctx, sel, obj)
+	case model.Tagged:
+		return ec._Tagged(ctx, sel, &obj)
+	case *model.Tagged:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._Tagged(ctx, sel, obj)
 	case model.PlanetRequiresNested:
 		return ec._PlanetRequiresNested(ctx, sel, &obj)
 	case *model.PlanetRequiresNested:
@@ -4282,6 +4416,12 @@ func (ec *executionContext) _Entity(ctx context.Context, sel ast.SelectionSet) g
 				true, true,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Entity_findPlanetRequiresNestedByName(ctx, field)
+				})
+		case "findTaggedByTags":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Entity_findTaggedByTags(ctx, field)
 				})
 		case "findWorldByHelloNameAndFoo":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
@@ -4867,6 +5007,45 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			})
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		ec.FilterDeferredUnder(ctx)
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var taggedImplementors = []string{"Tagged", "_Entity"}
+
+func (ec *executionContext) _Tagged(ctx context.Context, sel ast.SelectionSet, obj *model.Tagged) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, taggedImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Tagged")
+		case "tags":
+			out.Values[i] = ec._Tagged_tags(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "name":
+			out.Values[i] = ec._Tagged_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -5622,6 +5801,39 @@ func (ec *executionContext) marshalNString2string(ctx context.Context, sel ast.S
 		graphql.AddInvalidNullFromMarshaler(ctx, "String!")
 	}
 	return res
+}
+
+func (ec *executionContext) unmarshalNString2ᚕstringᚄ(ctx context.Context, v any) ([]string, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]string, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNString2string(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalNString2ᚕstringᚄ(ctx context.Context, sel ast.SelectionSet, v []string) graphql.Marshaler {
+	ret := graphql.MarshalSliceInOrder(ctx, len(v), func(ctx context.Context, i int) graphql.Marshaler {
+		return ec.marshalNString2string(ctx, sel, v[i])
+	})
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
+		ec.FilterDeferredUnder(ctx)
+	}
+	return res
+}
+
+func (ec *executionContext) marshalNTagged2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋentityresolverᚋgeneratedᚋmodelᚐTagged(ctx context.Context, sel ast.SelectionSet, v *model.Tagged) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "Tagged!")
+		return graphql.Null
+	}
+	return ec._Tagged(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNWorld2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋentityresolverᚋgeneratedᚋmodelᚐWorld(ctx context.Context, sel ast.SelectionSet, v *model.World) graphql.Marshaler {

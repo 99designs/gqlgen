@@ -8,6 +8,7 @@ package entityresolver
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/99designs/gqlgen/plugin/federation/testdata/entityresolver/custommodel"
 	"github.com/99designs/gqlgen/plugin/federation/testdata/entityresolver/generated"
@@ -172,6 +173,11 @@ func (r *entityResolver) FindPlanetRequiresNestedByName(ctx context.Context, nam
 		Name:  name,
 		World: world,
 	}, nil
+}
+
+// FindTaggedByTags is the resolver for the findTaggedByTags field.
+func (r *entityResolver) FindTaggedByTags(ctx context.Context, tags []string) (*model.Tagged, error) {
+	return &model.Tagged{Tags: tags, Name: strings.Join(tags, " ")}, nil
 }
 
 // FindWorldByHelloNameAndFoo is the resolver for the findWorldByHelloNameAndFoo field.

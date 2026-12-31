@@ -207,6 +207,31 @@ should return
 }
 ```
 
+## Keys
+
+gqlgen generates an entity resolver for each `@key`, except a key marked
+`resolvable: false`: the router never asks this subgraph to resolve the entity
+by that key. An entity with no resolvable key, or whose fields are all
+`@external`, gets no resolvers.
+
+`gqlgen generate` rejects a `@key` whose fields federation composition would
+reject, with an error at the directive:
+
+- an alias, a fragment spread or a directive, such as `id @skip(if: true)`;
+- a field the type does not define, or a field that takes arguments;
+- a field of interface or union type. With `version: 2` this applies at any
+  depth and through lists, so `pets { name }` with `pets: [Pet]` is rejected;
+  with federation 1 it applies only to the key's top-level fields;
+- an object or interface field without its fields, such as `home` instead of
+  `home { city }`;
+- an inline fragment on another type. A fragment on the type it is in, such as
+  `... on Product { id }`, selects the same fields and is accepted.
+
+A list field at the end of a key, such as `tags` with `tags: [String!]`, is
+accepted. gqlgen also rejects a key through a list, such as `owners { id }`
+with `owners: [Owner!]`, which federation allows: its resolver would take one
+value where the router sends a list of them.
+
 ## Using @requires
 
 `@requires` enables you to [define computed fields](https://www.apollographql.com/docs/federation/federated-schemas/federated-directives/#requires). In order for this to work, you need to be able to reference the values injected by the selection set inside the `fields` property of `@requires`.
@@ -474,12 +499,9 @@ func (r *entityResolver) FindPort(ctx context.Context, rep model.PortRepresentat
   not copy them onto the returned entity. A selection with an inline fragment,
   such as `owner { ... on Person { id } }`, is not supported, because inputs
   have no unions.
-- A key that selects a list or union field, such as
-  `@key(fields: "owners { id }")`, is rejected, as federation does not allow
-  it. A key through an interface field, such as `holder { id }`, is accepted,
-  as per-key resolvers serve it, and gets a representation of the interface's
-  fields; federation does not allow it either, so composition rejects the
-  subgraph.
+- A key field of list type, such as `@key(fields: "tags")`, is rejected.
+  Federation allows it, but the per-entity check for which key a
+  representation matches does not handle lists.
 - When a schema type has a representation's Go name, such as
   `portRepresentation` with `PortRepresentation`, name the representation
   instead, keyed by the type it represents. Its Go name follows from the name,
@@ -494,8 +516,8 @@ func (r *entityResolver) FindPort(ctx context.Context, rep model.PortRepresentat
 The option applies to every entity. Generation fails, keeping the whole schema
 on per-key resolvers until the cause changes, when any entity has a `preloaded`
 `@requires` with an inline fragment, which per-key `preloaded` does not support
-either, or uses `@requires` on an interface or a key through a list or union
-field, which federation does not allow.
+either, uses `@requires` on an interface, which federation does not allow, or
+has a key field of list type.
 
 ### Migrating
 

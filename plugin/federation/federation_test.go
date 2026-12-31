@@ -3,6 +3,7 @@ package federation
 //go:generate go run ../../testdata/gqlgen.go -config testdata/entityinterfaces/interface.yml
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -636,6 +637,226 @@ func TestRequiresSelection(t *testing.T) {
 				return
 			}
 			require.ErrorContains(t, err, tc.err)
+		})
+	}
+}
+
+// keySelectionSchema declares entity P with key and extra, inside the schema
+// TestKeySelection and TestKeySelectionFederation1 share.
+func keySelectionSchema(key, external string) string {
+	return fmt.Sprintf(`
+		type P @key(fields: %s) {
+			id: ID!%[2]s
+			count(x: Int): Int%[2]s
+			tags: [String!]%[2]s
+			pet: Pet%[2]s
+			pets: [Pet!]%[2]s
+			owner: Owner%[2]s
+			home: Home%[2]s
+			homes: [Home!]%[2]s
+		}
+		interface Pet { name: String }
+		type Dog implements Pet { name: String }
+		union Owner = Dog
+		type Home { city: String pet: Pet }`,
+		key, external)
+}
+
+func TestKeySelection(t *testing.T) {
+	// Each key runs on every path that reads @key: resolvers are built, the
+	// entity is not resolvable, and either of those with every field
+	// @external, which returns before building resolvers.
+	shapes := map[string]struct {
+		resolvable string
+		external   string
+	}{
+		"resolvable":      {},
+		"not resolvable":  {resolvable: ", resolvable: false"},
+		"external fields": {external: " @external"},
+		"external fields, not resolvable": {
+			resolvable: ", resolvable: false",
+			external:   " @external",
+		},
+	}
+	const abstract = "a key field cannot have an interface or union type"
+	cases := map[string]struct {
+		fields string
+		err    string // part of the error; "" for none
+	}{
+		"alias": {
+			fields: "a: id",
+			err:    `@key on "P": invalid field set "a: id": alias "a" is not allowed`,
+		},
+		"fragment spread": {
+			fields: "...F",
+			err:    `@key on "P": invalid field set "...F": fragment spread "F" is not allowed`,
+		},
+		"directive": {
+			fields: "id @skip(if: true)",
+			err: `@key on "P": invalid field set "id @skip(if: true)": ` +
+				`directive @skip is not allowed`,
+		},
+		"unclosed brace": {
+			fields: "home { city",
+			err:    `@key on "P": invalid field set "home { city"`,
+		},
+		"stray brace": {
+			fields: "id }",
+			err:    `@key on "P": invalid field set "id }"`,
+		},
+		"undefined field": {
+			fields: "nope",
+			err:    `@key(fields: "nope") on "P" selects nope: nope is not a field of P`,
+		},
+		"inline fragment narrowing a field's type": {
+			fields: "home { ... on Dog { name } }",
+			err: `@key(fields: "home { ... on Dog { name } }") on "P" selects home.name: ` +
+				`name is inside an inline fragment on Dog; a key selects fields of Home itself`,
+		},
+		"field passed arguments it does not define": {
+			fields: "id(x: 1)",
+			err: `@key(fields: "id(x: 1)") on "P" selects id: ` +
+				`id is passed arguments, which P.id does not define`,
+		},
+		"field that takes arguments": {
+			fields: "count",
+			err: `@key(fields: "count") on "P" selects count: ` +
+				`P.count takes arguments; a key field cannot`,
+		},
+		"interface field": {
+			fields: "pet { name }",
+			err: `@key(fields: "pet { name }") on "P" selects pet.name: ` +
+				`P.pet has interface type Pet; ` + abstract,
+		},
+		"nested interface field": {
+			fields: "home { pet { name } }",
+			err: `@key(fields: "home { pet { name } }") on "P" selects home.pet.name: ` +
+				`Home.pet has interface type Pet; ` + abstract,
+		},
+		"list of interfaces": {
+			fields: "pets { name }",
+			err: `@key(fields: "pets { name }") on "P" selects pets.name: ` +
+				`P.pets has interface type [Pet!]; ` + abstract,
+		},
+		"field through a list": {
+			fields: "homes { city }",
+			err: `@key(fields: "homes { city }") on "P" selects homes.city: ` +
+				`P.homes has list type [Home!]; gqlgen cannot look up a key field through a list`,
+		},
+		"union field": {
+			fields: "owner",
+			err: `@key(fields: "owner") on "P" selects owner: ` +
+				`P.owner has union type Owner; ` + abstract,
+		},
+		"object field without its fields": {
+			fields: "home",
+			err: `@key(fields: "home") on "P" selects home: ` +
+				`P.home has object type Home; select its fields`,
+		},
+		"field":                               {fields: "id"},
+		"nested field":                        {fields: "home { city }"},
+		"list field":                          {fields: "tags"},
+		"inline fragment on the entity":       {fields: "... on P { id }"},
+		"inline fragment on a field's type":   {fields: "home { ... on Home { city } }"},
+		"inline fragment without a condition": {fields: "... { id }"},
+	}
+	for shapeName, shape := range shapes {
+		for name, tc := range cases {
+			t.Run(shapeName+"/"+name, func(t *testing.T) {
+				key := fmt.Sprintf("%q%s", tc.fields, shape.resolvable)
+				_, _, err := injectFederation(t, keySelectionSchema(key, shape.external), nil)
+				if tc.err == "" {
+					require.NoError(t, err)
+					return
+				}
+				require.ErrorContains(t, err, "schema.graphql:")
+				require.ErrorContains(t, err, tc.err)
+			})
+		}
+	}
+}
+
+func TestKeySelectionFederation1(t *testing.T) {
+	// Federation 1 composition checks only a key's top-level fields for an
+	// interface or union type.
+	cases := map[string]struct {
+		fields string
+		err    string // part of the error; "" for none
+	}{
+		"interface field": {
+			fields: "pet { name }",
+			err: `@key(fields: "pet { name }") on "P" selects pet.name: ` +
+				`P.pet has interface type Pet; a key field cannot have an interface or union type`,
+		},
+		"union field": {
+			fields: "owner",
+			err: `@key(fields: "owner") on "P" selects owner: ` +
+				`P.owner has union type Owner; a key field cannot have an interface or union type`,
+		},
+		"nested interface field": {fields: "home { pet { name } }"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, _, err := injectFederation(
+				t,
+				keySelectionSchema(fmt.Sprintf("%q", tc.fields), ""),
+				func(cfg *config.Config) { cfg.Federation.Version = 1 },
+			)
+			if tc.err == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, tc.err)
+		})
+	}
+}
+
+func TestKeyResolvable(t *testing.T) {
+	// resolvable belongs to each @key: only a key the router can resolve by
+	// gets a resolver, whatever the order of the keys.
+	cases := map[string]struct {
+		keys   string // @key directives on P
+		fields string
+		want   []string // P's resolver names
+	}{
+		"every key resolvable": {
+			keys:   `@key(fields: "id") @key(fields: "sku")`,
+			fields: "id: ID! sku: String!",
+			want:   []string{"findPByID", "findPBySku"},
+		},
+		"a resolvable key after one that is not": {
+			keys:   `@key(fields: "id", resolvable: false) @key(fields: "sku")`,
+			fields: "id: ID! sku: String! @external",
+			want:   []string{"findPBySku"},
+		},
+		"a resolvable key before one that is not": {
+			keys:   `@key(fields: "sku") @key(fields: "id", resolvable: false)`,
+			fields: "id: ID! sku: String! @external",
+			want:   []string{"findPBySku"},
+		},
+		"no resolvable key": {
+			keys:   `@key(fields: "id", resolvable: false) @key(fields: "sku", resolvable: false)`,
+			fields: "id: ID! sku: String!",
+		},
+		"no resolvable key, with a field of this subgraph": {
+			keys:   `@key(fields: "id", resolvable: false)`,
+			fields: "id: ID! name: String",
+		},
+		"every field external": {
+			keys:   `@key(fields: "id")`,
+			fields: "id: ID! @external",
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			f, _, err := injectFederation(t, "type P "+tc.keys+" { "+tc.fields+" }", nil)
+			require.NoError(t, err)
+			require.Len(t, f.Entities, 1)
+			var got []string
+			for _, resolver := range f.Entities[0].Resolvers {
+				got = append(got, resolver.ResolverName)
+			}
+			require.Equal(t, tc.want, got)
 		})
 	}
 }

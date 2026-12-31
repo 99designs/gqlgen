@@ -36,27 +36,16 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
-	Berth struct {
-		Holder     func(childComplexity int) int
-		ResolvedBy func(childComplexity int) int
-	}
-
-	Captain struct {
-		ID   func(childComplexity int) int
-		Name func(childComplexity int) int
-	}
-
 	Dock struct {
 		Berths func(childComplexity int) int
 		ID     func(childComplexity int) int
 	}
 
 	Entity struct {
-		FindBerth func(childComplexity int, rep model.BerthRepresentation) int
-		FindDock  func(childComplexity int, rep model.DockRepresentation) int
-		FindNode  func(childComplexity int, rep model.NodeRepresentation) int
-		FindPort  func(childComplexity int, rep model.PortRepresentation) int
-		FindShip  func(childComplexity int, reps []*model.ShipRepresentation) int
+		FindDock func(childComplexity int, rep model.DockRepresentation) int
+		FindNode func(childComplexity int, rep model.NodeRepresentation) int
+		FindPort func(childComplexity int, rep model.PortRepresentation) int
+		FindShip func(childComplexity int, reps []*model.ShipRepresentation) int
 	}
 
 	Owner struct {
@@ -95,7 +84,6 @@ type ComplexityRoot struct {
 // region    ************************** generated!.gotpl **************************
 
 type EntityResolver interface {
-	FindBerth(ctx context.Context, rep model.BerthRepresentation) (*model.Berth, error)
 	FindDock(ctx context.Context, rep model.DockRepresentation) (*model.Dock, error)
 	FindNode(ctx context.Context, rep model.NodeRepresentation) (model.Node, error)
 	FindPort(ctx context.Context, rep model.PortRepresentation) (*model.Port, error)
@@ -122,10 +110,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
 	switch typeName {
-	case "Berth":
-		return e.complexityBerth(ctx, ec, field, childComplexity, rawArgs)
-	case "Captain":
-		return e.complexityCaptain(ctx, ec, field, childComplexity, rawArgs)
 	case "Dock":
 		return e.complexityDock(ctx, ec, field, childComplexity, rawArgs)
 	case "Entity":
@@ -140,42 +124,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		return e.complexityShip(ctx, ec, field, childComplexity, rawArgs)
 	case "_Service":
 		return e.complexity_Service(ctx, ec, field, childComplexity, rawArgs)
-	}
-	return 0, false
-}
-
-func (e *executableSchema) complexityBerth(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
-	switch field {
-	case "holder":
-		if e.ComplexityRoot.Berth.Holder == nil {
-			break
-		}
-
-		return e.ComplexityRoot.Berth.Holder(childComplexity), true
-	case "resolvedBy":
-		if e.ComplexityRoot.Berth.ResolvedBy == nil {
-			break
-		}
-
-		return e.ComplexityRoot.Berth.ResolvedBy(childComplexity), true
-	}
-	return 0, false
-}
-
-func (e *executableSchema) complexityCaptain(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
-	switch field {
-	case "id":
-		if e.ComplexityRoot.Captain.ID == nil {
-			break
-		}
-
-		return e.ComplexityRoot.Captain.ID(childComplexity), true
-	case "name":
-		if e.ComplexityRoot.Captain.Name == nil {
-			break
-		}
-
-		return e.ComplexityRoot.Captain.Name(childComplexity), true
 	}
 	return 0, false
 }
@@ -200,17 +148,6 @@ func (e *executableSchema) complexityDock(ctx context.Context, ec *executionCont
 
 func (e *executableSchema) complexityEntity(ctx context.Context, ec *executionContext, field string, childComplexity int, rawArgs map[string]any) (int, bool) {
 	switch field {
-	case "findBerth":
-		if e.ComplexityRoot.Entity.FindBerth == nil {
-			break
-		}
-
-		args, err := ec.field_Entity_findBerth_args(ctx, rawArgs)
-		if err != nil {
-			return 0, false
-		}
-
-		return e.ComplexityRoot.Entity.FindBerth(childComplexity, args["rep"].(model.BerthRepresentation)), true
 	case "findDock":
 		if e.ComplexityRoot.Entity.FindDock == nil {
 			break
@@ -390,9 +327,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	ec.BindDeferred(ctx)
 	inputUnmarshalers := func() *graphql.InputUnmarshalerIndex {
 		return graphql.NewInputUnmarshalerIndex(
-			graphql.NewInputUnmarshaler("BerthRepresentation", ec.unmarshalInputBerthRepresentation),
 			graphql.NewInputUnmarshaler("DockRepresentation", ec.unmarshalInputDockRepresentation),
-			graphql.NewInputUnmarshaler("HolderRepresentation", ec.unmarshalInputHolderRepresentation),
 			graphql.NewInputUnmarshaler("NodeRepresentation", ec.unmarshalInputNodeRepresentation),
 			graphql.NewInputUnmarshaler("OwnerRepresentation", ec.unmarshalInputOwnerRepresentation),
 			graphql.NewInputUnmarshaler("PortRepresentation", ec.unmarshalInputPortRepresentation),
@@ -486,22 +421,6 @@ type Owner {
     name: String
 }
 
-# Federation rejects an interface field in @key when composing, but per-key
-# resolvers serve one, so per-entity resolvers do too.
-type Berth @key(fields: "holder { id }") {
-    holder: Holder!
-    resolvedBy: String!
-}
-
-interface Holder {
-    id: ID!
-}
-
-type Captain implements Holder {
-    id: ID!
-    name: String
-}
-
 # The router sends __typename Node for an entity interface, so findNode
 # resolves it to an implementing type.
 interface Node @key(fields: "id") {
@@ -571,15 +490,7 @@ type Query {
 `, BuiltIn: true},
 	{Name: "../../../federation/entity.graphql", Input: `
 # a union of all types that use the @key directive
-union _Entity = Berth | Dock | Port | Ship
-
-input BerthRepresentation {
-	holder: HolderRepresentation
-}
-
-input HolderRepresentation {
-	id: ID
-}
+union _Entity = Dock | Port | Ship
 
 input DockRepresentation {
 	id: ID
@@ -606,7 +517,6 @@ input OwnerRepresentation {
 
 # fake type to build resolver interfaces for users to implement
 type Entity {
-	findBerth(rep: BerthRepresentation!): Berth!
 	findDock(rep: DockRepresentation!): Dock!
 	findNode(rep: NodeRepresentation!): Node!
 	findPort(rep: PortRepresentation!): Port!
@@ -628,17 +538,6 @@ var parsedSchema = gqlparser.MustLoadSchema(sources...)
 // childFields_* are the FieldContext.Child values, one per type that fields return rather
 // than one per field: a shared value for scalars, enums, interfaces and unions, and a
 // dispatcher over the type's fields for objects.
-
-func (ec *executionContext) childFields_Berth(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "holder":
-		return graphql.NewChildFieldContext(field, "Berth", childFields_Holder, false, false)
-	case "resolvedBy":
-		return graphql.NewChildFieldContext(field, "Berth", childFields_String, false, false)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type Berth", field.Name)
-}
-
 var childFields_Boolean = graphql.NoChildFields("Boolean")
 
 func (ec *executionContext) childFields_Dock(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -651,7 +550,6 @@ func (ec *executionContext) childFields_Dock(ctx context.Context, field graphql.
 	return nil, fmt.Errorf("no field named %q was found under type Dock", field.Name)
 }
 
-var childFields_Holder = graphql.AbstractChildFields("INTERFACE")
 var childFields_ID = graphql.NoChildFields("ID")
 var childFields_Int = graphql.NoChildFields("Int")
 var childFields_Node = graphql.AbstractChildFields("INTERFACE")
@@ -827,20 +725,6 @@ var childFields___TypeKind = graphql.NoChildFields("__TypeKind")
 
 // region    ***************************** args.gotpl *****************************
 
-func (ec *executionContext) field_Entity_findBerth_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
-	var err error
-	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "rep",
-		func(ctx context.Context, v any) (model.BerthRepresentation, error) {
-			return ec.unmarshalNBerthRepresentation2githubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityᚋgeneratedᚋmodelᚐBerthRepresentation(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["rep"] = arg0
-	return args, nil
-}
-
 func (ec *executionContext) field_Entity_findDock_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -999,82 +883,6 @@ func (ec *executionContext) field___Type_inputFields_args(ctx context.Context, r
 
 // region    **************************** field.gotpl *****************************
 
-func (ec *executionContext) _Berth_holder(ctx context.Context, field graphql.CollectedField, obj *model.Berth) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Berth", childFields_Holder, false, false)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.Holder, nil
-		},
-		nil,
-
-		ec.marshalNHolder2githubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityᚋgeneratedᚋmodelᚐHolder,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) _Berth_resolvedBy(ctx context.Context, field graphql.CollectedField, obj *model.Berth) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Berth", childFields_String, false, false)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.ResolvedBy, nil
-		},
-		nil,
-
-		ec.marshalNString2string,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) _Captain_id(ctx context.Context, field graphql.CollectedField, obj *model.Captain) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Captain", childFields_ID, false, false)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.ID, nil
-		},
-		nil,
-
-		ec.marshalNID2string,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) _Captain_name(ctx context.Context, field graphql.CollectedField, obj *model.Captain) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContext(field, "Captain", childFields_String, false, false)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.Name, nil
-		},
-		nil,
-
-		ec.marshalOString2ᚖstring,
-		true,
-		false,
-	)
-}
-
 func (ec *executionContext) _Dock_id(ctx context.Context, field graphql.CollectedField, obj *model.Dock) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -1108,26 +916,6 @@ func (ec *executionContext) _Dock_berths(ctx context.Context, field graphql.Coll
 		nil,
 
 		ec.marshalNInt2int,
-		true,
-		true,
-	)
-}
-
-func (ec *executionContext) _Entity_findBerth(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return graphql.NewFieldContextWithArgs(ctx, ec.OperationContext, ec, field, (*executionContext).field_Entity_findBerth_args, "Entity", ec.childFields_Berth, true, true, true)
-		},
-		func(ctx context.Context) (any, error) {
-			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Entity().FindBerth(ctx, fc.Args["rep"].(model.BerthRepresentation))
-		},
-		nil,
-
-		ec.marshalNBerth2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityᚋgeneratedᚋmodelᚐBerth,
 		true,
 		true,
 	)
@@ -2269,48 +2057,6 @@ func (ec *executionContext) ___Type_isOneOf(ctx context.Context, field graphql.C
 
 // region    **************************** input.gotpl *****************************
 
-func (ec *executionContext) unmarshalInputBerthRepresentation(ctx context.Context, obj any) (model.BerthRepresentation, error) {
-	var it model.BerthRepresentation
-	if obj == nil {
-		return it, nil
-	}
-
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"holder"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "holder":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("holder"))
-			data, err := ec.unmarshalOHolderRepresentation2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityᚋgeneratedᚋmodelᚐHolderRepresentation(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.Holder = data
-		}
-	}
-	return it, nil
-}
-
-// UnmarshalBerthRepresentation unmarshals raw into the BerthRepresentation input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalBerthRepresentation(ctx context.Context, raw any) (model.BerthRepresentation, error) {
-	var out model.BerthRepresentation
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "BerthRepresentation", raw, &out)
-	return out, err
-}
-
 func (ec *executionContext) unmarshalInputDockRepresentation(ctx context.Context, obj any) (model.DockRepresentation, error) {
 	var it model.DockRepresentation
 	if obj == nil {
@@ -2350,48 +2096,6 @@ func (ec *executionContext) unmarshalInputDockRepresentation(ctx context.Context
 func UnmarshalDockRepresentation(ctx context.Context, raw any) (model.DockRepresentation, error) {
 	var out model.DockRepresentation
 	err := graphql.UnmarshalNamedInputFromContext(ctx, "DockRepresentation", raw, &out)
-	return out, err
-}
-
-func (ec *executionContext) unmarshalInputHolderRepresentation(ctx context.Context, obj any) (model.HolderRepresentation, error) {
-	var it model.HolderRepresentation
-	if obj == nil {
-		return it, nil
-	}
-
-	asMap := map[string]any{}
-	for k, v := range obj.(map[string]any) {
-		asMap[k] = v
-	}
-
-	fieldsInOrder := [...]string{"id"}
-	for _, k := range fieldsInOrder {
-		v, ok := asMap[k]
-		if !ok {
-			continue
-		}
-		switch k {
-		case "id":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("id"))
-			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.ID = data
-		}
-	}
-	return it, nil
-}
-
-// UnmarshalHolderRepresentation unmarshals raw into the HolderRepresentation input type, using the
-// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
-// object that was not passed as a field argument.
-//
-// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
-// and the returned error says so.
-func UnmarshalHolderRepresentation(ctx context.Context, raw any) (model.HolderRepresentation, error) {
-	var out model.HolderRepresentation
-	err := graphql.UnmarshalNamedInputFromContext(ctx, "HolderRepresentation", raw, &out)
 	return out, err
 }
 
@@ -2588,26 +2292,6 @@ func UnmarshalShipRepresentation(ctx context.Context, raw any) (model.ShipRepres
 
 // region    ************************** interface.gotpl ***************************
 
-func (ec *executionContext) _Holder(ctx context.Context, sel ast.SelectionSet, obj model.Holder) graphql.Marshaler {
-	switch obj := (obj).(type) {
-	case nil:
-		return graphql.Null
-	case model.Captain:
-		return ec._Captain(ctx, sel, &obj)
-	case *model.Captain:
-		if obj == nil {
-			return graphql.Null
-		}
-		return ec._Captain(ctx, sel, obj)
-	default:
-		if typedObj, ok := obj.(graphql.Marshaler); ok {
-			return typedObj
-		} else {
-			panic(fmt.Errorf("unexpected type %T; non-generated variants of Holder must implement graphql.Marshaler", obj))
-		}
-	}
-}
-
 func (ec *executionContext) _Node(ctx context.Context, sel ast.SelectionSet, obj model.Node) graphql.Marshaler {
 	switch obj := (obj).(type) {
 	case nil:
@@ -2653,13 +2337,6 @@ func (ec *executionContext) __Entity(ctx context.Context, sel ast.SelectionSet, 
 			return graphql.Null
 		}
 		return ec._Port(ctx, sel, obj)
-	case model.Berth:
-		return ec._Berth(ctx, sel, &obj)
-	case *model.Berth:
-		if obj == nil {
-			return graphql.Null
-		}
-		return ec._Berth(ctx, sel, obj)
 	default:
 		if typedObj, ok := obj.(graphql.Marshaler); ok {
 			return typedObj
@@ -2672,84 +2349,6 @@ func (ec *executionContext) __Entity(ctx context.Context, sel ast.SelectionSet, 
 // endregion ************************** interface.gotpl ***************************
 
 // region    **************************** object.gotpl ****************************
-
-var berthImplementors = []string{"Berth", "_Entity"}
-
-func (ec *executionContext) _Berth(ctx context.Context, sel ast.SelectionSet, obj *model.Berth) graphql.Marshaler {
-	fields := graphql.CollectFields(ec.OperationContext, sel, berthImplementors)
-
-	out := graphql.NewFieldSet(fields)
-	deferred := graphql.NewDeferredGroup(ctx)
-	for i, field := range fields {
-		switch field.Name {
-		case "__typename":
-			out.Values[i] = graphql.MarshalString("Berth")
-		case "holder":
-			out.Values[i] = ec._Berth_holder(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "resolvedBy":
-			out.Values[i] = ec._Berth_resolvedBy(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		default:
-			panic("unknown field " + strconv.Quote(field.Name))
-		}
-	}
-	out.Dispatch(ctx)
-	if out.Invalids > 0 {
-		ec.FilterDeferredUnder(ctx)
-		return graphql.Null
-	}
-
-	if n := len(deferred.Defers); n > 0 {
-		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
-		ec.ProcessDeferredGroup(deferred)
-	}
-
-	return out
-}
-
-var captainImplementors = []string{"Captain", "Holder"}
-
-func (ec *executionContext) _Captain(ctx context.Context, sel ast.SelectionSet, obj *model.Captain) graphql.Marshaler {
-	fields := graphql.CollectFields(ec.OperationContext, sel, captainImplementors)
-
-	out := graphql.NewFieldSet(fields)
-	deferred := graphql.NewDeferredGroup(ctx)
-	for i, field := range fields {
-		switch field.Name {
-		case "__typename":
-			out.Values[i] = graphql.MarshalString("Captain")
-		case "id":
-			out.Values[i] = ec._Captain_id(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "name":
-			out.Values[i] = ec._Captain_name(ctx, field, obj)
-			if out.Values[i] == graphql.RequiredNull {
-				out.Invalids++
-			}
-		default:
-			panic("unknown field " + strconv.Quote(field.Name))
-		}
-	}
-	out.Dispatch(ctx)
-	if out.Invalids > 0 {
-		ec.FilterDeferredUnder(ctx)
-		return graphql.Null
-	}
-
-	if n := len(deferred.Defers); n > 0 {
-		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
-		ec.ProcessDeferredGroup(deferred)
-	}
-
-	return out
-}
 
 var dockImplementors = []string{"Dock", "Node", "_Entity"}
 
@@ -2809,12 +2408,6 @@ func (ec *executionContext) _Entity(ctx context.Context, sel ast.SelectionSet) g
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("Entity")
-		case "findBerth":
-			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
-				true, true,
-				func(ctx context.Context) graphql.Marshaler {
-					return ec._Entity_findBerth(ctx, field)
-				})
 		case "findDock":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
 				true, true,
@@ -3470,19 +3063,6 @@ func (ec *executionContext) ___Type(ctx context.Context, sel ast.SelectionSet, o
 
 // region    ***************************** type.gotpl *****************************
 
-func (ec *executionContext) marshalNBerth2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityᚋgeneratedᚋmodelᚐBerth(ctx context.Context, sel ast.SelectionSet, v *model.Berth) graphql.Marshaler {
-	if v == nil {
-		graphql.AddInvalidNullError(ctx, "Berth!")
-		return graphql.Null
-	}
-	return ec._Berth(ctx, sel, v)
-}
-
-func (ec *executionContext) unmarshalNBerthRepresentation2githubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityᚋgeneratedᚋmodelᚐBerthRepresentation(ctx context.Context, v any) (model.BerthRepresentation, error) {
-	res, err := ec.unmarshalInputBerthRepresentation(ctx, v)
-	return res, graphql.ErrorOnPath(ctx, err)
-}
-
 func (ec *executionContext) unmarshalNBoolean2bool(ctx context.Context, v any) (bool, error) {
 	res, err := graphql.UnmarshalBoolean(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -3522,14 +3102,6 @@ func (ec *executionContext) marshalNFieldSet2string(ctx context.Context, sel ast
 		graphql.AddInvalidNullFromMarshaler(ctx, "FieldSet!")
 	}
 	return res
-}
-
-func (ec *executionContext) marshalNHolder2githubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityᚋgeneratedᚋmodelᚐHolder(ctx context.Context, sel ast.SelectionSet, v model.Holder) graphql.Marshaler {
-	if v == nil {
-		graphql.AddInvalidNullError(ctx, "Holder!")
-		return graphql.Null
-	}
-	return ec._Holder(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNID2string(ctx context.Context, v any) (string, error) {
@@ -3969,14 +3541,6 @@ func (ec *executionContext) marshalOBoolean2ᚖbool(ctx context.Context, sel ast
 	_ = ctx
 	res := graphql.MarshalBoolean(*v)
 	return res
-}
-
-func (ec *executionContext) unmarshalOHolderRepresentation2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋpluginᚋfederationᚋtestdataᚋperentityᚋgeneratedᚋmodelᚐHolderRepresentation(ctx context.Context, v any) (*model.HolderRepresentation, error) {
-	if v == nil {
-		return nil, nil
-	}
-	res, err := ec.unmarshalInputHolderRepresentation(ctx, v)
-	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) unmarshalOID2ᚖstring(ctx context.Context, v any) (*string, error) {

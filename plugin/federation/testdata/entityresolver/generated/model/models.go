@@ -113,6 +113,13 @@ func (PlanetRequiresNested) IsEntity() {}
 type Query struct {
 }
 
+type Tagged struct {
+	Tags []string `json:"tags"`
+	Name string   `json:"name"`
+}
+
+func (Tagged) IsEntity() {}
+
 type World struct {
 	Foo   string `json:"foo"`
 	Bar   int    `json:"bar"`

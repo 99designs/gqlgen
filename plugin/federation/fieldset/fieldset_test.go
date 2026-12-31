@@ -178,7 +178,7 @@ func TestParse(t *testing.T) {
 		},
 		"arguments are not part of the name": {
 			raw:  "baz(limit: 4) { id }",
-			want: []Path{{{Name: "baz"}, {Name: "id"}}},
+			want: []Path{{{Name: "baz", HasArguments: true}, {Name: "id"}}},
 		},
 		"union members and __typename": {
 			raw: "gender { __typename ... on Male { description } ... on Female { description } }",
@@ -221,6 +221,14 @@ func TestParseErrors(t *testing.T) {
 		"stray fragment":  {raw: "a } fragment F on T { b", want: "unbalanced braces"},
 		"alias":           {raw: "a: b", want: `alias "a" is not allowed`},
 		"fragment spread": {raw: "a { ...F }", want: `fragment spread "F" is not allowed`},
+		"directive on a field": {
+			raw:  "a @skip(if: true)",
+			want: "directive @skip is not allowed",
+		},
+		"directive on an inline fragment": {
+			raw:  "a { ... on B @include(if: false) { c } }",
+			want: "directive @include is not allowed",
+		},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

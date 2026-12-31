@@ -37,7 +37,7 @@ func resolverNames(
 // segment; see goFieldName.
 //
 // Requires: every segment of field is a field of parent or of the type the
-// previous segment returns, as buildKeyFields checks.
+// previous segment returns, as keyField checks.
 func boundKeyName(
 	models config.TypeMap,
 	parent *ast.Definition,

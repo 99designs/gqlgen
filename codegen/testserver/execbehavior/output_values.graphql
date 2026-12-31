@@ -10,4 +10,5 @@ extend type Query {
   mapOut: MapOut
   infinite: Float!
   nullableInfinite: Float
+  infiniteList: [Float!]
 }

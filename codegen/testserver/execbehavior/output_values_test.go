@@ -53,6 +53,9 @@ func TestInfiniteFloat(t *testing.T) {
 		v := math.Inf(-1)
 		return &v, nil
 	}
+	resolvers.QueryResolver.InfiniteList = func(ctx context.Context) ([]float64, error) {
+		return []float64{1, math.NaN()}, nil
+	}
 	srv := newServer(resolvers, DirectiveRoot{})
 
 	t.Run("nullable field", func(t *testing.T) {
@@ -65,6 +68,12 @@ func TestInfiniteFloat(t *testing.T) {
 		got := post(t, srv, `{ infinite }`)
 		require.JSONEq(t, `{"data":null,"errors":[
 			{"message":"cannot marshal infinite no NaN float values","path":["infinite"]}]}`, got)
+	})
+
+	t.Run("non-null element", func(t *testing.T) {
+		got := post(t, srv, `{ infiniteList }`)
+		require.JSONEq(t, `{"data":{"infiniteList":null},"errors":[
+			{"message":"cannot marshal infinite no NaN float values","path":["infiniteList",1]}]}`, got)
 	})
 }
 

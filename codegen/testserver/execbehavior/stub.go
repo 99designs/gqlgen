@@ -76,6 +76,7 @@ type Stub struct {
 		MapOut              func(ctx context.Context) (map[string]any, error)
 		Infinite            func(ctx context.Context) (float64, error)
 		NullableInfinite    func(ctx context.Context) (*float64, error)
+		InfiniteList        func(ctx context.Context) ([]float64, error)
 		Panicking           func(ctx context.Context) (*string, error)
 		PanickingNonNull    func(ctx context.Context) (string, error)
 		ErrorProbe          func(ctx context.Context) (*ErrorProbe, error)
@@ -330,6 +331,9 @@ func (r *stubQuery) Infinite(ctx context.Context) (float64, error) {
 }
 func (r *stubQuery) NullableInfinite(ctx context.Context) (*float64, error) {
 	return r.QueryResolver.NullableInfinite(ctx)
+}
+func (r *stubQuery) InfiniteList(ctx context.Context) ([]float64, error) {
+	return r.QueryResolver.InfiniteList(ctx)
 }
 func (r *stubQuery) Panicking(ctx context.Context) (*string, error) {
 	return r.QueryResolver.Panicking(ctx)

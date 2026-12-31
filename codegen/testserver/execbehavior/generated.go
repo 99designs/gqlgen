@@ -188,6 +188,7 @@ type ComplexityRoot struct {
 		FailingRoot         func(childComplexity int) int
 		GenerationOnly      func(childComplexity int, arg string, input GenerationOnlyInput) int
 		Infinite            func(childComplexity int) int
+		InfiniteList        func(childComplexity int) int
 		IntWidths           func(childComplexity int, input IntWidthsInput) int
 		LimitedItems        func(childComplexity int, count int) int
 		MapNote             func(childComplexity int, input map[string]any) int
@@ -329,6 +330,7 @@ type QueryResolver interface {
 	MapOut(ctx context.Context) (map[string]any, error)
 	Infinite(ctx context.Context) (float64, error)
 	NullableInfinite(ctx context.Context) (*float64, error)
+	InfiniteList(ctx context.Context) ([]float64, error)
 	Panicking(ctx context.Context) (*string, error)
 	PanickingNonNull(ctx context.Context) (string, error)
 	ErrorProbe(ctx context.Context) (*ErrorProbe, error)
@@ -1095,6 +1097,12 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 		}
 
 		return e.ComplexityRoot.Query.Infinite(childComplexity), true
+	case "infiniteList":
+		if e.ComplexityRoot.Query.InfiniteList == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.InfiniteList(childComplexity), true
 	case "intWidths":
 		if e.ComplexityRoot.Query.IntWidths == nil {
 			break
@@ -1984,6 +1992,8 @@ func (ec *executionContext) childFields_Query(ctx context.Context, field graphql
 	case "infinite":
 		return graphql.NewChildFieldContext(field, "Query", childFields_Float, true, true)
 	case "nullableInfinite":
+		return graphql.NewChildFieldContext(field, "Query", childFields_Float, true, true)
+	case "infiniteList":
 		return graphql.NewChildFieldContext(field, "Query", childFields_Float, true, true)
 	case "panicking":
 		return graphql.NewChildFieldContext(field, "Query", childFields_String, true, true)
@@ -5106,6 +5116,27 @@ func (ec *executionContext) _Query_nullableInfinite(ctx context.Context, field g
 		},
 
 		ec.marshalOFloat2ᚖfloat64,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) _Query_infiniteList(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return graphql.NewFieldContext(field, "Query", childFields_Float, true, true)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().InfiniteList(ctx)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			return ec._fieldMiddleware(ctx, nil, next)
+		},
+
+		ec.marshalOFloat2ᚕfloat64ᚄ,
 		true,
 		false,
 	)
@@ -8912,6 +8943,12 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_nullableInfinite(ctx, field)
 				})
+		case "infiniteList":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_infiniteList(ctx, field)
+				})
 		case "panicking":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
 				true, false,
@@ -9252,6 +9289,12 @@ func (ec *executionContext) nestedRoot_Query(ctx context.Context, sel ast.Select
 				true, false,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_nullableInfinite(ctx, field)
+				})
+		case "infiniteList":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_infiniteList(ctx, field)
 				})
 		case "panicking":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
@@ -10816,6 +10859,37 @@ func (ec *executionContext) marshalOErrorProbe2ᚖgithubᚗcomᚋ99designsᚋgql
 		return graphql.Null
 	}
 	return ec._ErrorProbe(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOFloat2ᚕfloat64ᚄ(ctx context.Context, v any) ([]float64, error) {
+	if v == nil {
+		return nil, nil
+	}
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]float64, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNFloat2float64(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalOFloat2ᚕfloat64ᚄ(ctx context.Context, sel ast.SelectionSet, v []float64) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	ret := graphql.MarshalSliceInOrder(ctx, len(v), func(ctx context.Context, i int) graphql.Marshaler {
+		return ec.marshalNFloat2float64(ctx, sel, v[i])
+	})
+	res := graphql.NullIfAnyNull(ret)
+	if res == graphql.Null {
+		ec.FilterDeferredUnder(ctx)
+	}
+	return res
 }
 
 func (ec *executionContext) unmarshalOFloat2ᚖfloat64(ctx context.Context, v any) (*float64, error) {

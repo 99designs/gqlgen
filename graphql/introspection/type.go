@@ -62,7 +62,7 @@ func (t *Type) Description() *string {
 
 func (t *Type) Fields(includeDeprecated bool) []Field {
 	if t.def == nil || (t.def.Kind != ast.Object && t.def.Kind != ast.Interface) {
-		return []Field{}
+		return nil
 	}
 	fields := make([]Field, 0, len(t.def.Fields))
 	for _, f := range t.def.Fields {
@@ -100,7 +100,7 @@ func (t *Type) Fields(includeDeprecated bool) []Field {
 // deprecated ones. Introspection reports VisibleInputFields instead.
 func (t *Type) InputFields() []InputValue {
 	if t.def == nil || t.def.Kind != ast.InputObject {
-		return []InputValue{}
+		return nil
 	}
 
 	res := make([]InputValue, 0, len(t.def.Fields))
@@ -118,9 +118,14 @@ func (t *Type) InputFields() []InputValue {
 
 // VisibleInputFields returns the input fields that __Type.inputFields reports:
 // all of InputFields when includeDeprecated is true, otherwise only those not
-// marked @deprecated.
+// marked @deprecated. Types without input fields return nil so introspection
+// reports null rather than an empty list.
 func (t *Type) VisibleInputFields(includeDeprecated bool) []InputValue {
-	return visibleInputValues(t.InputFields(), includeDeprecated)
+	fields := t.InputFields()
+	if fields == nil {
+		return nil
+	}
+	return visibleInputValues(fields, includeDeprecated)
 }
 
 func defaultValue(value *ast.Value) *string {
@@ -133,7 +138,7 @@ func defaultValue(value *ast.Value) *string {
 
 func (t *Type) Interfaces() []Type {
 	if t.def == nil || (t.def.Kind != ast.Object && t.def.Kind != ast.Interface) {
-		return []Type{}
+		return nil
 	}
 
 	res := make([]Type, 0, len(t.def.Interfaces))
@@ -146,7 +151,7 @@ func (t *Type) Interfaces() []Type {
 
 func (t *Type) PossibleTypes() []Type {
 	if t.def == nil || (t.def.Kind != ast.Interface && t.def.Kind != ast.Union) {
-		return []Type{}
+		return nil
 	}
 
 	possible := t.schema.GetPossibleTypes(t.def)
@@ -159,7 +164,7 @@ func (t *Type) PossibleTypes() []Type {
 
 func (t *Type) EnumValues(includeDeprecated bool) []EnumValue {
 	if t.def == nil || t.def.Kind != ast.Enum {
-		return []EnumValue{}
+		return nil
 	}
 
 	res := make([]EnumValue, 0, len(t.def.EnumValues))

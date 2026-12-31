@@ -2,38 +2,11 @@
 
 package model
 
-type Holder interface {
-	IsHolder()
-	GetID() string
-}
-
 type Node interface {
 	IsEntity()
 	IsNode()
 	GetID() string
 }
-
-type Berth struct {
-	Holder     Holder `json:"holder"`
-	ResolvedBy string `json:"resolvedBy"`
-}
-
-func (Berth) IsEntity() {}
-
-type BerthRepresentation struct {
-	Holder *HolderRepresentation `json:"holder,omitempty"`
-	// The @key this representation matched: one of the BerthMatchedKey constants.
-	// gqlgen sets it from the fields the router sent; the router does not send it.
-	MatchedKey BerthMatchedKey `json:"-"`
-}
-
-type Captain struct {
-	ID   string  `json:"id"`
-	Name *string `json:"name,omitempty"`
-}
-
-func (Captain) IsHolder()          {}
-func (this Captain) GetID() string { return this.ID }
 
 type Dock struct {
 	ID     string `json:"id"`
@@ -50,10 +23,6 @@ type DockRepresentation struct {
 	// The @key this representation matched: one of the DockMatchedKey constants.
 	// gqlgen sets it from the fields the router sent; the router does not send it.
 	MatchedKey DockMatchedKey `json:"-"`
-}
-
-type HolderRepresentation struct {
-	ID *string `json:"id,omitempty"`
 }
 
 type NodeRepresentation struct {

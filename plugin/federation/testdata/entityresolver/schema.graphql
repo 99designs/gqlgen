@@ -91,3 +91,9 @@ type MultiCustomIDEntity @key(fields: "id owner { id } optionalID") @entityResol
 type CustomIDOwner {
     id: ID!
 }
+
+# A key field may be a list; federation allows it.
+type Tagged @key(fields: "tags") {
+    tags: [String!]!
+    name: String!
+}

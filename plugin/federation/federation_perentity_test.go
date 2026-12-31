@@ -48,7 +48,11 @@ func injectFederation(
 	if configure != nil {
 		configure(cfg)
 	}
-	f, err := New(2, cfg)
+	version := cfg.Federation.Version
+	if version == 0 {
+		version = 2
+	}
+	f, err := New(version, cfg)
 	require.NoError(t, err)
 	early, err := f.InjectSourcesEarly()
 	require.NoError(t, err)
@@ -210,8 +214,16 @@ func TestPerEntityErrors(t *testing.T) {
 			schema: `
 				type Ship @key(fields: "owners { id }") { owners: [Owner!]! }
 				type Owner { id: ID! }`,
-			err: `entity "Ship": key field Ship.owners has type [Owner!]!; federation ` +
-				`does not allow list or union fields in @key`,
+			err: `schema.graphql:5:16: @key(fields: "owners { id }") on "Ship" selects ` +
+				`owners.id: Ship.owners has list type [Owner!]!; gqlgen cannot look up a ` +
+				`key field through a list`,
+		},
+		{
+			name: "key field of list type",
+			schema: `
+				type Ship @key(fields: "tags") { tags: [String!]! }`,
+			err: `entity "Ship": key field Ship.tags has list type [String!]!; ` +
+				`the entity_resolver_per_entity option does not support a list in @key`,
 		},
 		{
 			name: "key field of union type",
@@ -219,8 +231,8 @@ func TestPerEntityErrors(t *testing.T) {
 				type Ship @key(fields: "owner") { owner: Owner! }
 				type Person { id: ID! }
 				union Owner = Person`,
-			err: `entity "Ship": key field Ship.owner has type Owner!; federation ` +
-				`does not allow list or union fields in @key`,
+			err: `schema.graphql:5:16: @key(fields: "owner") on "Ship" selects owner: Ship.owner has union ` +
+				`type Owner!; a key field cannot have an interface or union type`,
 		},
 		{
 			name: "preloaded @requires through an inline fragment",
@@ -253,14 +265,25 @@ func TestPerEntityErrors(t *testing.T) {
 			schema: `
 				type Ship @key(fields: "owner") { owner: Owner! }
 				type Owner { id: ID! }`,
-			err: `entity "Ship": key field Ship.owner has object type Owner; select its fields`,
+			err: `schema.graphql:5:16: @key(fields: "owner") on "Ship" selects owner: Ship.owner has object ` +
+				`type Owner!; select its fields`,
 		},
 		{
 			name: "key field of interface type",
 			schema: `
 				type Ship @key(fields: "owner") { owner: Owner! }
 				interface Owner { id: ID! }`,
-			err: `entity "Ship": key field Ship.owner has interface type Owner; select its fields`,
+			err: `schema.graphql:5:16: @key(fields: "owner") on "Ship" selects owner: Ship.owner has ` +
+				`interface type Owner!; a key field cannot have an interface or union type`,
+		},
+		{
+			name: "key through an interface field",
+			schema: `
+				type Ship @key(fields: "owner { id }") { owner: Owner! }
+				interface Owner { id: ID! }
+				type Person implements Owner { id: ID! name: String }`,
+			err: `schema.graphql:5:16: @key(fields: "owner { id }") on "Ship" selects owner.id: Ship.owner has ` +
+				`interface type Owner!; a key field cannot have an interface or union type`,
 		},
 		{
 			name: "MatchedKey type name taken by a type",
@@ -414,18 +437,6 @@ func TestPerEntitySchema(t *testing.T) {
 			resolver: []string{"findShip(reps: [ShipRepresentation!]!): [Ship]"},
 			inputs: map[string][]string{
 				"ShipRepresentation":  {"id: ID", "owner: OwnerRepresentation"},
-				"OwnerRepresentation": {"id: ID"},
-			},
-		},
-		{
-			name: "key through an interface field",
-			schema: `
-				type Ship @key(fields: "owner { id }") { owner: Owner! }
-				interface Owner { id: ID! }
-				type Person implements Owner { id: ID! name: String }`,
-			resolver: []string{"findShip(rep: ShipRepresentation!): Ship!"},
-			inputs: map[string][]string{
-				"ShipRepresentation":  {"owner: OwnerRepresentation"},
 				"OwnerRepresentation": {"id: ID"},
 			},
 		},
@@ -969,29 +980,6 @@ func TestPerEntityResolver(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, resp.Entities, 1)
 		require.Equal(t, "o1", resp.Entities[0].Owner.ID)
-	})
-
-	t.Run("key through an interface field", func(t *testing.T) {
-		var resp struct {
-			Entities []struct {
-				Holder struct {
-					Typename string `json:"__typename"`
-					ID       string `json:"id"`
-				} `json:"holder"`
-				ResolvedBy string `json:"resolvedBy"`
-			} `json:"_entities"`
-		}
-
-		err := c.Post(entityQuery([]string{"Berth { holder { __typename id } resolvedBy }"}), &resp,
-			client.Var("representations", []map[string]any{
-				{"__typename": "Berth", "holder": map[string]any{"id": "c1"}},
-			}))
-
-		require.NoError(t, err)
-		require.Len(t, resp.Entities, 1)
-		require.Equal(t, "Captain", resp.Entities[0].Holder.Typename)
-		require.Equal(t, "c1", resp.Entities[0].Holder.ID)
-		require.Equal(t, "holder { id }", resp.Entities[0].ResolvedBy)
 	})
 
 	t.Run("interface resolves to its implementation", func(t *testing.T) {

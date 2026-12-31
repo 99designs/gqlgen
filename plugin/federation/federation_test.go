@@ -834,6 +834,11 @@ func TestKeyResolvable(t *testing.T) {
 			fields: "id: ID! sku: String! @external",
 			want:   []string{"findPBySku"},
 		},
+		"a resolvable key sharing a field with one that is not": {
+			keys:   `@key(fields: "id sku", resolvable: false) @key(fields: "id")`,
+			fields: "id: ID! sku: String!",
+			want:   []string{"findPByID"},
+		},
 		"no resolvable key": {
 			keys:   `@key(fields: "id", resolvable: false) @key(fields: "sku", resolvable: false)`,
 			fields: "id: ID! sku: String!",

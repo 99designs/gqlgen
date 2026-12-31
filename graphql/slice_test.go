@@ -339,7 +339,7 @@ func TestMarshalSliceInOrder(t *testing.T) {
 		assert.Equal(t, []string{"list[0]"}, errorPaths(ctx))
 	})
 
-	t.Run("a marshaler that keeps the context has its own index", func(t *testing.T) {
+	t.Run("a context marshaler has the index of its element", func(t *testing.T) {
 		ctx := listCtx()
 		ret := MarshalSliceInOrder(ctx, 3, func(ctx context.Context, i int) Marshaler {
 			return WrapContextMarshaler(ctx, ContextWriterFunc(
@@ -360,7 +360,7 @@ func TestMarshalSliceInOrder(t *testing.T) {
 		assert.Equal(t, []string{"list[1]"}, errorPaths(ctx))
 	})
 
-	t.Run("a nested marshaler that keeps the context has both indices", func(t *testing.T) {
+	t.Run("a nested context marshaler has the index of each list", func(t *testing.T) {
 		ctx := listCtx()
 		ret := MarshalSliceInOrder(ctx, 2, func(ctx context.Context, i int) Marshaler {
 			return MarshalSliceInOrder(ctx, 2, func(ctx context.Context, j int) Marshaler {

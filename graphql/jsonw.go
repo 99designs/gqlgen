@@ -44,6 +44,9 @@ type Unmarshaler interface {
 	UnmarshalGQL(v any) error
 }
 
+// ContextMarshaler writes a value like Marshaler, but with ctx, and can fail.
+// Generated code runs it through WrapContextMarshaler when the field is resolved,
+// possibly on the field's own goroutine, not when the response is written.
 type ContextMarshaler interface {
 	MarshalGQLContext(ctx context.Context, w io.Writer) error
 }
@@ -52,20 +55,17 @@ type ContextUnmarshaler interface {
 	UnmarshalGQLContext(ctx context.Context, v any) error
 }
 
-type contextMarshalerAdapter struct {
-	Context context.Context
-	ContextMarshaler
-}
-
-// WrapContextMarshaler runs m with ctx and writes the bytes it produced when m is
-// marshaled. If m returns an error, the bytes it wrote are discarded, the error is
-// recorded on ctx's path, and Null is returned so non-null fields and non-null
-// list elements propagate it (and ResolveField turns it into RequiredNull for a
-// field marked with MarkNonNull). m == Null and m == RequiredNull are returned
-// unchanged.
+// WrapContextMarshaler marshals m with ctx now, while the field is resolved, and
+// returns the bytes it wrote. It does not wait for the response to be written
+// because the executor propagates a null before it writes anything: an error m
+// reports then could no longer null a non-null field's parent or a list of
+// non-null elements. So if m returns an error, the bytes it wrote are discarded,
+// the error is recorded on ctx's path and Null is returned, which ResolveField
+// turns into RequiredNull for a field marked with MarkNonNull.
+//
+// Null and RequiredNull are returned as is, because the executor compares results
+// to them by identity.
 func WrapContextMarshaler(ctx context.Context, m ContextMarshaler) Marshaler {
-	// Null and RequiredNull are not wrapped because the executor compares results
-	// to them by identity to propagate null of non-null and marked fields.
 	if m == Null || m == RequiredNull {
 		return m.(Marshaler)
 	}
@@ -74,21 +74,9 @@ func WrapContextMarshaler(ctx context.Context, m ContextMarshaler) Marshaler {
 		AddError(ctx, err)
 		return Null
 	}
-	data := buf.Bytes()
-	return contextMarshalerAdapter{
-		Context: ctx,
-		ContextMarshaler: ContextWriterFunc(func(_ context.Context, w io.Writer) error {
-			_, err := w.Write(data)
-			return err
-		}),
-	}
-}
-
-func (a contextMarshalerAdapter) MarshalGQL(w io.Writer) {
-	if err := a.MarshalGQLContext(a.Context, w); err != nil {
-		AddError(a.Context, err)
-		Null.MarshalGQL(w)
-	}
+	// A pointer, as Null is: lit holds a slice, so a lit value would make
+	// comparing two Marshalers panic.
+	return &lit{b: buf.Bytes()}
 }
 
 type WriterFunc func(writer io.Writer)

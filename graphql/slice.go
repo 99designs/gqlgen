@@ -116,9 +116,9 @@ func MarshalSliceConcurrently(
 //
 // That FieldContext is only built when something asks for it, which on the normal
 // path nothing does, so a list costs one allocation more than a plain loop. The
-// context passed to marshalElement is only valid during that call: a Marshaler
-// made by [WrapContextMarshaler], and a nested list, are given a fixed copy, while
-// a context kept in any other way reports the list's position after the loop.
+// context passed to marshalElement is only valid during that call: a nested list
+// is given a fixed copy, while a context kept in any other way reports the list's
+// position after the loop.
 func MarshalSliceInOrder(
 	ctx context.Context,
 	length int,
@@ -138,12 +138,6 @@ func MarshalSliceInOrder(
 	for i := range length {
 		elements.index, elements.element = i, nil
 		ret[i] = marshalElement(elements, i)
-
-		// A context marshaler writes, and may report an error, after the loop.
-		if m, ok := ret[i].(contextMarshalerAdapter); ok && m.Context == context.Context(elements) {
-			m.Context = elements.detach()
-			ret[i] = m
-		}
 	}
 	elements.done = true
 	return ret
@@ -192,8 +186,7 @@ func (c *listElementContext) fieldContext() *FieldContext {
 	return c.element
 }
 
-// detach returns a context fixed at the current element, for one that outlives
-// the call to marshalElement.
+// detach returns a context fixed at the current element, for a nested list.
 func (c *listElementContext) detach() context.Context {
 	// Not WithFieldContext, which would set Parent on the shared FieldContext.
 	return context.WithValue(c.Context, resolverCtx, c.fieldContext())

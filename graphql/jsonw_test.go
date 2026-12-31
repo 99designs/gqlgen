@@ -55,24 +55,16 @@ func TestJsonWriter(t *testing.T) {
 }
 
 func TestWrapContextMarshalerErrorPropagation(t *testing.T) {
-	newCtx := func() (context.Context, *OperationContext) {
-		ctx := WithResponseContext(context.Background(), DefaultErrorPresenter, nil)
+	errWrite := errors.New("write failed")
+
+	// A field resolved through ResolveField, whose ContextMarshaler writes written
+	// and then returns err.
+	resolve := func(ctx context.Context, nonNull, marked bool, written string, err error) Marshaler {
 		oc := &OperationContext{
 			ResolverMiddleware: func(ctx context.Context, next Resolver) (any, error) {
 				return next(ctx)
 			},
 		}
-		return ctx, oc
-	}
-
-	resolveWith := func(
-		ctx context.Context,
-		oc *OperationContext,
-		nonNull bool,
-		marked bool,
-		partial bool,
-		marshalErr error,
-	) Marshaler {
 		field := CollectedField{Field: &ast.Field{Alias: "value", Name: "value"}}
 		return ResolveField(
 			ctx,
@@ -89,92 +81,100 @@ func TestWrapContextMarshalerErrorPropagation(t *testing.T) {
 			},
 			nil,
 			func(ctx context.Context, _ ast.SelectionSet, _ string) Marshaler {
-				cm := ContextWriterFunc(func(ctx context.Context, w io.Writer) error {
-					if partial {
-						_, _ = io.WriteString(w, `"unterminated`)
-					}
-					if marshalErr != nil {
-						return marshalErr
-					}
-					_, err := io.WriteString(w, `"complete"`)
-					return err
-				})
-				return WrapContextMarshaler(ctx, cm)
+				return WrapContextMarshaler(ctx, ContextWriterFunc(
+					func(ctx context.Context, w io.Writer) error {
+						_, _ = io.WriteString(w, written)
+						return err
+					}))
 			},
 			false,
 			nonNull,
 		)
 	}
 
-	t.Run("nullable field writes buffered output on success", func(t *testing.T) {
-		ctx, oc := newCtx()
-		m := resolveWith(ctx, oc, false, false, false, nil)
-		var b bytes.Buffer
-		m.MarshalGQL(&b)
-		require.Equal(t, `"complete"`, b.String())
-		require.Empty(t, GetErrors(ctx))
-	})
+	for _, tc := range []struct {
+		name    string
+		nonNull bool
+		marked  bool
+		written string
+		err     error
+		// wantNull is Null or RequiredNull, compared by identity because the
+		// executor propagates them by identity; nil when the field has a value.
+		wantNull Marshaler
+		wantJSON string
+		wantErrs string
+	}{
+		{
+			name:     "success writes what the marshaler wrote",
+			written:  `"complete"`,
+			wantJSON: `"complete"`,
+		},
+		{
+			name:     "error discards the partial write of a nullable field",
+			written:  `"unterminated`,
+			err:      errWrite,
+			wantNull: Null,
+			wantJSON: `null`,
+			wantErrs: "input: value write failed\n",
+		},
+		{
+			name:     "error of a non-null field returns Null for its parent to propagate",
+			nonNull:  true,
+			written:  `"unterminated`,
+			err:      errWrite,
+			wantNull: Null,
+			wantJSON: `null`,
+			wantErrs: "input: value write failed\n",
+		},
+		{
+			name:     "error of a field marked non-null returns RequiredNull",
+			marked:   true,
+			err:      errWrite,
+			wantNull: RequiredNull,
+			wantJSON: `null`,
+			wantErrs: "input: value write failed\n",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := WithResponseContext(context.Background(), DefaultErrorPresenter, nil)
+			m := resolve(ctx, tc.nonNull, tc.marked, tc.written, tc.err)
 
-	t.Run("nullable field error returns Null and records path", func(t *testing.T) {
-		ctx, oc := newCtx()
-		m := resolveWith(ctx, oc, false, false, true, errors.New("write failed"))
-		require.True(t, m == Null)
-		var b bytes.Buffer
-		m.MarshalGQL(&b)
-		require.Equal(t, "null", b.String())
-		require.EqualError(t, GetErrors(ctx), "input: value write failed\n")
-	})
-
-	t.Run("non-null field error propagates Null to enclosing object", func(t *testing.T) {
-		ctx, oc := newCtx()
-		m := resolveWith(ctx, oc, true, false, true, errors.New("write failed"))
-		require.True(t, m == Null, "non-null fields must return Null on marshaler failure")
-
-		obj := NewFieldSet([]CollectedField{{Field: &ast.Field{Alias: "value"}}})
-		obj.Values[0] = m
-		if obj.Values[0] == Null {
-			obj.Invalids++
-		}
-		require.Equal(t, uint32(1), obj.Invalids)
-		var result Marshaler = obj
-		if obj.Invalids > 0 {
-			result = Null
-		}
-		var b bytes.Buffer
-		result.MarshalGQL(&b)
-		require.Equal(t, "null", b.String())
-	})
-
-	t.Run("non-null list element error nulls the list", func(t *testing.T) {
-		ctx, oc := newCtx()
-		require.NotNil(t, oc)
-		listField := CollectedField{Field: &ast.Field{Alias: "items", Name: "items"}}
-		listCtx := WithFieldContext(ctx, &FieldContext{Object: "Query", Field: listField})
-		arr := MarshalSliceInOrder(listCtx, 2, func(ctx context.Context, i int) Marshaler {
-			if i == 1 {
-				cm := ContextWriterFunc(func(ctx context.Context, w io.Writer) error {
-					_, _ = io.WriteString(w, `"partial`)
-					return errors.New("element failed")
-				})
-				return WrapContextMarshaler(ctx, cm)
+			if tc.wantNull != nil {
+				require.Same(t, tc.wantNull, m)
+			} else {
+				require.NotSame(t, Null, m)
+				require.NotSame(t, RequiredNull, m)
 			}
-			return WrapContextMarshaler(ctx, ContextWriterFunc(func(ctx context.Context, w io.Writer) error {
-				_, err := io.WriteString(w, `"ok"`)
-				return err
-			}))
+			var b bytes.Buffer
+			m.MarshalGQL(&b)
+			require.Equal(t, tc.wantJSON, b.String())
+			if tc.wantErrs == "" {
+				require.Empty(t, GetErrors(ctx))
+			} else {
+				require.EqualError(t, GetErrors(ctx), tc.wantErrs)
+			}
 		})
-		list := NullIfAnyNull(arr)
-		require.True(t, list == Null, "non-null elements must be Null so NullIfAnyNull nulls the list")
-		var b bytes.Buffer
-		list.MarshalGQL(&b)
-		require.EqualError(t, GetErrors(ctx), "input: items[1] element failed\n")
-		require.Equal(t, ast.Path{ast.PathName("items"), ast.PathIndex(1)}, GetErrors(ctx)[0].Path)
-	})
+	}
 
-	t.Run("marked field error propagates RequiredNull", func(t *testing.T) {
-		ctx, oc := newCtx()
-		m := resolveWith(ctx, oc, false, true, false, errors.New("write failed"))
-		require.True(t, m == RequiredNull)
-		require.EqualError(t, GetErrors(ctx), "input: value write failed\n")
+	t.Run("error of a non-null list element nulls the list", func(t *testing.T) {
+		ctx := WithResponseContext(context.Background(), DefaultErrorPresenter, nil)
+		ctx = WithFieldContext(ctx, &FieldContext{
+			Object: "Query",
+			Field:  CollectedField{Field: &ast.Field{Alias: "items", Name: "items"}},
+		})
+		list := MarshalSliceInOrder(ctx, 2, func(ctx context.Context, i int) Marshaler {
+			return WrapContextMarshaler(ctx, ContextWriterFunc(
+				func(ctx context.Context, w io.Writer) error {
+					if i == 1 {
+						_, _ = io.WriteString(w, `"partial`)
+						return errors.New("element failed")
+					}
+					_, err := io.WriteString(w, `"ok"`)
+					return err
+				}))
+		})
+
+		require.Same(t, Null, NullIfAnyNull(list))
+		require.EqualError(t, GetErrors(ctx), "input: items[1] element failed\n")
 	})
 }

@@ -8,6 +8,7 @@ package customresolver
 import (
 	"context"
 	"fmt"
+	random1 "math/rand"
 	random "math/rand/v2"
 	str "strings"
 )
@@ -20,7 +21,7 @@ func (r *queryCustomResolverType) Kept(ctx context.Context) (int, error) {
 
 // Moved is the resolver for the moved field.
 func (r *queryCustomResolverType) Moved(ctx context.Context) (string, error) {
-	return str.Repeat("a", len(random.Perm(3))), nil
+	return str.Repeat("a", len(random1.Perm(3))), nil
 }
 
 // Added is the resolver for the added field.

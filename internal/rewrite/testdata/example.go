@@ -32,3 +32,11 @@ func (m *Foo) String() string {
 	buf.WriteString(fmt.Sprintf("%d", m.Field))
 	return buf.String()
 }
+
+func (m *Foo) Renamed() string {
+	write := func(b *lol.Buffer) { b.WriteString(fmt.Sprint(m.Field)) }
+	var buf lol.Buffer
+	write(&buf)
+	lol := struct{ Buffer int }{1}
+	return buf.String() + fmt.Sprint(lol.Buffer)
+}

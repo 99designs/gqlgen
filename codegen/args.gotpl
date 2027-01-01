@@ -1,15 +1,18 @@
-{{ range $name, $args := .Args }}
-func {{$.FuncReceiver}}{{ $name }}(ctx context.Context, {{$.ECFuncParam}}rawArgs map[string]any) (map[string]any, error) {
+{{ define "argsFunction" }}
+{{ $data := .Data }}
+{{ $name := .Name }}
+{{ $runDirectives := .RunDirectives }}
+func {{$data.FuncReceiver}}{{$name}}(ctx context.Context, {{$data.ECFuncParam}}rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
 
-	{{- range $i, $arg := . }}
-		{{ if $arg.ImplDirectives }}
-			arg{{$i}}, err := {{$.ECDot}}{{ $name }}{{$arg.Name | go}}(ctx, {{$.ECArg}}rawArgs)
+	{{- range $i, $arg := .Args }}
+		{{ if and $runDirectives $arg.ImplDirectives }}
+			arg{{$i}}, err := {{$data.ECDot}}{{$name}}{{$arg.Name | go}}(ctx, {{$data.ECArg}}rawArgs)
 		{{- else -}}
 			arg{{$i}}, err := graphql.ProcessArgField(ctx, rawArgs, {{$arg.Name|quote}},
 				func(ctx context.Context, v any) ({{ $arg.TypeReference.GO | ref }}, error) {
-					return {{$.ECDot}}{{$arg.TypeReference.UnmarshalFunc}}(ctx, {{$.ECArg}}v)
+					return {{$data.ECDot}}{{$arg.TypeReference.UnmarshalFunc}}(ctx, {{$data.ECArg}}v)
 				})
 		{{- end }}
 		if err != nil {
@@ -19,7 +22,10 @@ func {{$.FuncReceiver}}{{ $name }}(ctx context.Context, {{$.ECFuncParam}}rawArgs
 	{{- end }}
 	return args, nil
 }
+{{ end }}
 
+{{ range $name, $args := .Args }}
+{{ template "argsFunction" (dict "Data" $ "Name" $name "Args" $args "RunDirectives" true) }}
 	{{- range $i, $arg := . }}
 		{{ if not $arg.ImplDirectives -}}
 			{{- continue -}}
@@ -76,4 +82,7 @@ func {{$.FuncReceiver}}{{ $name }}(ctx context.Context, {{$.ECFuncParam}}rawArgs
 			{{- end }}
 		}
 	{{end}}
+{{ end }}
+{{ range $name, $args := .ComplexityArgs }}
+{{ template "argsFunction" (dict "Data" $ "Name" $name "Args" $args "RunDirectives" false) }}
 {{ end }}

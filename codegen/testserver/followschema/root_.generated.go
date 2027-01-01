@@ -1693,7 +1693,7 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 			break
 		}
 
-		args, err := ec.field_Query_directiveArg_args(ctx, rawArgs)
+		args, err := ec.field_Query_directiveArg_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -1760,7 +1760,7 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 			break
 		}
 
-		args, err := ec.field_Query_directiveInputType_args(ctx, rawArgs)
+		args, err := ec.field_Query_directiveInputType_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -1782,7 +1782,7 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 			break
 		}
 
-		args, err := ec.field_Query_directiveNullableArg_args(ctx, rawArgs)
+		args, err := ec.field_Query_directiveNullableArg_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -1805,7 +1805,7 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 			break
 		}
 
-		args, err := ec.field_Query_directiveSingleNullableArg_args(ctx, rawArgs)
+		args, err := ec.field_Query_directiveSingleNullableArg_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -2412,7 +2412,7 @@ func (e *executableSchema) complexitySubscription(ctx context.Context, ec *execu
 			break
 		}
 
-		args, err := ec.field_Subscription_directiveArg_args(ctx, rawArgs)
+		args, err := ec.field_Subscription_directiveArg_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
@@ -2429,7 +2429,7 @@ func (e *executableSchema) complexitySubscription(ctx context.Context, ec *execu
 			break
 		}
 
-		args, err := ec.field_Subscription_directiveNullableArg_args(ctx, rawArgs)
+		args, err := ec.field_Subscription_directiveNullableArg_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}

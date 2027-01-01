@@ -783,6 +783,30 @@ func (f *Field) ArgsFunc() string {
 	return "field_" + f.Object.Name + "_" + f.Name + "_args"
 }
 
+// ComplexityArgsFunc returns the argument parser used while calculating complexity.
+// When an argument has runtime directives, complexity uses a separate parser that
+// extracts argument values without running them because those directives belong to
+// field execution and may have side effects.
+func (f *Field) ComplexityArgsFunc() string {
+	if len(f.Args) == 0 {
+		return ""
+	}
+	if !f.hasArgumentDirectives() {
+		return f.ArgsFunc()
+	}
+
+	return "field_" + f.Object.Name + "_" + f.Name + "_complexityArgs"
+}
+
+func (f *Field) hasArgumentDirectives() bool {
+	for _, arg := range f.Args {
+		if len(arg.ImplDirectives()) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // ChildFieldContextTypeName returns the GraphQL type name that this field
 // resolves to. Used by templates to reference shared childFields_* functions.
 func (f *Field) ChildFieldContextTypeName() string {

@@ -61,7 +61,7 @@ func (e *executableSchema) complexityQuery(ctx context.Context, ec *executionCon
 			break
 		}
 
-		args, err := ec.field_Query_directiveSingleNullableArg_args(ctx, rawArgs)
+		args, err := ec.field_Query_directiveSingleNullableArg_complexityArgs(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}

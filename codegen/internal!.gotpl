@@ -48,7 +48,7 @@ func (e *executableSchema) complexity{{ ucFirst $object.Name }}(ctx context.Cont
 			break
 		}
 		{{ if $field.Args }}
-			args, err := {{$.ECDot}}{{ $field.ArgsFunc }}(ctx, {{$.ECArg}}rawArgs)
+			args, err := {{$.ECDot}}{{ $field.ComplexityArgsFunc }}(ctx, {{$.ECArg}}rawArgs)
 			if err != nil {
 				return 0, false
 			}

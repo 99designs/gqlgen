@@ -48,7 +48,7 @@ func TestTime(t *testing.T) {
 			t,
 			err,
 			`[{"message":"cannot return null for non-null field User.created (Time!): `+
-				`the marshaler returned null for a non-nil value","path":["user","created"]}]`,
+				`the marshaler returned null for a non-nil value","path":["user","created"],"locations":[{"line":1,"column":23}]}]`,
 		)
 	})
 

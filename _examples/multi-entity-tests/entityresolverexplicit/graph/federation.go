@@ -121,9 +121,12 @@ func (ec *executionContext) resolveEntityGroup(
 		for i, rep := range reps {
 			i, rep := i, rep
 			go func(i int, rep EntityWithIndex) {
-				entity, err := ec.resolveEntity(ctx, typeName, rep.entity)
+				// errors, whether returned or from unmarshaling, point at this
+				// entity's index in _entities
+				entityCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(rep.index))
+				entity, err := ec.resolveEntity(entityCtx, typeName, rep.entity)
 				if err != nil {
-					ec.Error(ctx, err)
+					ec.Error(entityCtx, err)
 				} else {
 					list[rep.index] = entity
 				}
@@ -210,11 +213,15 @@ func (ec *executionContext) resolveManyEntities(
 					ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 					continue
 				}
-				err = ec.PopulateProductRequires(ctx, entity, reps[i].entity)
-				if err != nil {
-					return fmt.Errorf(`populating requires for Entity "Product": %w`, err)
+				if fedruntime.IsNilEntity(entity) {
+					continue
 				}
-
+				entityCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index))
+				err = ec.PopulateProductRequires(entityCtx, entity, reps[i].entity)
+				if err != nil {
+					ec.Error(entityCtx, fmt.Errorf(`populating requires for Entity "Product": %w`, err))
+					continue
+				}
 				list[reps[i].index] = entity
 			}
 			return nil

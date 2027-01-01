@@ -3,6 +3,7 @@ package fedruntime
 import (
 	"errors"
 	"fmt"
+	"reflect"
 
 	"github.com/99designs/gqlgen/graphql"
 )
@@ -31,6 +32,19 @@ func SplitEntityBatchErrors(err error) (perIndex []error, fatal error) {
 		return batchErrs.Errors(), nil
 	}
 	return nil, err
+}
+
+// IsNilEntity reports whether entity, as an entity resolver returned it, is nil, which means that
+// the resolver did not find it. A struct value is never nil.
+func IsNilEntity(entity any) bool {
+	switch v := reflect.ValueOf(entity); v.Kind() {
+	case reflect.Invalid:
+		return true
+	case reflect.Pointer, reflect.Map:
+		return v.IsNil()
+	default:
+		return false
+	}
 }
 
 // Everything with a @key implements this

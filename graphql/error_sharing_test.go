@@ -37,10 +37,10 @@ type annotation struct{ err error }
 func (a *annotation) Error() string { return "annotated: " + a.err.Error() }
 func (a *annotation) Unwrap() error { return a.err }
 
-// TestSharedGqlErrorIsNotModified returns one *gqlerror.Error from several
-// fields at once, the way resolveField reports it, and checks that each field's
-// response error has its own path and location while the shared error is left
-// untouched. Run with -race.
+// TestSharedGqlErrorIsNotModified adds one *gqlerror.Error from several fields
+// at once with AddError, as resolveField reports a resolver's error, and checks
+// that each field's response error has its own path and location while the
+// shared error is left untouched. Run with -race.
 func TestSharedGqlErrorIsNotModified(t *testing.T) {
 	presenters := map[string]graphql.ErrorPresenterFunc{
 		"default presenter": graphql.DefaultErrorPresenter,
@@ -110,8 +110,7 @@ func TestSharedGqlErrorIsNotModified(t *testing.T) {
 						ctx := graphql.WithResponseContext(
 							context.Background(), presenter, graphql.DefaultRecover)
 						ctx = fieldContext(ctx, field, i+1)
-						graphql.AddError(ctx,
-							graphql.AddFieldLocationToError(ctx, shape.returned(shared)))
+						graphql.AddError(ctx, shape.returned(shared))
 						got[i] = graphql.GetErrors(ctx)
 					})
 				}
@@ -291,6 +290,81 @@ func TestDefaultErrorPresenterCopiesOnlyToAddPosition(t *testing.T) {
 			presented := graphql.DefaultErrorPresenter(tc.ctx, recorded)
 
 			assert.Equal(t, tc.wantSame, presented == tc.err)
+		})
+	}
+}
+
+// TestAddErrorRecordsFieldPosition checks that an error added inside a field
+// gets the field's path and location, as graphql-js gives every field error,
+// unless the error already has them, and that an error added outside a field
+// gets neither.
+func TestAddErrorRecordsFieldPosition(t *testing.T) {
+	field := func(ctx context.Context) context.Context { return fieldContext(ctx, "alpha", 3) }
+	at := []gqlerror.Location{{Line: 3, Column: 1}}
+	for name, tc := range map[string]struct {
+		ctx           func(context.Context) context.Context
+		err           error
+		wantPath      ast.Path
+		wantLocations []gqlerror.Location
+	}{
+		"plain error": {
+			ctx:           field,
+			err:           errors.New("failed"),
+			wantPath:      ast.Path{ast.PathName("alpha")},
+			wantLocations: at,
+		},
+		"gqlerror": {
+			ctx:           field,
+			err:           &gqlerror.Error{Message: "failed"},
+			wantPath:      ast.Path{ast.PathName("alpha")},
+			wantLocations: at,
+		},
+		"gqlerror with its own position": {
+			ctx: field,
+			err: &gqlerror.Error{
+				Message:   "failed",
+				Path:      ast.Path{ast.PathName("own")},
+				Locations: []gqlerror.Location{{Line: 9, Column: 9}},
+			},
+			wantPath:      ast.Path{ast.PathName("own")},
+			wantLocations: []gqlerror.Location{{Line: 9, Column: 9}},
+		},
+		"element of a list": {
+			ctx: func(ctx context.Context) context.Context {
+				ctx = field(ctx)
+				index := 2
+				return graphql.WithFieldContext(ctx, &graphql.FieldContext{
+					Parent: graphql.GetFieldContext(ctx),
+					Index:  &index,
+				})
+			},
+			err:           errors.New("failed"),
+			wantPath:      ast.Path{ast.PathName("alpha"), ast.PathIndex(2)},
+			wantLocations: at,
+		},
+		"field without a position": {
+			ctx: func(ctx context.Context) context.Context {
+				return graphql.WithFieldContext(ctx, &graphql.FieldContext{
+					Field: graphql.CollectedField{Field: &ast.Field{Name: "alpha", Alias: "alpha"}},
+				})
+			},
+			err:      errors.New("failed"),
+			wantPath: ast.Path{ast.PathName("alpha")},
+		},
+		"outside a field": {
+			ctx: func(ctx context.Context) context.Context { return ctx },
+			err: errors.New("failed"),
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx := graphql.WithResponseContext(
+				context.Background(), graphql.DefaultErrorPresenter, graphql.DefaultRecover)
+			ctx = tc.ctx(ctx)
+			graphql.AddError(ctx, tc.err)
+			errs := graphql.GetErrors(ctx)
+			require.Len(t, errs, 1)
+			assert.Equal(t, tc.wantPath, errs[0].Path)
+			assert.Equal(t, tc.wantLocations, errs[0].Locations)
 		})
 	}
 }

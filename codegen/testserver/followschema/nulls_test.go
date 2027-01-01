@@ -88,7 +88,7 @@ func TestNullBubbling(t *testing.T) {
 			t,
 			err,
 			`[{"message":"cannot return null for non-null field Error.nilOnRequiredField (String!): `+
-				`the model method returned nil","path":["errorBubble","nilOnRequiredField"]}]`,
+				`the model method returned nil","path":["errorBubble","nilOnRequiredField"],"locations":[{"line":1,"column":34}]}]`,
 		)
 		require.Nil(t, resp.ErrorBubble)
 		require.Equal(t, "Ok", resp.Valid)
@@ -118,13 +118,13 @@ func TestNullBubbling(t *testing.T) {
 			t,
 			err.Error(),
 			`{"message":"cannot return null for non-null element of field Query.errorBubbleList `+
-				`(Error!): the list element was nil","path":["errorBubbleList",2]}`,
+				`(Error!): the list element was nil","path":["errorBubbleList",2],"locations":[{"line":1,"column":16}]}`,
 		)
 		require.Contains(
 			t,
 			err.Error(),
 			`{"message":"cannot return null for non-null element of field Query.errorBubbleList `+
-				`(Error!): the list element was nil","path":["errorBubbleList",1]}`,
+				`(Error!): the list element was nil","path":["errorBubbleList",1],"locations":[{"line":1,"column":16}]}`,
 		)
 		require.Nil(t, resp.ErrorBubbleList)
 		require.Equal(t, "Ok", resp.Valid)

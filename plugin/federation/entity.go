@@ -2,6 +2,7 @@ package federation
 
 import (
 	"go/types"
+	"slices"
 	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
@@ -136,12 +137,19 @@ func (e *Entity) IsPreloaded() bool {
 	return e.RequiresStrategy == RequiresPreloaded
 }
 
+// SetsRequiresOnEntity reports whether the generated code writes @requires
+// onto the entity its resolver returned, so it must first check that the
+// resolver found the entity.
+func (e *Entity) SetsRequiresOnEntity() bool {
+	return !e.IsPreloaded() &&
+		slices.ContainsFunc(e.Requires, func(r *Requires) bool { return !r.Computed })
+}
+
 type EntityResolver struct {
 	ResolverName   string      // The resolver name, such as FindUserByID
 	KeyFields      []*KeyField // The fields declared in @key.
 	InputType      types.Type  // The Go generated input type for multi entity resolvers
 	InputTypeName  string
-	ReturnType     types.Type // The Go generated return type for the entity
 	ReturnTypeName string
 	// MatchedKeyConst is the constant of the entity's MatchedKeyTypeName that
 	// names this key, holding FieldSet(); set only for per-entity entities.
@@ -188,19 +196,6 @@ func selectionText(paths [][]string) string {
 
 func (e *EntityResolver) LookupInputType() string {
 	return templates.CurrentImports.LookupType(e.InputType)
-}
-
-func (e *EntityResolver) LookupReturnType() string {
-	return templates.CurrentImports.LookupType(e.ReturnType)
-}
-
-// IsPointerReturnType returns true if the resolver's return type is a pointer
-func (e *EntityResolver) IsPointerReturnType() bool {
-	if e.ReturnType == nil {
-		return false
-	}
-	lookupType := templates.CurrentImports.LookupType(e.ReturnType)
-	return lookupType != "" && lookupType[0] == '*'
 }
 
 type KeyField struct {

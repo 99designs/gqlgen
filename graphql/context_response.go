@@ -56,13 +56,15 @@ func AddErrorf(ctx context.Context, format string, args ...any) {
 }
 
 // AddError sends an error to the client, first passing it through the error presenter.
+// Inside a field, an error without a path or locations gets the field's path and
+// source location.
 func AddError(ctx context.Context, err error) {
 	if err == nil {
 		return
 	}
 	c := getResponseContext(ctx)
 
-	err = ErrorOnPath(ctx, err)
+	err = atField(ctx, err)
 	presentedError := c.errorPresenter(ctx, err)
 	if presentedError == nil {
 		return

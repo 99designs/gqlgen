@@ -337,7 +337,7 @@ func TestDirectives(t *testing.T) {
 			require.EqualError(
 				t,
 				err,
-				`[{"message":"invalid length","path":["directiveArg","arg"]}]`,
+				`[{"message":"invalid length","path":["directiveArg","arg"],"locations":[{"line":1,"column":9}]}]`,
 			)
 			require.Nil(t, resp.DirectiveArg)
 		})
@@ -351,7 +351,7 @@ func TestDirectives(t *testing.T) {
 			require.EqualError(
 				t,
 				err,
-				`[{"message":"too small","path":["directiveNullableArg","arg"]}]`,
+				`[{"message":"too small","path":["directiveNullableArg","arg"],"locations":[{"line":1,"column":9}]}]`,
 			)
 			require.Nil(t, resp.DirectiveNullableArg)
 		})
@@ -493,7 +493,7 @@ func TestDirectives(t *testing.T) {
 			require.EqualError(
 				t,
 				err,
-				`[{"message":"not valid","path":["directiveInputNullable","arg","text"]}]`,
+				`[{"message":"not valid","path":["directiveInputNullable","arg","text"],"locations":[{"line":1,"column":9}]}]`,
 			)
 			require.Nil(t, resp.DirectiveInputNullable)
 		})
@@ -510,7 +510,7 @@ func TestDirectives(t *testing.T) {
 			require.EqualError(
 				t,
 				err,
-				`[{"message":"not valid","path":["directiveInputNullable","arg","inner","message"]}]`,
+				`[{"message":"not valid","path":["directiveInputNullable","arg","inner","message"],"locations":[{"line":1,"column":9}]}]`,
 			)
 			require.Nil(t, resp.DirectiveInputNullable)
 		})
@@ -527,7 +527,7 @@ func TestDirectives(t *testing.T) {
 			require.EqualError(
 				t,
 				err,
-				`[{"message":"not valid","path":["directiveInputNullable","arg","innerNullable","message"]}]`,
+				`[{"message":"not valid","path":["directiveInputNullable","arg","innerNullable","message"],"locations":[{"line":1,"column":9}]}]`,
 			)
 			require.Nil(t, resp.DirectiveInputNullable)
 		})
@@ -701,7 +701,7 @@ func TestDirectives(t *testing.T) {
 				require.EqualError(
 					t,
 					err,
-					`[{"message":"invalid length","path":["directiveArg","arg"]}]`,
+					`[{"message":"invalid length","path":["directiveArg","arg"],"locations":[{"line":1,"column":16}]}]`,
 				)
 				require.Nil(t, resp.DirectiveArg)
 			})
@@ -715,7 +715,7 @@ func TestDirectives(t *testing.T) {
 				require.EqualError(
 					t,
 					err,
-					`[{"message":"too small","path":["directiveNullableArg","arg"]}]`,
+					`[{"message":"too small","path":["directiveNullableArg","arg"],"locations":[{"line":1,"column":16}]}]`,
 				)
 				require.Nil(t, resp.DirectiveNullableArg)
 			})

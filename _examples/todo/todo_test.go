@@ -150,7 +150,11 @@ func TestTodo(t *testing.T) {
 		}
 		err := c.Post(`{ todo(id:666) { text } }`, &resp)
 
-		require.EqualError(t, err, `[{"message":"internal system error","path":["todo"]}]`)
+		require.EqualError(
+			t,
+			err,
+			`[{"message":"internal system error","path":["todo"],"locations":[{"line":1,"column":3}]}]`,
+		)
 	})
 
 	t.Run("select all", func(t *testing.T) {

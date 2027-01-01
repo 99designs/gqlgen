@@ -121,9 +121,12 @@ func (ec *executionContext) resolveEntityGroup(
 		for i, rep := range reps {
 			i, rep := i, rep
 			go func(i int, rep EntityWithIndex) {
-				entity, err := ec.resolveEntity(ctx, typeName, rep.entity)
+				// errors, whether returned or from unmarshaling, point at this
+				// entity's index in _entities
+				entityCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(rep.index))
+				entity, err := ec.resolveEntity(entityCtx, typeName, rep.entity)
 				if err != nil {
-					ec.Error(ctx, err)
+					ec.Error(entityCtx, err)
 				} else {
 					list[rep.index] = entity
 				}
@@ -181,7 +184,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "Hello": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "HelloMultiSingleKeys":
@@ -204,7 +206,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "HelloMultiSingleKeys": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "HelloWithErrors":
@@ -223,7 +224,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "HelloWithErrors": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "PlanetMultipleRequires":
@@ -242,7 +242,9 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "PlanetMultipleRequires": %w`, err)
 			}
-
+			if fedruntime.IsNilEntity(entity) {
+				return nil, nil
+			}
 			entity.Diameter, err = unmarshalNInt2int(ctx, ec, rep["diameter"])
 			if err != nil {
 				return nil, err
@@ -269,7 +271,9 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "PlanetRequires": %w`, err)
 			}
-
+			if fedruntime.IsNilEntity(entity) {
+				return nil, nil
+			}
 			entity.Diameter, err = unmarshalNInt2int(ctx, ec, rep["diameter"])
 			if err != nil {
 				return nil, err
@@ -292,7 +296,9 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "PlanetRequiresNested": %w`, err)
 			}
-
+			if fedruntime.IsNilEntity(entity) {
+				return nil, nil
+			}
 			entity.World.Foo, err = unmarshalNString2string(ctx, ec, rep["world"].(map[string]any)["foo"])
 			if err != nil {
 				return nil, err
@@ -319,7 +325,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "World": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "WorldName":
@@ -338,7 +343,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "WorldName": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "WorldWithMultipleKeys":
@@ -361,7 +365,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "WorldWithMultipleKeys": %w`, err)
 			}
-
 			return entity, nil
 		case "findWorldWithMultipleKeysByBar":
 			id0, err := unmarshalNInt2int(ctx, ec, rep["bar"])
@@ -372,7 +375,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "WorldWithMultipleKeys": %w`, err)
 			}
-
 			return entity, nil
 		}
 
@@ -468,13 +470,19 @@ func (ec *executionContext) resolveManyEntities(
 					ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 					continue
 				}
-				entity.Key1, err = unmarshalNString2string(ctx, ec, reps[i].entity["key1"])
-				if err != nil {
-					return err
+				if fedruntime.IsNilEntity(entity) {
+					continue
 				}
-				entity.Key2, err = unmarshalNString2string(ctx, ec, reps[i].entity["key2"])
+				entityCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index))
+				entity.Key1, err = unmarshalNString2string(entityCtx, ec, reps[i].entity["key1"])
 				if err != nil {
-					return err
+					ec.Error(entityCtx, err)
+					continue
+				}
+				entity.Key2, err = unmarshalNString2string(entityCtx, ec, reps[i].entity["key2"])
+				if err != nil {
+					ec.Error(entityCtx, err)
+					continue
 				}
 				list[reps[i].index] = entity
 			}
@@ -516,9 +524,14 @@ func (ec *executionContext) resolveManyEntities(
 					ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 					continue
 				}
-				entity.Key1, err = unmarshalNString2string(ctx, ec, reps[i].entity["key1"])
+				if fedruntime.IsNilEntity(entity) {
+					continue
+				}
+				entityCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index))
+				entity.Key1, err = unmarshalNString2string(entityCtx, ec, reps[i].entity["key1"])
 				if err != nil {
-					return err
+					ec.Error(entityCtx, err)
+					continue
 				}
 				list[reps[i].index] = entity
 			}
@@ -600,9 +613,14 @@ func (ec *executionContext) resolveManyEntities(
 					ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 					continue
 				}
-				entity.World.Foo, err = unmarshalNString2string(ctx, ec, reps[i].entity["world"].(map[string]any)["foo"])
+				if fedruntime.IsNilEntity(entity) {
+					continue
+				}
+				entityCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index))
+				entity.World.Foo, err = unmarshalNString2string(entityCtx, ec, reps[i].entity["world"].(map[string]any)["foo"])
 				if err != nil {
-					return err
+					ec.Error(entityCtx, err)
+					continue
 				}
 				list[reps[i].index] = entity
 			}

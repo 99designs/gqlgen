@@ -212,6 +212,11 @@ func TestEntityResolver(t *testing.T) {
 			entityErrors[0].Message,
 			entityErrors[1].Message,
 		}
+		// Each error points at the representation it belongs to.
+		require.ElementsMatch(t, [][]any{
+			{"_entities", float64(2)},
+			{"_entities", float64(4)},
+		}, [][]any{entityErrors[0].Path, entityErrors[1].Path})
 
 		require.Contains(
 			t,
@@ -789,8 +794,8 @@ func entityQuery(queries []string) string {
 }
 
 type entityResolverError struct {
-	Message string   `json:"message"`
-	Path    []string `json:"path"`
+	Message string `json:"message"`
+	Path    []any  `json:"path"`
 }
 
 func getEntityErrors(err error) ([]*entityResolverError, error) {

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/plugin/federation/fedruntime"
 )
 
@@ -119,9 +120,12 @@ func (ec *executionContext) resolveEntityGroup(
 		for i, rep := range reps {
 			i, rep := i, rep
 			go func(i int, rep EntityWithIndex) {
-				entity, err := ec.resolveEntity(ctx, typeName, rep.entity)
+				// errors, whether returned or from unmarshaling, point at this
+				// entity's index in _entities
+				entityCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(rep.index))
+				entity, err := ec.resolveEntity(entityCtx, typeName, rep.entity)
 				if err != nil {
-					ec.Error(ctx, err)
+					ec.Error(entityCtx, err)
 				} else {
 					list[rep.index] = entity
 				}
@@ -169,7 +173,9 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "User": %w`, err)
 			}
-
+			if fedruntime.IsNilEntity(entity) {
+				return nil, nil
+			}
 			entity.Username, err = ec.unmarshalNString2string(ctx, rep["username"])
 			if err != nil {
 				return nil, err

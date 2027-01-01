@@ -60,7 +60,8 @@ func TestListElementPanic(t *testing.T) {
 			var rawErr client.RawJsonError
 			require.ErrorAs(t, err, &rawErr, "the recovered panic is reported")
 			assert.JSONEq(t,
-				`[{"message":"internal system error","path":`+tc.wantPath+`}]`,
+				`[{"message":"internal system error","path":`+tc.wantPath+
+					`,"locations":[{"line":1,"column":9}]}]`,
 				string(rawErr.RawMessage))
 			assert.Equal(t, tc.wantShapes, resp.Shapes)
 		})

@@ -68,7 +68,8 @@ func TestScalars(t *testing.T) {
 		require.EqualError(
 			t,
 			err,
-			`[{"message":"time should be a unix timestamp","path":["search","input","createdAfter"]}]`,
+			`[{"message":"time should be a unix timestamp","path":["search","input","createdAfter"],`+
+				`"locations":[{"line":1,"column":3}]}]`,
 		)
 	})
 

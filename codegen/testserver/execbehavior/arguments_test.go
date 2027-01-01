@@ -67,23 +67,22 @@ func TestArguments(t *testing.T) {
 	})
 
 	t.Run("invalid variable", func(t *testing.T) {
-		// The raw response is compared, as post would remove the locations that are
-		// missing here.
+		// The raw response is compared, as post would remove the locations.
 		w := exectest.RawPost(
 			t,
 			srv,
 			`query($s: Strict) { argProbe(strict: $s) }`,
 			map[string]any{"s": "bad"},
 		)
-		// KNOWN BUG: an invalid variable fails only the field that uses it, with an error
-		// without locations.
+		// KNOWN BUG: an invalid variable fails only the field that uses it.
 		// Expected: a request error and no data, because the spec coerces the values of
 		// the variables before it executes the operation, and fails the request when one
 		// cannot be coerced.
 		// Issue: https://github.com/99designs/gqlgen/issues/4460
 		require.Equal(t, http.StatusOK, w.Code)
 		require.JSONEq(t, `{"data":{"argProbe":null},"errors":[
-			{"message":"strict rejects this value","path":["argProbe","strict"]}]}`,
+			{"message":"strict rejects this value","path":["argProbe","strict"],
+			"locations":[{"line":1,"column":21}]}]}`,
 			w.Body.String())
 	})
 

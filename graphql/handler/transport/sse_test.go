@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -491,4 +492,88 @@ func (e *sseGraphExecutor) DispatchOperation(
 
 func (e *sseGraphExecutor) DispatchError(_ context.Context, errs gqlerror.List) *graphql.Response {
 	return &graphql.Response{Errors: errs}
+}
+
+func TestSSESupportsAccept(t *testing.T) {
+	tests := []struct {
+		name   string
+		accept []string
+		want   bool
+	}{
+		{name: "exact", accept: []string{"text/event-stream"}, want: true},
+		{name: "mixed case", accept: []string{"Text/Event-Stream"}, want: true},
+		{name: "upper case", accept: []string{"TEXT/EVENT-STREAM"}, want: true},
+		{
+			name:   "later entry with weight",
+			accept: []string{"application/json, text/event-stream;q=0.9"},
+			want:   true,
+		},
+		{
+			name:   "spaces around entry and weight",
+			accept: []string{"application/json ,  text/event-stream ; q = 0.5 "},
+			want:   true,
+		},
+		{
+			name:   "second field line",
+			accept: []string{"application/json", "text/event-stream"},
+			want:   true,
+		},
+		{
+			name:   "weight that is not a number keeps default",
+			accept: []string{"text/event-stream;q=high"},
+			want:   true,
+		},
+		{name: "no Accept", accept: nil, want: false},
+		{name: "other type only", accept: []string{"application/json"}, want: false},
+		{
+			name:   "zero weight is not acceptable",
+			accept: []string{"text/event-stream;q=0, application/json"},
+			want:   false,
+		},
+		{
+			name:   "zero weight with upper case name and decimals",
+			accept: []string{"text/event-stream; Q=0.000"},
+			want:   false,
+		},
+		{name: "any type wildcard", accept: []string{"*/*"}, want: false},
+		{name: "subtype wildcard", accept: []string{"text/*"}, want: false},
+		{name: "longer subtype", accept: []string{"text/event-stream-v2"}, want: false},
+		{
+			name:   "inside a parameter value",
+			accept: []string{"application/json;profile=text/event-stream"},
+			want:   false,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/graphql", http.NoBody)
+			req.Header.Set("Content-Type", "application/json")
+			for _, accept := range tc.accept {
+				req.Header.Add("Accept", accept)
+			}
+
+			assert.Equal(t, tc.want, transport.SSE{}.Supports(req))
+		})
+	}
+}
+
+func TestSSESupportsAcceptAllocs(t *testing.T) {
+	// Supports runs for every request, so a long Accept header must not cost
+	// an allocation per entry or per parameter.
+	const entries = 10000
+	var accept strings.Builder
+	for i := range entries {
+		fmt.Fprintf(&accept, "application/x-%d;p=v;q=0.5, ", i)
+	}
+	accept.WriteString("text/event-stream")
+
+	req := httptest.NewRequest(http.MethodPost, "/graphql", http.NoBody)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", accept.String())
+	require.True(t, transport.SSE{}.Supports(req))
+
+	allocs := testing.AllocsPerRun(10, func() {
+		_ = transport.SSE{}.Supports(req)
+	})
+	assert.LessOrEqualf(t, allocs, 5.0, "SSE.Supports with %d Accept entries", entries)
 }

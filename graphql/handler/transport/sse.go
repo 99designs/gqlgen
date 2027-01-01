@@ -8,7 +8,6 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -39,8 +38,10 @@ type (
 
 var _ graphql.Transport = SSE{}
 
+// Supports reports whether r is a JSON POST whose Accept header asks for
+// text/event-stream; see acceptsMediaType for how Accept is matched.
 func (t SSE) Supports(r *http.Request) bool {
-	if !strings.Contains(r.Header.Get("Accept"), "text/event-stream") {
+	if !acceptsMediaType(r.Header.Values("Accept"), "text/event-stream") {
 		return false
 	}
 	mediaType, err := parseMediaType(r.Header.Get("Content-Type"))

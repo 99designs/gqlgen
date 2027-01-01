@@ -1,0 +1,51 @@
+enum CacheControlScope { PUBLIC PRIVATE }
+
+directive @cacheControl(maxAge: Int, scope: CacheControlScope!, inheritMaxAge: Boolean)
+  on FIELD_DEFINITION | OBJECT | INTERFACE | UNION
+
+type Query {
+  ping: String! @cacheControl(maxAge: 90, scope: PUBLIC)
+  maybeNonNull(v: String!): String!
+  ctxMaybeNonNull(v: String!): String! @cacheControl(maxAge: 25, scope: PRIVATE)
+  deferItem: DeferItem
+  deferItems: [DeferItem!]! @cacheControl(maxAge: 120, scope: PUBLIC)
+  childProbe: ChildProbe @cacheControl(maxAge: 60, scope: PUBLIC)
+  viewer: Viewer! @cacheControl(maxAge: 100, scope: PUBLIC)
+  animals: [Animal]!
+  pets: [Pet!]!
+  strangeAnimal(kind: String!): Animal @cacheControl(inheritMaxAge: true, scope: PUBLIC)
+}
+
+type Mutation { touch: String! @cacheControl(maxAge: 60, scope: PUBLIC) }
+
+type DeferItem @cacheControl(maxAge: 80, scope: PRIVATE) {
+  id: Int!
+  slow: String! @cacheControl(maxAge: 12, scope: PRIVATE)
+  failing: String @cacheControl(maxAge: 5, scope: PUBLIC)
+  child: DeferChild @cacheControl(inheritMaxAge: true, scope: PUBLIC)
+}
+
+type DeferChild { id: Int! }
+type ChildProbe { object: ChildProbeObject }
+type ChildProbeObject { id: String! }
+
+type Viewer {
+  name: String!
+  query: Query! @cacheControl(maxAge: 60, scope: PRIVATE)
+}
+
+interface Animal @cacheControl(maxAge: 65, scope: PUBLIC) { name: String! }
+
+type Dog implements Animal {
+  name: String! @cacheControl(scope: PRIVATE)
+  barks: Boolean! @cacheControl(maxAge: 0, scope: PUBLIC)
+}
+
+type Cat implements Animal {
+  name: String!
+  lives: Int! @cacheControl(maxAge: -5, scope: PUBLIC)
+}
+
+extend type Cat @cacheControl(maxAge: 18, scope: PRIVATE)
+
+union Pet @cacheControl(maxAge: 55, scope: PUBLIC) = Dog | Cat

@@ -22,11 +22,15 @@ func parseMediaType(v string) (string, error) {
 }
 
 func writeJson(w io.Writer, response *graphql.Response) {
+	w.Write(marshalResponse(response))
+}
+
+func marshalResponse(response *graphql.Response) []byte {
 	b, err := json.Marshal(response)
 	if err != nil {
 		panic(fmt.Errorf("unable to marshal %s: %w", string(response.Data), err))
 	}
-	w.Write(b)
+	return b
 }
 
 func writeJsonError(w io.Writer, msg string) {

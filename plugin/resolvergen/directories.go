@@ -306,44 +306,6 @@ func (p *resolverPackages) implementation(
 	return file.pkg, ""
 }
 
-// checkMovedImports returns an error if the file needs one name for two packages, or two names for
-// one package, after resolvers moved into it. Only one of the imports could stay, so that calls
-// would fail or go to the wrong package.
-func (p *resolverPackages) checkMovedImports(file *File) error {
-	if len(file.movedImports) == 0 {
-		return nil
-	}
-	var fileImports []rewrite.Import
-	for _, path := range defaultImports {
-		fileImports = append(fileImports, rewrite.Import{ImportPath: path})
-	}
-	paths := map[string]string{}
-	names := map[string]string{}
-	for _, imp := range slices.Concat(fileImports, file.imports, file.movedImports) {
-		name := p.importName(imp)
-		if name == "_" || imp.ImportPath == code.ImportPathForDir(file.pkg.dir) {
-			continue
-		}
-		if path, isUsed := paths[name]; isUsed && path != imp.ImportPath {
-			return fmt.Errorf(
-				"package_per_directory cannot move resolvers into %s, because it would import "+
-					"both %s and %s as %s, change the imports first",
-				file.name, path, imp.ImportPath, name,
-			)
-		}
-		if other, isImported := names[imp.ImportPath]; isImported && other != name {
-			return fmt.Errorf(
-				"package_per_directory cannot move resolvers into %s, because it would import "+
-					"%s as both %s and %s, change the imports first",
-				file.name, imp.ImportPath, other, name,
-			)
-		}
-		paths[name] = imp.ImportPath
-		names[imp.ImportPath] = name
-	}
-	return nil
-}
-
 // localObject returns the object as a directory package declares it. The package implements only
 // a part of the resolver interface and must not import the exec package, so its constructor
 // returns its own type.

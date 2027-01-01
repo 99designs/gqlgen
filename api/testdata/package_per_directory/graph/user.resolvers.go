@@ -2,6 +2,7 @@ package graph
 
 import (
 	"context"
+	print "fmt"
 	str "strings"
 	stdtime "time"
 
@@ -22,6 +23,14 @@ func (r *userResolver) Name(ctx context.Context, obj *model.User, upper bool) (s
 		return str.ToUpper(obj.Name), nil
 	}
 	return obj.Name, nil
+}
+
+func (r *userResolver) Todos(ctx context.Context, objs []*model.User) ([][]*model.Todo, error) {
+	todos := make([][]*model.Todo, len(objs))
+	for i, user := range objs {
+		todos[i] = []*model.Todo{{Text: print.Sprintf("%s-%d", str.ToLower(user.Name), 1)}}
+	}
+	return todos, nil
 }
 
 func (r *Resolver) User() generated.UserResolver { return &userResolver{r} }

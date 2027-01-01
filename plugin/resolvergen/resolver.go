@@ -277,9 +277,6 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 	}
 	data.Config.Packages.LoadAllNames(
 		allImports...) // Preload all names in one Load call for performance reasons
-	for _, file := range files {
-		file.resolverImports = file.bodyImports(file.pkg.rewriter, data.Config.Packages)
-	}
 
 	var withoutMoved map[string]string
 	if data.Config.Resolver.PackagePerDirectory {
@@ -288,11 +285,6 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 				"package_per_directory generates %s, rename the schema file with that name",
 				directoryResolvers.name,
 			)
-		}
-		for _, file := range files {
-			if err := pkgs.checkMovedImports(file); err != nil {
-				return err
-			}
 		}
 		withoutMoved, err = pkgs.withoutMoved(func(filename string) bool {
 			return files[strings.ToLower(filename)] != nil
@@ -313,6 +305,7 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 			// file already exists and config says not to update resolver
 			continue
 		}
+		file.resolverImports = file.bodyImports(file.pkg.rewriter, data.Config.Packages)
 		resolverBuild := &ResolverBuild{
 			File:                  file,
 			PackageName:           file.pkg.name,
@@ -457,7 +450,6 @@ type File struct {
 	Resolvers       []*Resolver
 	imports         []rewrite.Import
 	resolverImports []rewrite.Import
-	movedImports    []rewrite.Import
 	// movedFrom has the package of each resolver that package_per_directory moves here.
 	movedFrom       map[*ast.FuncDecl]*rewrite.Rewriter
 	RemainingSource string
@@ -497,7 +489,6 @@ func (f *File) bodyImports(rewriter *rewrite.Rewriter, pkgs *code.Packages) []re
 		} else {
 			moved = append(moved, movedResolver{imports: imps, names: rewrite.Idents(r.PrevDecl)})
 			movedFrom = append(movedFrom, r)
-			f.movedImports = append(f.movedImports, imps...)
 		}
 	}
 

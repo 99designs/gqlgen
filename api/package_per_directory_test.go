@@ -46,8 +46,8 @@ func newPackagePerDirectoryProject(t *testing.T) {
 }
 
 // TestGeneratePackagePerDirectory turns package_per_directory on in a project that has all its
-// resolvers in one package, and then renames a schema directory. The server has to give the same
-// answer after each step.
+// resolvers in one package, and then renames a schema directory. Two of its files use the name str
+// for different packages. The server has to give the same answer after each step.
 func TestGeneratePackagePerDirectory(t *testing.T) {
 	const want = `{"users":[` +
 		`{"name":"ANN","todos":[{"text":"ann-1","owner":{"name":"ANN"}}]},` +
@@ -176,19 +176,9 @@ func TestGeneratePackagePerDirectoryRefusesToMove(t *testing.T) {
 		replacements []string
 		wantErr      string
 	}{
-		"import with a name that the template needs": {
-			"graph/todo.resolvers.go",
-			[]string{`str "strings"`, `time "strings"`, "str.Cut", "time.Cut"},
-			"both time and strings as time",
-		},
-		"import with a second name": {
-			"graph/todo.resolvers.go",
-			[]string{`"fmt"`, `print "fmt"`, "fmt.Sprintf", "print.Sprintf"},
-			"fmt as both fmt and print",
-		},
 		"dot import": {
 			"graph/todo.resolvers.go",
-			[]string{`str "strings"`, `. "strings"`, "str.Cut", "Cut"},
+			[]string{`str "bytes"`, `. "bytes"`, "str.Cut", "Cut"},
 			"has a dot import",
 		},
 		"cgo": {

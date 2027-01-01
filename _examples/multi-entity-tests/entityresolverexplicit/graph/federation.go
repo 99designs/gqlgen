@@ -210,7 +210,7 @@ func (ec *executionContext) resolveManyEntities(
 					ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 					continue
 				}
-				if entity == nil {
+				if fedruntime.IsNilEntity(entity) {
 					continue
 				}
 				err = ec.PopulateProductRequires(ctx, entity, reps[i].entity)

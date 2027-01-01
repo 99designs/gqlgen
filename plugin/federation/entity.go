@@ -92,9 +92,6 @@ type Entity struct {
 	// the resolver. Resolved per entity in buildEntity.
 	RequiresStrategy RequiresStrategy
 	Type             types.Type
-	// ResultNilable reports whether the entity its resolver returns, one
-	// element of the list for a batch resolver, can be nil.
-	ResultNilable bool
 	// ImplDirectives are the resolved non-federation OBJECT-level directives
 	// with full type information, populated in GenerateCode for use in the
 	// federation template to wrap entity resolver calls.
@@ -140,11 +137,11 @@ func (e *Entity) IsPreloaded() bool {
 	return e.RequiresStrategy == RequiresPreloaded
 }
 
-// SkipsRequiresForNil reports whether the generated code must check the entity
-// its resolver returned for nil, meaning not found, before delivering @requires
-// onto it.
-func (e *Entity) SkipsRequiresForNil() bool {
-	return e.ResultNilable && !e.IsPreloaded() &&
+// SetsRequiresOnEntity reports whether the generated code writes @requires
+// onto the entity its resolver returned, so it must first check that the
+// resolver found the entity.
+func (e *Entity) SetsRequiresOnEntity() bool {
+	return !e.IsPreloaded() &&
 		slices.ContainsFunc(e.Requires, func(r *Requires) bool { return !r.Computed })
 }
 

@@ -238,7 +238,7 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "Person": %w`, err)
 			}
-			if entity == nil {
+			if fedruntime.IsNilEntity(entity) {
 				return nil, nil
 			}
 			err = ec.PopulatePersonRequires(ctx, entity, rep)
@@ -263,7 +263,7 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "PlanetMultipleRequires": %w`, err)
 			}
-			if entity == nil {
+			if fedruntime.IsNilEntity(entity) {
 				return nil, nil
 			}
 			err = ec.PopulatePlanetMultipleRequiresRequires(ctx, entity, rep)
@@ -288,7 +288,7 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "PlanetRequires": %w`, err)
 			}
-			if entity == nil {
+			if fedruntime.IsNilEntity(entity) {
 				return nil, nil
 			}
 			err = ec.PopulatePlanetRequiresRequires(ctx, entity, rep)
@@ -313,7 +313,7 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "PlanetRequiresNested": %w`, err)
 			}
-			if entity == nil {
+			if fedruntime.IsNilEntity(entity) {
 				return nil, nil
 			}
 			err = ec.PopulatePlanetRequiresNestedRequires(ctx, entity, rep)
@@ -487,7 +487,7 @@ func (ec *executionContext) resolveManyEntities(
 					ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 					continue
 				}
-				if entity == nil {
+				if fedruntime.IsNilEntity(entity) {
 					continue
 				}
 				err = ec.PopulateMultiHelloMultipleRequiresRequires(ctx, entity, reps[i].entity)
@@ -534,7 +534,7 @@ func (ec *executionContext) resolveManyEntities(
 					ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 					continue
 				}
-				if entity == nil {
+				if fedruntime.IsNilEntity(entity) {
 					continue
 				}
 				err = ec.PopulateMultiHelloRequiresRequires(ctx, entity, reps[i].entity)
@@ -621,7 +621,7 @@ func (ec *executionContext) resolveManyEntities(
 					ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 					continue
 				}
-				if entity == nil {
+				if fedruntime.IsNilEntity(entity) {
 					continue
 				}
 				err = ec.PopulateMultiPlanetRequiresNestedRequires(ctx, entity, reps[i].entity)

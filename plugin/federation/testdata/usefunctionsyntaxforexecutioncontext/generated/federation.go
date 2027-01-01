@@ -239,7 +239,7 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "PlanetMultipleRequires": %w`, err)
 			}
-			if entity == nil {
+			if fedruntime.IsNilEntity(entity) {
 				return nil, nil
 			}
 			entity.Diameter, err = unmarshalNInt2int(ctx, ec, rep["diameter"])
@@ -268,7 +268,7 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "PlanetRequires": %w`, err)
 			}
-			if entity == nil {
+			if fedruntime.IsNilEntity(entity) {
 				return nil, nil
 			}
 			entity.Diameter, err = unmarshalNInt2int(ctx, ec, rep["diameter"])
@@ -293,7 +293,7 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "PlanetRequiresNested": %w`, err)
 			}
-			if entity == nil {
+			if fedruntime.IsNilEntity(entity) {
 				return nil, nil
 			}
 			entity.World.Foo, err = unmarshalNString2string(ctx, ec, rep["world"].(map[string]any)["foo"])
@@ -467,7 +467,7 @@ func (ec *executionContext) resolveManyEntities(
 					ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 					continue
 				}
-				if entity == nil {
+				if fedruntime.IsNilEntity(entity) {
 					continue
 				}
 				entity.Key1, err = unmarshalNString2string(ctx, ec, reps[i].entity["key1"])
@@ -518,7 +518,7 @@ func (ec *executionContext) resolveManyEntities(
 					ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 					continue
 				}
-				if entity == nil {
+				if fedruntime.IsNilEntity(entity) {
 					continue
 				}
 				entity.Key1, err = unmarshalNString2string(ctx, ec, reps[i].entity["key1"])
@@ -605,7 +605,7 @@ func (ec *executionContext) resolveManyEntities(
 					ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 					continue
 				}
-				if entity == nil {
+				if fedruntime.IsNilEntity(entity) {
 					continue
 				}
 				entity.World.Foo, err = unmarshalNString2string(ctx, ec, reps[i].entity["world"].(map[string]any)["foo"])

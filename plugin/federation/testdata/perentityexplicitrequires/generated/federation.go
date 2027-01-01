@@ -170,7 +170,7 @@ func (ec *executionContext) resolveEntity(
 		if err != nil {
 			return nil, fmt.Errorf(`resolving Entity "Planet": %w`, err)
 		}
-		if entity == nil {
+		if fedruntime.IsNilEntity(entity) {
 			return nil, nil
 		}
 		err = ec.PopulatePlanetRequires(ctx, entity, rep)
@@ -227,7 +227,7 @@ func (ec *executionContext) resolveManyEntities(
 				ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 				continue
 			}
-			if entity == nil {
+			if fedruntime.IsNilEntity(entity) {
 				continue
 			}
 			err = ec.PopulateMultiPlanetRequires(ctx, entity, reps[i].entity)

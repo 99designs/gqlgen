@@ -2,15 +2,11 @@ package federation
 
 import (
 	"encoding/json"
-	"go/types"
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/vektah/gqlparser/v2/ast"
 
 	"github.com/99designs/gqlgen/client"
-	"github.com/99designs/gqlgen/codegen"
-	"github.com/99designs/gqlgen/codegen/config"
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/handler/transport"
@@ -74,37 +70,6 @@ func TestMissingEntityWithRequires(t *testing.T) {
 			}})
 			require.NoError(t, err)
 			require.JSONEq(t, string(want), string(got))
-		})
-	}
-}
-
-// TestResultNilable checks that generated code compares an entity with nil only
-// where its Go type allows it: resolvers_always_return_pointers: false makes a
-// resolver return a struct value.
-func TestResultNilable(t *testing.T) {
-	entity := types.NewNamed(
-		types.NewTypeName(0, nil, "Planet", nil), types.NewStruct(nil, nil), nil)
-	for _, tc := range []struct {
-		name   string
-		multi  bool
-		result types.Type
-		want   bool
-	}{
-		{"pointer", false, types.NewPointer(entity), true},
-		{"value", false, entity, false},
-		{"list of pointers", true, types.NewSlice(types.NewPointer(entity)), true},
-		{"list of values", true, types.NewSlice(entity), false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			resolverObject := &codegen.Object{Fields: []*codegen.Field{{
-				FieldDefinition: &ast.FieldDefinition{Name: "findPlanet"},
-				TypeReference:   &config.TypeReference{GO: tc.result},
-			}}}
-			got := resultNilable(&Entity{
-				Multi:     tc.multi,
-				Resolvers: []*EntityResolver{{ResolverName: "findPlanet"}},
-			}, resolverObject)
-			require.Equal(t, tc.want, got)
 		})
 	}
 }

@@ -171,7 +171,7 @@ func (ec *executionContext) resolveEntity(
 		if err != nil {
 			return nil, fmt.Errorf(`resolving Entity "Planet": %w`, err)
 		}
-		if entity == nil {
+		if fedruntime.IsNilEntity(entity) {
 			return nil, nil
 		}
 		entity.Diameter, err = unmarshalNInt2int(ctx, ec, rep["diameter"])
@@ -228,7 +228,7 @@ func (ec *executionContext) resolveManyEntities(
 				ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 				continue
 			}
-			if entity == nil {
+			if fedruntime.IsNilEntity(entity) {
 				continue
 			}
 			entity.Diameter, err = unmarshalNInt2int(ctx, ec, reps[i].entity["diameter"])

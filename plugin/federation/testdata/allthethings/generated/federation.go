@@ -247,7 +247,7 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "VeryNestedKey": %w`, err)
 			}
-			if entity == nil {
+			if fedruntime.IsNilEntity(entity) {
 				return nil, nil
 			}
 			entity.ID, err = ec.unmarshalNString2string(ctx, rep["id"])

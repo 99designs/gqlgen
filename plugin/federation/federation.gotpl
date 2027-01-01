@@ -180,11 +180,6 @@ func (ec *executionContext) resolveEntity(
 					if err != nil {
 						return nil, fmt.Errorf(`resolving Entity "{{.Def.Name}}": %w`, err)
 					}
-					{{- if .SkipsRequiresForNil }}
-						if entity == nil {
-							return nil, nil
-						}
-					{{- end }}
 					{{- template "deliverRequires" (dict "entity" . "rep" "rep" "batch" false "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
 					return entity, nil
 				{{ end }}
@@ -211,11 +206,6 @@ func (ec *executionContext) resolveEntity(
 						if err != nil {
 							return nil, fmt.Errorf(`resolving Entity "{{$entity.Def.Name}}": %w`, err)
 						}
-						{{- if $entity.SkipsRequiresForNil }}
-							if entity == nil {
-								return nil, nil
-							}
-						{{- end }}
 						{{- template "deliverRequires" (dict "entity" $entity "rep" "rep" "batch" false "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
 						return entity, nil
 					{{- end }}
@@ -275,11 +265,6 @@ func (ec *executionContext) resolveManyEntities(
 							ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 							continue
 						}
-						{{- if .SkipsRequiresForNil }}
-							if entity == nil {
-								continue
-							}
-						{{- end }}
 						{{- template "deliverRequires" (dict "entity" . "rep" "reps[i].entity" "batch" true "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
 						list[reps[i].index] = entity
 					}
@@ -387,11 +372,6 @@ func (ec *executionContext) resolveManyEntities(
 								ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 								continue
 							}
-							{{- if $entity.SkipsRequiresForNil }}
-								if entity == nil {
-									continue
-								}
-							{{- end }}
 							{{- template "deliverRequires" (dict "entity" $entity "rep" "reps[i].entity" "batch" true "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
 						list[reps[i].index] = entity
 						}
@@ -469,10 +449,11 @@ func (ec *executionContext) resolveManyEntities(
 {{end}}
 
 {{- /*
-	deliverRequires delivers @requires onto the entity a resolver returned. rep
-	is the Go expression holding the representation. batch is true in
-	resolveManyEntities, which returns only an error, and false in
-	resolveEntity, which returns the entity and an error.
+	deliverRequires delivers @requires onto the entity a resolver returned. An
+	entity the resolver did not find is left null: a batch continues with the
+	next one, and resolveEntity returns nil. rep is the Go expression holding the
+	representation. batch is true in resolveManyEntities, which returns only an
+	error, and false in resolveEntity, which returns the entity and an error.
 */ -}}
 {{ define "deliverRequires" }}
 	{{- $entity := .entity }}
@@ -480,6 +461,15 @@ func (ec *executionContext) resolveManyEntities(
 	{{- $ret := "nil, " }}
 	{{- if .batch }}{{ $ret = "" }}{{ end }}
 	{{- $useFunctionSyntax := .useFunctionSyntax }}
+	{{- if $entity.SetsRequiresOnEntity }}
+		if fedruntime.IsNilEntity(entity) {
+			{{- if .batch }}
+				continue
+			{{- else }}
+				return nil, nil
+			{{- end }}
+		}
+	{{- end }}
 	{{- /* preloaded copies nothing: the representation carried @requires */}}
 	{{- if and $entity.IsExplicitRequires $entity.Requires }}
 		err = ec.Populate{{$entity.Def.Name}}Requires(ctx, {{- if not .usePointers -}}&{{- end -}}entity, {{$rep}})

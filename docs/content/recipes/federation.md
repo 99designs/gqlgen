@@ -225,7 +225,11 @@ reject, with an error at the directive:
 - an object or interface field without its fields, such as `home` instead of
   `home { city }`;
 - an inline fragment on another type. A fragment on the type it is in, such as
-  `... on Product { id }`, selects the same fields and is accepted.
+  `... on Product { id }`, or on an interface that type implements, selects the
+  same fields and is accepted.
+
+`__typename` is accepted in a key, but it is not passed to the entity resolver.
+A key that a resolver is generated for needs at least one other field.
 
 A list field at the end of a key, such as `tags` with `tags: [String!]`, is
 accepted. gqlgen also rejects a key through a list, such as `owners { id }`

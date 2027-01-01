@@ -1019,8 +1019,9 @@ func entityResolverBool(schemaType *ast.Definition, name string) (value, ok bool
 // Ensures:  each resolver is named from its key fields' GraphQL names, as
 // before; resolvers of this entity whose Go names would collide are named
 // from their key fields' bound Go names (see goFieldName) instead; a Go name
-// still shared is a positioned error. A per-entity entity generates none of
-// these names, so they are left as built and never collide.
+// still shared, or a key without key fields, is a positioned error. A
+// per-entity entity generates none of these names, so they are left as built
+// and never collide.
 func buildResolvers(
 	schemaType *ast.Definition,
 	schema *ast.Schema,
@@ -1031,6 +1032,13 @@ func buildResolvers(
 	resolvers := make([]*EntityResolver, 0, len(keys))
 	counts := make(map[string]int, len(keys))
 	for _, key := range keys {
+		if len(key.Fields) == 0 {
+			return nil, gqlerror.ErrorPosf(
+				key.Directive.Position,
+				"@key(fields: %q) on %q selects no field to look %s up by",
+				key.Raw, schemaType.Name, schemaType.Name,
+			)
+		}
 		resolver := &EntityResolver{KeyFields: key.Fields, ReturnTypeName: schemaType.Name}
 		resolver.ResolverName, resolver.InputTypeName = resolverNames(
 			schemaType.Name, key.Fields, fieldset.Field.ToGo, multi)
@@ -1107,7 +1115,7 @@ func extractFields(
 type entityKey struct {
 	Directive *ast.Directive
 	Raw       string      // the fields argument as written
-	Fields    []*KeyField // one per leaf of Raw, in document order
+	Fields    []*KeyField // one per leaf of Raw but __typename, in document order
 	// Resolvable is the directive's resolvable argument: false when the
 	// router never asks this subgraph to resolve the entity by this key.
 	Resolvable bool
@@ -1152,7 +1160,9 @@ func buildKeys(
 				return nil, gqlerror.ErrorPosf(
 					dir.Position, "@key(fields: %q) on %q %s", raw, schemaType.Name, err)
 			}
-			fields = append(fields, field)
+			if field != nil {
+				fields = append(fields, field)
+			}
 		}
 		assignKeyFieldGoNames(fields)
 		resolvable := dir.Arguments.ForName(dirArgResolvable)
@@ -1171,8 +1181,9 @@ func buildKeys(
 //
 // Requires: path came from fieldset.Parse.
 // Ensures:  a KeyField whose Definition is the last step's field, renamed to
-// path's private Go name; or an error naming the first step that breaks a
-// rule of GraphQL or of federation composition for keys (see the cases).
+// path's private Go name; or nil when that step is __typename, which is not a
+// value to look an entity up by; or an error naming the first step that breaks
+// a rule of GraphQL or of federation composition for keys (see the cases).
 func keyField(
 	schema *ast.Schema,
 	schemaType *ast.Definition,
@@ -1184,40 +1195,53 @@ func keyField(
 	parent := schemaType
 	var def *ast.FieldDefinition
 	for i, step := range path {
-		// A fragment on the type it is in selects nothing different; any
-		// other would make the key depend on the value's type.
+		// A fragment on the type it is in, or on an interface that type
+		// implements, applies to every value; any other would make the key
+		// depend on the value's type.
+		scope := parent
 		if step.TypeCondition != "" && step.TypeCondition != parent.Name {
-			return nil, fmt.Errorf(
-				"selects %s: %s is inside an inline fragment on %s; "+
-					"a key selects fields of %s itself",
-				selects, step.Name, step.TypeCondition, parent.Name)
+			if !slices.Contains(parent.Interfaces, step.TypeCondition) {
+				return nil, fmt.Errorf(
+					"selects %s: %s is inside an inline fragment on %s; "+
+						"a key selects fields of %s itself",
+					selects, step.Name, step.TypeCondition, parent.Name)
+			}
+			scope = schema.Types[step.TypeCondition]
 		}
-		def = parent.Fields.ForName(step.Name)
-		if def == nil {
-			return nil, fmt.Errorf(
-				"selects %s: %s is not a field of %s", selects, step.Name, parent.Name)
+		isLast := i == len(path)-1
+		if step.Name == "__typename" && isLast && !step.HasArguments && parent.IsCompositeType() {
+			return nil, nil
 		}
-		if len(def.Arguments) > 0 { // KEY_FIELDS_HAS_ARGS
+		// Composition checks a selection against the type it is written on.
+		selected := scope.Fields.ForName(step.Name)
+		if selected == nil {
+			return nil, fmt.Errorf(
+				"selects %s: %s is not a field of %s", selects, step.Name, scope.Name)
+		}
+		if len(selected.Arguments) > 0 { // KEY_FIELDS_HAS_ARGS
 			return nil, fmt.Errorf(
 				"selects %s: %s.%s takes arguments; a key field cannot",
-				selects, parent.Name, step.Name)
+				selects, scope.Name, step.Name)
 		}
 		if step.HasArguments {
 			return nil, fmt.Errorf(
 				"selects %s: %s is passed arguments, which %s.%s does not define",
-				selects, step.Name, parent.Name, step.Name)
+				selects, step.Name, scope.Name, step.Name)
 		}
-		fieldType := schema.Types[def.Type.Name()]
-		if isAbstract(fieldType) && (version == 2 || i == 0) {
+		selectedType := schema.Types[selected.Type.Name()]
+		if isAbstract(selectedType) && (version == 2 || i == 0) {
 			// KEY_FIELDS_SELECT_INVALID_TYPE. Federation 2 checks every
 			// field, through lists; Federation 1 only the top-level fields.
 			return nil, fmt.Errorf(
 				"selects %s: %s.%s has %s type %s; a key field cannot have an "+
 					"interface or union type",
-				selects, parent.Name, step.Name,
-				strings.ToLower(string(fieldType.Kind)), def.Type.String())
+				selects, scope.Name, step.Name,
+				strings.ToLower(string(selectedType.Kind)), selected.Type.String())
 		}
-		isLast := i == len(path)-1
+		// The value has the type parent gives the field, which can be narrower
+		// than the interface's.
+		def = parent.Fields.ForName(step.Name)
+		fieldType := schema.Types[def.Type.Name()]
 		if def.Type.Elem != nil && !isLast {
 			// Federation allows this, but generated code reads each
 			// nested key field from a map, not from a list of them.

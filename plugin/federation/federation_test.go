@@ -645,8 +645,9 @@ func TestRequiresSelection(t *testing.T) {
 // TestKeySelection and TestKeySelectionFederation1 share.
 func keySelectionSchema(key, external string) string {
 	return fmt.Sprintf(`
-		type P @key(fields: %s) {
+		type P implements Node & Friendly @key(fields: %s) {
 			id: ID!%[2]s
+			friend: Dog%[2]s
 			count(x: Int): Int%[2]s
 			tags: [String!]%[2]s
 			pet: Pet%[2]s
@@ -655,10 +656,13 @@ func keySelectionSchema(key, external string) string {
 			home: Home%[2]s
 			homes: [Home!]%[2]s
 		}
+		interface Node { id: ID! }
+		interface Friendly { friend: Pet }
+		interface Place { city: String }
 		interface Pet { name: String }
 		type Dog implements Pet { name: String }
 		union Owner = Dog
-		type Home { city: String pet: Pet }`,
+		type Home implements Place { city: String pet: Pet }`,
 		key, external)
 }
 
@@ -713,6 +717,36 @@ func TestKeySelection(t *testing.T) {
 			err: `@key(fields: "home { ... on Dog { name } }") on "P" selects home.name: ` +
 				`name is inside an inline fragment on Dog; a key selects fields of Home itself`,
 		},
+		"inline fragment on an interface the entity does not implement": {
+			fields: "... on Place { id }",
+			err: `@key(fields: "... on Place { id }") on "P" selects id: ` +
+				`id is inside an inline fragment on Place; a key selects fields of P itself`,
+		},
+		"inline fragment on an interface without the field": {
+			fields: "... on Node { tags }",
+			err: `@key(fields: "... on Node { tags }") on "P" selects tags: ` +
+				`tags is not a field of Node`,
+		},
+		"interface field of an inline fragment": {
+			fields: "... on Friendly { friend { name } }",
+			err: `@key(fields: "... on Friendly { friend { name } }") on "P" selects friend.name: ` +
+				`Friendly.friend has interface type Pet; ` + abstract,
+		},
+		"__typename through an interface": {
+			fields: "id pet { __typename }",
+			err: `@key(fields: "id pet { __typename }") on "P" selects pet.__typename: ` +
+				`P.pet has interface type Pet; ` + abstract,
+		},
+		"__typename of a scalar": {
+			fields: "id { __typename }",
+			err: `@key(fields: "id { __typename }") on "P" selects id.__typename: ` +
+				`__typename is not a field of ID`,
+		},
+		"__typename passed arguments": {
+			fields: "__typename(x: 1) id",
+			err: `@key(fields: "__typename(x: 1) id") on "P" selects __typename: ` +
+				`__typename is not a field of P`,
+		},
 		"field passed arguments it does not define": {
 			fields: "id(x: 1)",
 			err: `@key(fields: "id(x: 1)") on "P" selects id: ` +
@@ -759,6 +793,13 @@ func TestKeySelection(t *testing.T) {
 		"inline fragment on the entity":       {fields: "... on P { id }"},
 		"inline fragment on a field's type":   {fields: "home { ... on Home { city } }"},
 		"inline fragment without a condition": {fields: "... { id }"},
+		"inline fragment on an interface":     {fields: "... on Node { id }"},
+		"inline fragment on an interface of a field's type": {
+			fields: "home { ... on Place { city } }",
+		},
+		"__typename":                       {fields: "__typename id"},
+		"__typename of a field":            {fields: "home { __typename city }"},
+		"__typename in an inline fragment": {fields: "... on Node { __typename id }"},
 	}
 	for shapeName, shape := range shapes {
 		for name, tc := range cases {
@@ -809,6 +850,42 @@ func TestKeySelectionFederation1(t *testing.T) {
 			require.ErrorContains(t, err, tc.err)
 		})
 	}
+}
+
+func TestKeyFields(t *testing.T) {
+	// __typename is not a key field, and an inline fragment adds nothing to one.
+	for key, want := range map[string][]string{
+		"__typename id":                  {"id: ID!"},
+		"id home { city __typename }":    {"id: ID!", "homeCity: String"},
+		"... on Node { id }":             {"id: ID!"},
+		"home { ... on Place { city } }": {"homeCity: String"},
+	} {
+		t.Run(key, func(t *testing.T) {
+			f, _, err := injectFederation(t, keySelectionSchema(fmt.Sprintf("%q", key), ""), nil)
+			require.NoError(t, err)
+			require.Len(t, f.Entities, 1)
+			require.Len(t, f.Entities[0].Resolvers, 1)
+			var got []string
+			for _, field := range f.Entities[0].Resolvers[0].KeyFields {
+				got = append(got, field.Definition.Name+": "+field.Definition.Type.String())
+			}
+			require.Equal(t, want, got)
+		})
+	}
+}
+
+func TestKeyWithoutFields(t *testing.T) {
+	// A resolver needs a value to look the entity up by; an entity without
+	// resolvers does not.
+	_, _, err := injectFederation(t, keySelectionSchema(`"__typename"`, ""), nil)
+	require.ErrorContains(t, err, "schema.graphql:")
+	require.ErrorContains(t, err,
+		`@key(fields: "__typename") on "P" selects no field to look P up by`)
+
+	_, _, err = injectFederation(t, keySelectionSchema(`"__typename", resolvable: false`, ""), nil)
+	require.NoError(t, err)
+	_, _, err = injectFederation(t, keySelectionSchema(`"__typename"`, " @external"), nil)
+	require.NoError(t, err)
 }
 
 func TestKeyResolvable(t *testing.T) {

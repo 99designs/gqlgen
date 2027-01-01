@@ -169,7 +169,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "Hello": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "World":
@@ -188,7 +187,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "World": %w`, err)
 			}
-
 			return entity, nil
 		}
 

@@ -173,7 +173,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "Planet": %w`, err)
 			}
-
 			return entity, nil
 		}
 

@@ -169,7 +169,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "EmailHost": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "User":
@@ -188,7 +187,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "User": %w`, err)
 			}
-
 			return entity, nil
 		}
 

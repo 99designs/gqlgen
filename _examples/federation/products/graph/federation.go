@@ -169,7 +169,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "Manufacturer": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "Product":
@@ -192,7 +191,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "Product": %w`, err)
 			}
-
 			return entity, nil
 		case "findProductByUpc":
 			id0, err := ec.unmarshalNString2string(ctx, rep["upc"])
@@ -203,7 +201,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "Product": %w`, err)
 			}
-
 			return entity, nil
 		}
 

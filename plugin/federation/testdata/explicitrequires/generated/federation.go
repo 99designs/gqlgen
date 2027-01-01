@@ -180,7 +180,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "Hello": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "HelloMultiSingleKeys":
@@ -203,7 +202,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "HelloMultiSingleKeys": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "HelloWithErrors":
@@ -222,7 +220,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "HelloWithErrors": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "Person":
@@ -345,7 +342,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "World": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "WorldName":
@@ -364,7 +360,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "WorldName": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "WorldWithMultipleKeys":
@@ -387,7 +382,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "WorldWithMultipleKeys": %w`, err)
 			}
-
 			return entity, nil
 		case "findWorldWithMultipleKeysByBar":
 			id0, err := ec.unmarshalNInt2int(ctx, rep["bar"])
@@ -398,7 +392,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "WorldWithMultipleKeys": %w`, err)
 			}
-
 			return entity, nil
 		}
 
@@ -501,7 +494,6 @@ func (ec *executionContext) resolveManyEntities(
 				if err != nil {
 					return fmt.Errorf(`populating requires for Entity "MultiHelloMultipleRequires": %w`, err)
 				}
-
 				list[reps[i].index] = entity
 			}
 			return nil
@@ -549,7 +541,6 @@ func (ec *executionContext) resolveManyEntities(
 				if err != nil {
 					return fmt.Errorf(`populating requires for Entity "MultiHelloRequires": %w`, err)
 				}
-
 				list[reps[i].index] = entity
 			}
 			return nil
@@ -637,7 +628,6 @@ func (ec *executionContext) resolveManyEntities(
 				if err != nil {
 					return fmt.Errorf(`populating requires for Entity "MultiPlanetRequiresNested": %w`, err)
 				}
-
 				list[reps[i].index] = entity
 			}
 			return nil

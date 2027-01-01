@@ -169,7 +169,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "Basic": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "Person":
@@ -188,7 +187,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "Person": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "Product":
@@ -207,7 +205,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "Product": %w`, err)
 			}
-
 			return entity, nil
 		}
 

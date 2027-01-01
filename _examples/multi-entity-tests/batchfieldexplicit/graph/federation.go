@@ -217,7 +217,6 @@ func (ec *executionContext) resolveManyEntities(
 				if err != nil {
 					return fmt.Errorf(`populating requires for Entity "Product": %w`, err)
 				}
-
 				list[reps[i].index] = entity
 			}
 			return nil

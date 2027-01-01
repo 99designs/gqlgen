@@ -185,7 +185,7 @@ func (ec *executionContext) resolveEntity(
 							return nil, nil
 						}
 					{{- end }}
-					{{- template "perEntityRequires" (dict "entity" . "rep" "rep" "ret" "nil, " "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
+					{{- template "deliverRequires" (dict "entity" . "rep" "rep" "batch" false "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
 					return entity, nil
 				{{ end }}
 				{{- if and .Resolvers (not .Multi) (not .PerEntity) -}}
@@ -216,27 +216,7 @@ func (ec *executionContext) resolveEntity(
 								return nil, nil
 							}
 						{{- end }}
-						{{- if and $entity.IsExplicitRequires $entity.Requires }}
-							err = ec.Populate{{$entity.Def.Name}}Requires(ctx, {{- if (not $usePointers) -}}&{{- end -}}entity, rep)
-							if err != nil {
-								return nil, fmt.Errorf(`populating requires for Entity "{{$entity.Def.Name}}": %w`, err)
-							}
-						{{- else }}
-							{{ range $entity.Requires }}
-								{{- if .Computed }}
-									{{/* computed: resolved by a standalone field resolver, not unmarshaled here */}}
-								{{- else }}
-									{{ if $useFunctionSyntaxForExecutionContext -}}
-									entity.{{.Field.JoinGo `.`}}, err = {{.Type.UnmarshalFunc}}(ctx, ec, rep["{{.Field.Join `"].(map[string]any)["`}}"])
-									{{- else -}}
-									entity.{{.Field.JoinGo `.`}}, err = ec.{{.Type.UnmarshalFunc}}(ctx, rep["{{.Field.Join `"].(map[string]any)["`}}"])
-									{{- end }}
-									if err != nil {
-										return nil, err
-									}
-								{{- end }}
-							{{- end }}
-						{{- end }}
+						{{- template "deliverRequires" (dict "entity" $entity "rep" "rep" "batch" false "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
 						return entity, nil
 					{{- end }}
 					}
@@ -300,7 +280,7 @@ func (ec *executionContext) resolveManyEntities(
 								continue
 							}
 						{{- end }}
-						{{- template "perEntityRequires" (dict "entity" . "rep" "reps[i].entity" "ret" "" "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
+						{{- template "deliverRequires" (dict "entity" . "rep" "reps[i].entity" "batch" true "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
 						list[reps[i].index] = entity
 					}
 					return nil
@@ -412,28 +392,7 @@ func (ec *executionContext) resolveManyEntities(
 									continue
 								}
 							{{- end }}
-							{{- if and $entity.IsExplicitRequires (index $.RequiresEntities $entity.Def.Name) }}
-								err = ec.Populate{{$entity.Def.Name}}Requires(ctx, {{- if not $usePointers -}}&{{- end -}}entity, reps[i].entity)
-								if err != nil {
-									return fmt.Errorf(`populating requires for Entity "{{$entity.Def.Name}}": %w`, err)
-								}
-							{{- end }}
-							{{- range $entity.Requires }}
-								{{- if .Computed }}
-									{{/* computed: resolved by a standalone field resolver */}}
-								{{- else if $entity.IsExplicitRequires }}
-									{{/* already handled above by the Populate hook */}}
-								{{- else }}
-									{{ if $useFunctionSyntaxForExecutionContext -}}
-										entity.{{.Field.JoinGo `.`}}, err = {{.Type.UnmarshalFunc}}(ctx, ec, reps[i].entity["{{.Field.Join `"].(map[string]any)["`}}"])
-										{{- else -}}
-										entity.{{.Field.JoinGo `.`}}, err = ec.{{.Type.UnmarshalFunc}}(ctx, reps[i].entity["{{.Field.Join `"].(map[string]any)["`}}"])
-									{{- end }}
-									if err != nil {
-										return err
-									}
-								{{- end}}
-							{{- end}}
+							{{- template "deliverRequires" (dict "entity" $entity "rep" "reps[i].entity" "batch" true "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
 						list[reps[i].index] = entity
 						}
 						return nil
@@ -510,14 +469,16 @@ func (ec *executionContext) resolveManyEntities(
 {{end}}
 
 {{- /*
-	perEntityRequires delivers @requires onto the entity a per-entity resolver
-	returned. rep is the Go expression holding the representation; ret is what
-	precedes the error in a return statement ("nil, " in resolveEntity).
+	deliverRequires delivers @requires onto the entity a resolver returned. rep
+	is the Go expression holding the representation. batch is true in
+	resolveManyEntities, which returns only an error, and false in
+	resolveEntity, which returns the entity and an error.
 */ -}}
-{{ define "perEntityRequires" }}
+{{ define "deliverRequires" }}
 	{{- $entity := .entity }}
 	{{- $rep := .rep }}
-	{{- $ret := .ret }}
+	{{- $ret := "nil, " }}
+	{{- if .batch }}{{ $ret = "" }}{{ end }}
 	{{- $useFunctionSyntax := .useFunctionSyntax }}
 	{{- /* preloaded copies nothing: the representation carried @requires */}}
 	{{- if and $entity.IsExplicitRequires $entity.Requires }}

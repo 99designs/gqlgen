@@ -173,7 +173,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "ExternalExtension": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "Hello":
@@ -192,7 +191,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "Hello": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "NestedKey":
@@ -215,7 +213,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "NestedKey": %w`, err)
 			}
-
 			return entity, nil
 		}
 	case "VeryNestedKey":
@@ -253,7 +250,6 @@ func (ec *executionContext) resolveEntity(
 			if entity == nil {
 				return nil, nil
 			}
-
 			entity.ID, err = ec.unmarshalNString2string(ctx, rep["id"])
 			if err != nil {
 				return nil, err
@@ -280,7 +276,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "World": %w`, err)
 			}
-
 			return entity, nil
 		case "findWorldByBar":
 			id0, err := ec.unmarshalNInt2int(ctx, rep["bar"])
@@ -291,7 +286,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "World": %w`, err)
 			}
-
 			return entity, nil
 		}
 

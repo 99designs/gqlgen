@@ -175,7 +175,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "Port": %w`, err)
 			}
-
 			return entity, nil
 		case "findPortByID":
 			id0, err := ec.unmarshalNID2string(ctx, rep["id"])
@@ -186,7 +185,6 @@ func (ec *executionContext) resolveEntity(
 			if err != nil {
 				return nil, fmt.Errorf(`resolving Entity "Port": %w`, err)
 			}
-
 			return entity, nil
 		}
 

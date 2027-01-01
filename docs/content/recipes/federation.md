@@ -270,7 +270,10 @@ an entity falls back to the package default.
 
 A resolver reports an entity it did not find by returning `nil` for it. That
 entity is `null` in the response, its `@requires` data is not delivered, and
-`Populate<Entity>Requires` is not called for it.
+`Populate<Entity>Requires` is not called for it. In a batch, an entity whose
+`@requires` data does not unmarshal, or whose `Populate<Entity>Requires`
+returns an error, is also `null`, with the error at its index in `_entities`;
+the other entities of the batch are still resolved.
 
 #### Computing individual `@requires` fields with `@computedRequires`
 

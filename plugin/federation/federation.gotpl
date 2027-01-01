@@ -265,7 +265,7 @@ func (ec *executionContext) resolveManyEntities(
 							ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 							continue
 						}
-						{{- template "deliverRequires" (dict "entity" . "rep" "reps[i].entity" "batch" true "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
+						{{- template "deliverRequires" (dict "entity" . "rep" "reps[i].entity" "batch" true "index" "reps[i].index" "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
 						list[reps[i].index] = entity
 					}
 					return nil
@@ -372,7 +372,7 @@ func (ec *executionContext) resolveManyEntities(
 								ec.Error(graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index)), entityErrs[i])
 								continue
 							}
-							{{- template "deliverRequires" (dict "entity" $entity "rep" "reps[i].entity" "batch" true "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
+							{{- template "deliverRequires" (dict "entity" $entity "rep" "reps[i].entity" "batch" true "index" "reps[i].index" "usePointers" $usePointers "useFunctionSyntax" $useFunctionSyntaxForExecutionContext) }}
 						list[reps[i].index] = entity
 						}
 						return nil
@@ -449,43 +449,60 @@ func (ec *executionContext) resolveManyEntities(
 {{end}}
 
 {{- /*
-	deliverRequires delivers @requires onto the entity a resolver returned. An
-	entity the resolver did not find is left null: a batch continues with the
-	next one, and resolveEntity returns nil. rep is the Go expression holding the
-	representation. batch is true in resolveManyEntities, which returns only an
-	error, and false in resolveEntity, which returns the entity and an error.
+	deliverRequires delivers @requires onto the entity a resolver returned. rep
+	is the Go expression holding the representation. batch is true in
+	resolveManyEntities, where index is the Go expression for the entity's
+	index in _entities, and false in resolveEntity. An entity the resolver did
+	not find is left null. In a batch, an entity whose @requires can't be
+	delivered is also left null, with the error at its index, and the batch
+	continues with the next entity; resolveEntity returns the error.
 */ -}}
 {{ define "deliverRequires" }}
 	{{- $entity := .entity }}
 	{{- $rep := .rep }}
-	{{- $ret := "nil, " }}
-	{{- if .batch }}{{ $ret = "" }}{{ end }}
+	{{- $batch := .batch }}
+	{{- $index := .index }}
 	{{- $useFunctionSyntax := .useFunctionSyntax }}
+	{{- $ctx := "ctx" }}
 	{{- if $entity.SetsRequiresOnEntity }}
 		if fedruntime.IsNilEntity(entity) {
-			{{- if .batch }}
+			{{- if $batch }}
 				continue
 			{{- else }}
 				return nil, nil
 			{{- end }}
 		}
+		{{- if $batch }}
+			{{- $ctx = "entityCtx" }}
+			entityCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex({{$index}}))
+		{{- end }}
 	{{- end }}
 	{{- /* preloaded copies nothing: the representation carried @requires */}}
 	{{- if and $entity.IsExplicitRequires $entity.Requires }}
-		err = ec.Populate{{$entity.Def.Name}}Requires(ctx, {{- if not .usePointers -}}&{{- end -}}entity, {{$rep}})
+		err = ec.Populate{{$entity.Def.Name}}Requires({{$ctx}}, {{- if not .usePointers -}}&{{- end -}}entity, {{$rep}})
 		if err != nil {
-			return {{$ret}}fmt.Errorf(`populating requires for Entity "{{$entity.Def.Name}}": %w`, err)
+			{{- if $batch }}
+				ec.Error({{$ctx}}, fmt.Errorf(`populating requires for Entity "{{$entity.Def.Name}}": %w`, err))
+				continue
+			{{- else }}
+				return nil, fmt.Errorf(`populating requires for Entity "{{$entity.Def.Name}}": %w`, err)
+			{{- end }}
 		}
 	{{- else if not $entity.IsPreloaded }}
 		{{- range $entity.Requires }}
 			{{- if not .Computed }}
 				{{ if $useFunctionSyntax -}}
-				entity.{{.Field.JoinGo `.`}}, err = {{.Type.UnmarshalFunc}}(ctx, ec, {{$rep}}["{{.Field.Join `"].(map[string]any)["`}}"])
+				entity.{{.Field.JoinGo `.`}}, err = {{.Type.UnmarshalFunc}}({{$ctx}}, ec, {{$rep}}["{{.Field.Join `"].(map[string]any)["`}}"])
 				{{- else -}}
-				entity.{{.Field.JoinGo `.`}}, err = ec.{{.Type.UnmarshalFunc}}(ctx, {{$rep}}["{{.Field.Join `"].(map[string]any)["`}}"])
+				entity.{{.Field.JoinGo `.`}}, err = ec.{{.Type.UnmarshalFunc}}({{$ctx}}, {{$rep}}["{{.Field.Join `"].(map[string]any)["`}}"])
 				{{- end }}
 				if err != nil {
-					return {{$ret}}err
+					{{- if $batch }}
+						ec.Error({{$ctx}}, err)
+						continue
+					{{- else }}
+						return nil, err
+					{{- end }}
 				}
 			{{- end }}
 		{{- end }}

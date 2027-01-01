@@ -213,9 +213,11 @@ func (ec *executionContext) resolveManyEntities(
 				if fedruntime.IsNilEntity(entity) {
 					continue
 				}
-				err = ec.PopulateProductRequires(ctx, entity, reps[i].entity)
+				entityCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index))
+				err = ec.PopulateProductRequires(entityCtx, entity, reps[i].entity)
 				if err != nil {
-					return fmt.Errorf(`populating requires for Entity "Product": %w`, err)
+					ec.Error(entityCtx, fmt.Errorf(`populating requires for Entity "Product": %w`, err))
+					continue
 				}
 				list[reps[i].index] = entity
 			}

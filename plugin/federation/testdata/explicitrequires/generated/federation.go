@@ -490,9 +490,11 @@ func (ec *executionContext) resolveManyEntities(
 				if fedruntime.IsNilEntity(entity) {
 					continue
 				}
-				err = ec.PopulateMultiHelloMultipleRequiresRequires(ctx, entity, reps[i].entity)
+				entityCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index))
+				err = ec.PopulateMultiHelloMultipleRequiresRequires(entityCtx, entity, reps[i].entity)
 				if err != nil {
-					return fmt.Errorf(`populating requires for Entity "MultiHelloMultipleRequires": %w`, err)
+					ec.Error(entityCtx, fmt.Errorf(`populating requires for Entity "MultiHelloMultipleRequires": %w`, err))
+					continue
 				}
 				list[reps[i].index] = entity
 			}
@@ -537,9 +539,11 @@ func (ec *executionContext) resolveManyEntities(
 				if fedruntime.IsNilEntity(entity) {
 					continue
 				}
-				err = ec.PopulateMultiHelloRequiresRequires(ctx, entity, reps[i].entity)
+				entityCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index))
+				err = ec.PopulateMultiHelloRequiresRequires(entityCtx, entity, reps[i].entity)
 				if err != nil {
-					return fmt.Errorf(`populating requires for Entity "MultiHelloRequires": %w`, err)
+					ec.Error(entityCtx, fmt.Errorf(`populating requires for Entity "MultiHelloRequires": %w`, err))
+					continue
 				}
 				list[reps[i].index] = entity
 			}
@@ -624,9 +628,11 @@ func (ec *executionContext) resolveManyEntities(
 				if fedruntime.IsNilEntity(entity) {
 					continue
 				}
-				err = ec.PopulateMultiPlanetRequiresNestedRequires(ctx, entity, reps[i].entity)
+				entityCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index))
+				err = ec.PopulateMultiPlanetRequiresNestedRequires(entityCtx, entity, reps[i].entity)
 				if err != nil {
-					return fmt.Errorf(`populating requires for Entity "MultiPlanetRequiresNested": %w`, err)
+					ec.Error(entityCtx, fmt.Errorf(`populating requires for Entity "MultiPlanetRequiresNested": %w`, err))
+					continue
 				}
 				list[reps[i].index] = entity
 			}

@@ -73,3 +73,62 @@ func TestMissingEntityWithRequires(t *testing.T) {
 		})
 	}
 }
+
+// TestBatchEntityRequiresError checks that when the @requires data of one
+// entity in a batch can't be delivered, that entity is null with an error at
+// its index, and the entities requested with it are still resolved.
+func TestBatchEntityRequiresError(t *testing.T) {
+	defaultRequires := entityresolvergenerated.NewExecutableSchema(
+		entityresolvergenerated.Config{Resolvers: &entityresolver.Resolver{}})
+	perEntity := perentitygenerated.NewExecutableSchema(
+		perentitygenerated.Config{Resolvers: &perentityexplicitrequires.Resolver{}})
+
+	for _, tc := range []struct {
+		name     string
+		schema   graphql.ExecutableSchema
+		typeName string
+		required string
+		good     any
+		bad      any // fails to unmarshal, or makes Populate<Entity>Requires fail
+	}{
+		{"default", defaultRequires, "MultiHelloRequires", "key1", "a", map[string]any{"bad": true}},
+		{"explicit per entity", perEntity, "MultiPlanet", "diameter", 12, 1.5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := handler.New(tc.schema)
+			srv.AddTransport(transport.POST{})
+
+			representation := func(name string, required any) map[string]any {
+				return map[string]any{
+					"__typename": tc.typeName,
+					"name":       name,
+					tc.required:  required,
+				}
+			}
+			resp, err := client.New(srv).RawPost(
+				entityQuery([]string{tc.typeName + " {name, " + tc.required + "}"}),
+				client.Var("representations", []map[string]any{
+					representation("first", tc.good),
+					representation("bad", tc.bad),
+					representation("last", tc.good),
+				}),
+			)
+			require.NoError(t, err)
+
+			var errs []struct{ Path []any }
+			require.NoError(t, json.Unmarshal(resp.Errors, &errs), string(resp.Errors))
+			require.Len(t, errs, 1, string(resp.Errors))
+			require.Equal(t, []any{"_entities", float64(1)}, errs[0].Path)
+
+			got, err := json.Marshal(resp.Data)
+			require.NoError(t, err)
+			want, err := json.Marshal(map[string]any{"_entities": []any{
+				map[string]any{"name": "first", tc.required: tc.good},
+				nil,
+				map[string]any{"name": "last", tc.required: tc.good},
+			}})
+			require.NoError(t, err)
+			require.JSONEq(t, string(want), string(got))
+		})
+	}
+}

@@ -231,9 +231,11 @@ func (ec *executionContext) resolveManyEntities(
 			if fedruntime.IsNilEntity(entity) {
 				continue
 			}
-			entity.Diameter, err = unmarshalNInt2int(ctx, ec, reps[i].entity["diameter"])
+			entityCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index))
+			entity.Diameter, err = unmarshalNInt2int(entityCtx, ec, reps[i].entity["diameter"])
 			if err != nil {
-				return err
+				ec.Error(entityCtx, err)
+				continue
 			}
 			list[reps[i].index] = entity
 		}

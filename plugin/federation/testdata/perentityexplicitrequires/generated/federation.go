@@ -230,9 +230,11 @@ func (ec *executionContext) resolveManyEntities(
 			if fedruntime.IsNilEntity(entity) {
 				continue
 			}
-			err = ec.PopulateMultiPlanetRequires(ctx, entity, reps[i].entity)
+			entityCtx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(reps[i].index))
+			err = ec.PopulateMultiPlanetRequires(entityCtx, entity, reps[i].entity)
 			if err != nil {
-				return fmt.Errorf(`populating requires for Entity "MultiPlanet": %w`, err)
+				ec.Error(entityCtx, fmt.Errorf(`populating requires for Entity "MultiPlanet": %w`, err))
+				continue
 			}
 			list[reps[i].index] = entity
 		}

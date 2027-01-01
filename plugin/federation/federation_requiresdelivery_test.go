@@ -74,10 +74,11 @@ func TestMissingEntityWithRequires(t *testing.T) {
 	}
 }
 
-// TestBatchEntityRequiresError checks that when the @requires data of one
-// entity in a batch can't be delivered, that entity is null with an error at
-// its index, and the entities requested with it are still resolved.
-func TestBatchEntityRequiresError(t *testing.T) {
+// TestEntityRequiresError checks that when the @requires data of one entity
+// can't be delivered, that entity is null with an error at its index, and the
+// entities requested with it are still resolved, whether its resolver takes a
+// batch or a single entity.
+func TestEntityRequiresError(t *testing.T) {
 	defaultRequires := entityresolvergenerated.NewExecutableSchema(
 		entityresolvergenerated.Config{Resolvers: &entityresolver.Resolver{}})
 	perEntity := perentitygenerated.NewExecutableSchema(
@@ -91,6 +92,7 @@ func TestBatchEntityRequiresError(t *testing.T) {
 		good     any
 		bad      any // fails to unmarshal, or makes Populate<Entity>Requires fail
 	}{
+		{"single default", defaultRequires, "PlanetRequires", "diameter", 12, map[string]any{"bad": true}},
 		{"default", defaultRequires, "MultiHelloRequires", "key1", "a", map[string]any{"bad": true}},
 		{"explicit per entity", perEntity, "MultiPlanet", "diameter", 12, 1.5},
 	} {

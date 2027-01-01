@@ -118,8 +118,10 @@ func (t Websocket) Do(w http.ResponseWriter, r *http.Request, exec graphql.Graph
 		Subprotocols:   supportedSubprotocols,
 	})
 	if err != nil {
+		// The adapter has written the HTTP response for this error, as
+		// coder/websocket and gorilla/websocket do. Writing another would send a
+		// second status and append gqlgen's JSON to the adapter's body (#3529).
 		log.Printf("unable to upgrade %T to websocket %s: ", w, err.Error())
-		SendErrorf(w, http.StatusBadRequest, "unable to upgrade")
 		return
 	}
 

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"unicode/utf8"
 )
 
 const encodeHex = "0123456789ABCDEF"
@@ -27,7 +28,14 @@ func writeQuotedString(w io.Writer, s string) {
 	io.WriteString(w, `"`)
 
 	for i, c := range s {
-		if c < 0x20 || c == '\\' || c == '"' {
+		if c < 0x20 || c == '\\' || c == '"' || c == utf8.RuneError {
+			if c == utf8.RuneError {
+				// Ranging over an invalid byte gives this rune with a size of 1. JSON must be
+				// valid UTF-8, so replace the byte, as encoding/json does.
+				if _, size := utf8.DecodeRuneInString(s[i:]); size != 1 {
+					continue
+				}
+			}
 			io.WriteString(w, s[start:i])
 
 			switch c {
@@ -41,6 +49,8 @@ func writeQuotedString(w io.Writer, s string) {
 				io.WriteString(w, `\\`)
 			case '"':
 				io.WriteString(w, `\"`)
+			case utf8.RuneError:
+				io.WriteString(w, `\ufffd`)
 			default:
 				io.WriteString(w, `\u00`)
 				w.Write([]byte{encodeHex[c>>4], encodeHex[c&0xf]})

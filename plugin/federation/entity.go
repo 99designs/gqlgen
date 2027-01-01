@@ -150,7 +150,6 @@ type EntityResolver struct {
 	KeyFields      []*KeyField // The fields declared in @key.
 	InputType      types.Type  // The Go generated input type for multi entity resolvers
 	InputTypeName  string
-	ReturnType     types.Type // The Go generated return type for the entity
 	ReturnTypeName string
 	// MatchedKeyConst is the constant of the entity's MatchedKeyTypeName that
 	// names this key, holding FieldSet(); set only for per-entity entities.
@@ -197,19 +196,6 @@ func selectionText(paths [][]string) string {
 
 func (e *EntityResolver) LookupInputType() string {
 	return templates.CurrentImports.LookupType(e.InputType)
-}
-
-func (e *EntityResolver) LookupReturnType() string {
-	return templates.CurrentImports.LookupType(e.ReturnType)
-}
-
-// IsPointerReturnType returns true if the resolver's return type is a pointer
-func (e *EntityResolver) IsPointerReturnType() bool {
-	if e.ReturnType == nil {
-		return false
-	}
-	lookupType := templates.CurrentImports.LookupType(e.ReturnType)
-	return lookupType != "" && lookupType[0] == '*'
 }
 
 type KeyField struct {

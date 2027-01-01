@@ -2,6 +2,7 @@ package federation
 
 import (
 	"go/types"
+	"slices"
 	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"

@@ -186,3 +186,33 @@ func TestRewriter_GetMethodComment(t *testing.T) {
 		})
 	}
 }
+
+func TestRewriter_RenamedBody(t *testing.T) {
+	r, err := New("testdata")
+	require.NoError(t, err)
+	fn := r.GetPrevDecl("Foo", "Renamed")
+	require.NotNil(t, fn)
+
+	require.Equal(t, r.GetMethodBody("Foo", "Renamed"), r.RenamedBody(fn, nil))
+
+	// The local lol is not the package, and fmt is not renamed.
+	want := `
+	write := func(b *bytes1.Buffer) { b.WriteString(fmt.Sprint(m.Field)) }
+	var buf bytes1.Buffer
+	write(&buf)
+	lol := struct{ Buffer int }{1}
+	return buf.String() + fmt.Sprint(lol.Buffer)
+`
+	body := r.RenamedBody(fn, map[string]string{"lol": "bytes1"})
+	require.Equal(t, want, strings.ReplaceAll(body, "\r\n", "\n"))
+}
+
+func TestRewriter_PackageIdents(t *testing.T) {
+	r, err := New("testdata")
+	require.NoError(t, err)
+	names := r.PackageIdents()
+	for _, name := range []string{"lol", "Foo", "buf", "write", "Field"} {
+		assert.True(t, names[name], name)
+	}
+	assert.False(t, names["bytes"], "an import path is not an identifier")
+}

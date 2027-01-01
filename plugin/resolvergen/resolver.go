@@ -5,9 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"go/ast"
-	"log"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 
 	"golang.org/x/text/cases"
@@ -112,11 +113,7 @@ func (m *Plugin) generateSingleFile(data *codegen.Data) error {
 
 	file.name = data.Config.Resolver.Filename
 	file.imports = rewriter.ExistingImports(file.name)
-	var clashes []importClash
-	file.resolverImports, clashes = file.bodyImports(rewriter, data.Config.Packages)
-	for _, c := range clashes {
-		log.Print(c)
-	}
+	file.resolverImports = file.bodyImports(rewriter, data.Config.Packages)
 	file.RemainingSource = rewriter.RemainingSource(file.name)
 
 	resolverBuild := &ResolverBuild{
@@ -239,13 +236,6 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 	}
 	data.Config.Packages.LoadAllNames(
 		allImports...) // Preload all names in one Load call for performance reasons
-	for _, file := range files {
-		var clashes []importClash
-		file.resolverImports, clashes = file.bodyImports(rewriter, data.Config.Packages)
-		for _, c := range clashes {
-			log.Print(c)
-		}
-	}
 
 	newResolverTemplate := resolverTemplate
 	if data.Config.Resolver.ResolverTemplate != "" {
@@ -258,6 +248,7 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 			// file already exists and config says not to update resolver
 			continue
 		}
+		file.resolverImports = file.bodyImports(rewriter, data.Config.Packages)
 		resolverBuild := &ResolverBuild{
 			File:                  file,
 			PackageName:           data.Config.Resolver.Package,
@@ -399,14 +390,13 @@ var defaultImports = []string{
 }
 
 // bodyImports returns the imports that the resolver bodies use, as signatures are generated again.
-// A resolver that moves here from another file brings its own; the clashes are those of its imports
-// whose name this file already uses for another package.
-func (f *File) bodyImports(
-	rewriter *rewrite.Rewriter,
-	pkgs *code.Packages,
-) ([]rewrite.Import, []importClash) {
+// A resolver that moves here from another file brings its own. When this file already uses the name
+// of one of them for another package, the import gets another name and the body is changed to use
+// it.
+func (f *File) bodyImports(rewriter *rewrite.Rewriter, pkgs *code.Packages) []rewrite.Import {
 	var own []rewrite.Import
 	var moved []movedResolver
+	var movedFrom []*Resolver
 	for _, r := range f.Resolvers {
 		if r.PrevDecl == nil {
 			continue
@@ -415,85 +405,92 @@ func (f *File) bodyImports(
 		if filepath.Base(filename) == filepath.Base(f.name) {
 			own = append(own, imps...)
 		} else {
-			moved = append(moved, movedResolver{
-				name:    r.Object.Name + "." + r.Field.GoFieldName,
-				from:    filepath.Base(filename),
-				imports: imps,
-			})
+			moved = append(moved, movedResolver{imports: imps, names: rewrite.Idents(r.PrevDecl)})
+			movedFrom = append(movedFrom, r)
 		}
 	}
 
-	claimed, clashes := claimImports(own, moved, filepath.Base(f.name))
-	return rewrite.SortedImports(claimed, pkgs), clashes
+	claimed, renames := claimImports(own, moved, rewriter.PackageIdents())
+	for i, r := range movedFrom {
+		if renames[i] != nil {
+			r.ImplementationStr = strings.TrimSpace(rewriter.RenamedBody(r.PrevDecl, renames[i]))
+		}
+	}
+	return rewrite.SortedImports(claimed, pkgs)
 }
 
-// movedResolver is a resolver that moves to another file, with the imports its body uses.
+// movedResolver is a resolver that moves here from another file.
 type movedResolver struct {
-	name    string // Object.Field
-	from    string // base name of the file it was in
-	imports []rewrite.Import
-}
-
-// importClash is an import of a moved resolver that is dropped because the new file uses its name
-// for another package. The body then refers to that package, and still builds if the package has
-// the same functions.
-type importClash struct {
-	resolver string
-	from, to string
-	alias    string
-	path     string // the package the body referred to
-	kept     string // the package the name refers to in the new file
-}
-
-func (c importClash) String() string {
-	return fmt.Sprintf(
-		"resolvergen: %s moved from %s to %s, where %s is %q instead of %q; rename one of the imports",
-		c.resolver,
-		c.from,
-		c.to,
-		c.alias,
-		c.kept,
-		c.path,
-	)
+	imports []rewrite.Import // the imports its body uses
+	names   map[string]bool  // the identifiers of its declaration
 }
 
 // claimImports returns one import for each name that the bodies use. The resolvers of the file keep
-// their names before moved ones, and the first moved resolver keeps a name before later ones.
+// their names before moved ones, and the first moved resolver keeps a name before later ones. When
+// a moved resolver's import loses its name to another package, the import gets the name that the
+// file already uses for its package, or a new name that is not taken, not claimed and not used by
+// the resolver. renames[i] maps the old names of moved[i] to the new ones.
 func claimImports(
 	own []rewrite.Import,
 	moved []movedResolver,
-	to string,
-) ([]rewrite.Import, []importClash) {
-	var claimed []rewrite.Import
+	taken map[string]bool,
+) (claimed []rewrite.Import, renames []map[string]string) {
 	paths := map[string]string{} // name → import path
-	claim := func(imp rewrite.Import) (kept string, ok bool) {
-		if path, taken := paths[imp.Alias]; taken {
-			return path, path == imp.ImportPath
+	claim := func(imp rewrite.Import) bool {
+		if path, ok := paths[imp.Alias]; ok {
+			return path == imp.ImportPath
 		}
 		paths[imp.Alias] = imp.ImportPath
 		claimed = append(claimed, imp)
-		return imp.ImportPath, true
+		return true
 	}
 
 	for _, imp := range own {
 		claim(imp)
 	}
-	var clashes []importClash
-	for _, r := range moved {
+	renames = make([]map[string]string, len(moved))
+	for i, r := range moved {
 		for _, imp := range r.imports {
-			if kept, ok := claim(imp); !ok {
-				clashes = append(clashes, importClash{
-					resolver: r.name,
-					from:     r.from,
-					to:       to,
-					alias:    imp.Alias,
-					path:     imp.ImportPath,
-					kept:     kept,
-				})
+			if claim(imp) {
+				continue
 			}
+			name := claimedName(paths, imp.ImportPath, r.names)
+			if name == "" {
+				name = freeName(imp.Alias, paths, taken, r.names)
+				claim(rewrite.Import{Alias: name, ImportPath: imp.ImportPath})
+			}
+			if renames[i] == nil {
+				renames[i] = map[string]string{}
+			}
+			renames[i][imp.Alias] = name
 		}
 	}
-	return claimed, clashes
+	return claimed, renames
+}
+
+// claimedName returns the name claimed for path that the resolver doesn't use, or "".
+func claimedName(paths map[string]string, path string, used map[string]bool) string {
+	var names []string
+	for name, p := range paths {
+		if p == path && !used[name] {
+			names = append(names, name)
+		}
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	return slices.Min(names)
+}
+
+// freeName returns the first of alias1, alias2, ... that is not claimed, taken or used, as
+// templates.Imports.Lookup numbers a name.
+func freeName(alias string, paths map[string]string, taken, used map[string]bool) string {
+	for i := 1; ; i++ {
+		name := alias + strconv.Itoa(i)
+		if _, ok := paths[name]; !ok && !taken[name] && !used[name] {
+			return name
+		}
+	}
 }
 
 func (f *File) Imports() string {

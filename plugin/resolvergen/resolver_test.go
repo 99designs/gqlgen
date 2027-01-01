@@ -1,8 +1,6 @@
 package resolvergen
 
 import (
-	"bytes"
-	"log"
 	"os"
 	"strings"
 	"syscall"
@@ -155,19 +153,8 @@ func TestLayoutFollowSchemaImportNames(t *testing.T) {
 	otherFilePath := "testdata/import_names/out/other.resolvers.go"
 	overWriteFile(t, resolverFilePath+".txt", resolverFilePath)
 	overWriteFile(t, otherFilePath+".txt", otherFilePath)
-	var logs bytes.Buffer
-	defaultOutput := log.Writer()
-	log.SetOutput(&logs)
-	t.Cleanup(func() { log.SetOutput(defaultOutput) })
 
 	testFollowSchemaPersistence(t, "testdata/import_names")
-
-	require.Contains(
-		t,
-		logs.String(),
-		`resolvergen: Query.Moved moved from schema.resolvers.go to `+
-			`other.resolvers.go, where random is "math/rand/v2" instead of "math/rand"`,
-	)
 
 	b, err := os.ReadFile(resolverFilePath)
 	require.NoError(t, err)
@@ -181,8 +168,11 @@ func TestLayoutFollowSchemaImportNames(t *testing.T) {
 
 	b, err = os.ReadFile(otherFilePath)
 	require.NoError(t, err)
+	// Moved keeps using math/rand, under a name that other.resolvers.go doesn't use.
 	for _, line := range []string{
 		`	random "math/rand/v2"`,
+		`	random1 "math/rand"`,
+		`	return str.Repeat("a", len(random1.Perm(3))), nil`,
 		`	str "strings"`,
 		`	panic(fmt.Errorf("not implemented: Added - added"))`,
 	} {
@@ -194,57 +184,103 @@ func TestClaimImports(t *testing.T) {
 	errs := rewrite.Import{Alias: "errors", ImportPath: "errors"}
 	pkgErrs := rewrite.Import{Alias: "errors", ImportPath: "github.com/pkg/errors"}
 	str := rewrite.Import{Alias: "str", ImportPath: "strings"}
+	names := func(names ...string) map[string]bool {
+		m := map[string]bool{}
+		for _, n := range names {
+			m[n] = true
+		}
+		return m
+	}
 
 	cases := map[string]struct {
 		own         []rewrite.Import
 		moved       []movedResolver
+		taken       map[string]bool
 		wantClaimed []rewrite.Import
-		wantClashes []importClash
+		wantRenames []map[string]string
 	}{
-		"no imports": {},
+		"no imports": {wantRenames: []map[string]string{}},
 		"a name used twice for one package is claimed once": {
-			own: []rewrite.Import{errs, str, errs},
-			moved: []movedResolver{
-				{name: "Query.A", from: "a.go", imports: []rewrite.Import{str}},
-			},
+			own:         []rewrite.Import{errs, str, errs},
+			moved:       []movedResolver{{imports: []rewrite.Import{str}}},
 			wantClaimed: []rewrite.Import{errs, str},
+			wantRenames: []map[string]string{nil},
 		},
-		"the file keeps a name before a moved resolver": {
+		"a moved resolver's import gets a new name": {
+			own:   []rewrite.Import{errs},
+			moved: []movedResolver{{imports: []rewrite.Import{pkgErrs, str}}},
+			wantClaimed: []rewrite.Import{
+				errs,
+				{Alias: "errors1", ImportPath: "github.com/pkg/errors"},
+				str,
+			},
+			wantRenames: []map[string]string{{"errors": "errors1"}},
+		},
+		"the new name is not taken in the package or used by the resolver": {
 			own: []rewrite.Import{errs},
 			moved: []movedResolver{
-				{name: "Query.A", from: "a.go", imports: []rewrite.Import{pkgErrs, str}},
+				{imports: []rewrite.Import{pkgErrs}, names: names("errors", "errors2")},
 			},
-			wantClaimed: []rewrite.Import{errs, str},
-			wantClashes: []importClash{{
-				resolver: "Query.A",
-				from:     "a.go",
-				to:       "b.go",
-				alias:    "errors",
-				path:     "github.com/pkg/errors",
-				kept:     "errors",
-			}},
+			taken: names("errors1"),
+			wantClaimed: []rewrite.Import{
+				errs,
+				{Alias: "errors3", ImportPath: "github.com/pkg/errors"},
+			},
+			wantRenames: []map[string]string{{"errors": "errors3"}},
 		},
 		"the first moved resolver keeps a name before later ones": {
 			moved: []movedResolver{
-				{name: "Query.A", from: "a.go", imports: []rewrite.Import{pkgErrs}},
-				{name: "Query.C", from: "c.go", imports: []rewrite.Import{errs}},
+				{imports: []rewrite.Import{pkgErrs}},
+				{imports: []rewrite.Import{errs}},
 			},
-			wantClaimed: []rewrite.Import{pkgErrs},
-			wantClashes: []importClash{{
-				resolver: "Query.C",
-				from:     "c.go",
-				to:       "b.go",
-				alias:    "errors",
-				path:     "errors",
-				kept:     "github.com/pkg/errors",
-			}},
+			wantClaimed: []rewrite.Import{pkgErrs, {Alias: "errors1", ImportPath: "errors"}},
+			wantRenames: []map[string]string{nil, {"errors": "errors1"}},
+		},
+		"a moved resolver uses the name the file has for the package": {
+			own: []rewrite.Import{
+				errs,
+				{Alias: "pkgerrors", ImportPath: "github.com/pkg/errors"},
+			},
+			moved: []movedResolver{{imports: []rewrite.Import{pkgErrs}}},
+			wantClaimed: []rewrite.Import{
+				errs,
+				{Alias: "pkgerrors", ImportPath: "github.com/pkg/errors"},
+			},
+			wantRenames: []map[string]string{{"errors": "pkgerrors"}},
+		},
+		"moved resolvers share a new name for one package": {
+			own: []rewrite.Import{errs},
+			moved: []movedResolver{
+				{imports: []rewrite.Import{pkgErrs}},
+				{imports: []rewrite.Import{pkgErrs}},
+			},
+			wantClaimed: []rewrite.Import{
+				errs,
+				{Alias: "errors1", ImportPath: "github.com/pkg/errors"},
+			},
+			wantRenames: []map[string]string{{"errors": "errors1"}, {"errors": "errors1"}},
+		},
+		"a moved resolver doesn't reuse a name that it uses for something else": {
+			own: []rewrite.Import{
+				errs,
+				{Alias: "pkgerrors", ImportPath: "github.com/pkg/errors"},
+			},
+			moved: []movedResolver{
+				{imports: []rewrite.Import{pkgErrs}, names: names("errors", "pkgerrors")},
+			},
+			wantClaimed: []rewrite.Import{
+				errs,
+				{Alias: "pkgerrors", ImportPath: "github.com/pkg/errors"},
+				{Alias: "errors1", ImportPath: "github.com/pkg/errors"},
+			},
+			wantRenames: []map[string]string{{"errors": "errors1"}},
 		},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			claimed, clashes := claimImports(tc.own, tc.moved, "b.go")
+			claimed, renames := claimImports(tc.own, tc.moved, tc.taken)
 			require.Equal(t, tc.wantClaimed, claimed)
-			require.Equal(t, tc.wantClashes, clashes)
+			require.Equal(t, tc.wantRenames, renames)
 		})
 	}
 }

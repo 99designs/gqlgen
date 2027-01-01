@@ -45,6 +45,16 @@ func MarshalFloatContext(f float64) ContextMarshaler {
 	})
 }
 
+// UnmarshalFloatContext reads a Float input. It refuses NaN and the
+// infinities, which a string such as "NaN" or "Infinity" would otherwise
+// become: Float is a finite number on input as it is on output.
 func UnmarshalFloatContext(ctx context.Context, v any) (float64, error) {
-	return UnmarshalFloat(v)
+	f, err := UnmarshalFloat(v)
+	if err != nil {
+		return 0, err
+	}
+	if math.IsInf(f, 0) || math.IsNaN(f) {
+		return 0, fmt.Errorf("%v is not a finite float", v)
+	}
+	return f, nil
 }

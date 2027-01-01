@@ -1,7 +1,6 @@
 package transport
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -114,23 +113,15 @@ func (t Websocket) Supports(r *http.Request) bool {
 }
 
 func (t Websocket) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecutor) {
-	trackedWriter := &websocketResponseWriter{ResponseWriter: w}
-	var adapterWriter http.ResponseWriter = trackedWriter
-	if hijacker, ok := w.(http.Hijacker); ok {
-		adapterWriter = &websocketHijackWriter{
-			websocketResponseWriter: trackedWriter,
-			hijacker:                hijacker,
-		}
-	}
-	ws, err := t.websocketImplementation().Accept(adapterWriter, r, WebsocketAcceptOptions{
+	ws, err := t.websocketImplementation().Accept(w, r, WebsocketAcceptOptions{
 		ResponseHeader: http.Header{},
 		Subprotocols:   supportedSubprotocols,
 	})
 	if err != nil {
+		// The adapter has written the HTTP response for this error, as
+		// coder/websocket and gorilla/websocket do. Writing another would send a
+		// second status and append gqlgen's JSON to the adapter's body (#3529).
 		log.Printf("unable to upgrade %T to websocket %s: ", w, err.Error())
-		if !trackedWriter.written {
-			SendErrorf(w, http.StatusInternalServerError, "unable to upgrade websocket: %s", err)
-		}
 		return
 	}
 
@@ -176,40 +167,6 @@ func (t Websocket) Do(w http.ResponseWriter, r *http.Request, exec graphql.Graph
 	}
 
 	conn.run()
-}
-
-// websocketResponseWriter records whether an adapter has already sent an HTTP response.
-// Unwrap keeps the underlying writer available to http.ResponseController.
-type websocketResponseWriter struct {
-	http.ResponseWriter
-	written bool
-}
-
-func (w *websocketResponseWriter) WriteHeader(code int) {
-	w.written = true
-	w.ResponseWriter.WriteHeader(code)
-}
-
-func (w *websocketResponseWriter) Write(p []byte) (int, error) {
-	w.written = true
-	return w.ResponseWriter.Write(p)
-}
-
-func (w *websocketResponseWriter) Unwrap() http.ResponseWriter {
-	return w.ResponseWriter
-}
-
-type websocketHijackWriter struct {
-	*websocketResponseWriter
-	hijacker http.Hijacker
-}
-
-func (w *websocketHijackWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
-	conn, buffer, err := w.hijacker.Hijack()
-	if err == nil {
-		w.written = true
-	}
-	return conn, buffer, err
 }
 
 func (t Websocket) websocketImplementation() WebsocketImplementation {

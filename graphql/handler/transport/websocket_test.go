@@ -1,11 +1,13 @@
 package transport_test
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -165,66 +167,132 @@ func TestWebsocket(t *testing.T) {
 	})
 }
 
-func TestWebsocketUpgradeErrorResponseIsNotOverwritten(t *testing.T) {
-	req := httptest.NewRequest(http.MethodPost, "http://example.com/graphql", http.NoBody)
-	req.Header.Set("Connection", "Upgrade")
-	req.Header.Set("Upgrade", "websocket")
+// acceptFunc is a WebsocketImplementation made from a function, for tests that
+// only need Accept to fail in a particular way.
+type acceptFunc func(http.ResponseWriter, *http.Request) (transport.WebsocketConn, error)
 
-	rec := httptest.NewRecorder()
-	transport.Websocket{}.Do(rec, req, nil)
-
-	assert.Equal(t, http.StatusMethodNotAllowed, rec.Code)
-	assert.Equal(
-		t,
-		"WebSocket protocol violation: handshake request method is not GET but \"POST\"\n",
-		rec.Body.String(),
-	)
-}
-
-type websocketAcceptError struct{}
-
-func (websocketAcceptError) Accept(
-	http.ResponseWriter,
-	*http.Request,
-	transport.WebsocketAcceptOptions,
-) (transport.WebsocketConn, error) {
-	return nil, errors.New("custom adapter failed")
-}
-
-func TestWebsocketUpgradeErrorResponseHasFallback(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "http://example.com/graphql", http.NoBody)
-	req.Header.Set("Connection", "Upgrade")
-	req.Header.Set("Upgrade", "websocket")
-
-	rec := httptest.NewRecorder()
-	transport.Websocket{Implementation: websocketAcceptError{}}.Do(rec, req, nil)
-
-	assert.Equal(t, http.StatusInternalServerError, rec.Code)
-	assert.JSONEq(t, `{"data":null,"errors":[`+
-		`{"message":"unable to upgrade websocket: custom adapter failed"}]}`, rec.Body.String())
-}
-
-type websocketAcceptErrorWithResponse struct{}
-
-func (websocketAcceptErrorWithResponse) Accept(
+func (f acceptFunc) Accept(
 	w http.ResponseWriter,
-	_ *http.Request,
+	r *http.Request,
 	_ transport.WebsocketAcceptOptions,
 ) (transport.WebsocketConn, error) {
-	http.Error(w, "custom adapter response", http.StatusBadGateway)
-	return nil, errors.New("custom adapter failed")
+	return f(w, r)
 }
 
-func TestWebsocketUpgradeErrorResponsePreservesCustomAdapterResponse(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "http://example.com/graphql", http.NoBody)
-	req.Header.Set("Connection", "Upgrade")
-	req.Header.Set("Upgrade", "websocket")
+func TestWebsocketUpgradeError(t *testing.T) {
+	errAccept := errors.New("custom adapter failed")
 
-	rec := httptest.NewRecorder()
-	transport.Websocket{Implementation: websocketAcceptErrorWithResponse{}}.Do(rec, req, nil)
+	for _, tc := range []struct {
+		name   string
+		method string
+		impl   transport.WebsocketImplementation // nil for the default
 
-	assert.Equal(t, http.StatusBadGateway, rec.Code)
-	assert.Equal(t, "custom adapter response\n", rec.Body.String())
+		wantCode        int
+		wantContentType string
+		wantBody        string
+		// skipBody skips wantBody for a response whose wording belongs to the
+		// websocket library, not to gqlgen.
+		skipBody bool
+	}{
+		{
+			name:            "library response is not overwritten",
+			method:          http.MethodPost,
+			wantCode:        http.StatusMethodNotAllowed,
+			wantContentType: "text/plain; charset=utf-8",
+			skipBody:        true,
+		},
+		{
+			name:   "adapter response is kept",
+			method: http.MethodGet,
+			impl: acceptFunc(func(w http.ResponseWriter, _ *http.Request) (transport.WebsocketConn, error) {
+				http.Error(w, "custom adapter response", http.StatusBadGateway)
+				return nil, errAccept
+			}),
+			wantCode:        http.StatusBadGateway,
+			wantContentType: "text/plain; charset=utf-8",
+			wantBody:        "custom adapter response\n",
+		},
+		{
+			// WebsocketImplementation documents this: the transport writes nothing.
+			name:   "adapter that writes nothing leaves the response unwritten",
+			method: http.MethodGet,
+			impl: acceptFunc(func(http.ResponseWriter, *http.Request) (transport.WebsocketConn, error) {
+				return nil, errAccept
+			}),
+			wantCode: http.StatusOK,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(tc.method, "http://example.com/graphql", http.NoBody)
+			req.Header.Set("Connection", "Upgrade")
+			req.Header.Set("Upgrade", "websocket")
+
+			rec := httptest.NewRecorder()
+			transport.Websocket{Implementation: tc.impl}.Do(rec, req, nil)
+
+			assert.Equal(t, tc.wantCode, rec.Code)
+			assert.Equal(t, tc.wantContentType, rec.Header().Get("Content-Type"))
+			assert.NotContains(t, rec.Body.String(), `"errors"`, "gqlgen wrote a second response")
+			if !tc.skipBody {
+				assert.Equal(t, tc.wantBody, rec.Body.String())
+			}
+		})
+	}
+}
+
+// ginStyleWriter behaves like gin's ResponseWriter: WriteHeader only records the
+// status, WriteHeaderNow sends it, and Hijack does not. coder/websocket calls
+// WriteHeaderNow to send the 101 before it hijacks (coder/websocket#166), so it
+// must still find that method on the writer the transport passes to Accept.
+type ginStyleWriter struct {
+	http.ResponseWriter
+
+	status int
+	sent   bool
+}
+
+func (w *ginStyleWriter) WriteHeader(code int) {
+	w.status = code
+}
+
+func (w *ginStyleWriter) WriteHeaderNow() {
+	if !w.sent {
+		w.sent = true
+		w.ResponseWriter.WriteHeader(w.status)
+	}
+}
+
+func (w *ginStyleWriter) Write(b []byte) (int, error) {
+	w.WriteHeaderNow()
+	return w.ResponseWriter.Write(b)
+}
+
+func (w *ginStyleWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	return http.NewResponseController(w.ResponseWriter).Hijack()
+}
+
+func TestWebsocketGinStyleWriter(t *testing.T) {
+	h := testserver.New()
+	h.AddTransport(transport.Websocket{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(&ginStyleWriter{ResponseWriter: w, status: http.StatusOK}, r)
+	}))
+	defer srv.Close()
+
+	// Not wsConnect, which waits forever: a writer that hides WriteHeaderNow
+	// leaves the handshake without a response.
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	conn, resp, err := coderws.Dial(ctx, strings.Replace(srv.URL, "http://", "ws://", 1), nil)
+	require.NoError(t, err)
+	if resp != nil && resp.Body != nil {
+		_ = resp.Body.Close()
+	}
+	c := &testWebsocketClient{conn: conn}
+	defer c.Close()
+
+	require.NoError(t, c.WriteJSON(&operationMessage{Type: connectionInitMsg}))
+	assert.Equal(t, connectionAckMsg, readOp(c).Type)
 }
 
 func TestWebsocketWithKeepAlive(t *testing.T) {
@@ -1542,10 +1610,6 @@ func (u *customWebsocketImplementation) Accept(
 	r *http.Request,
 	options transport.WebsocketAcceptOptions,
 ) (transport.WebsocketConn, error) {
-	if _, ok := w.(http.Hijacker); !ok {
-		return nil, errors.New("custom adapter requires http.Hijacker")
-	}
-
 	u.subprotocols = append([]string(nil), options.Subprotocols...)
 
 	for key, values := range options.ResponseHeader {

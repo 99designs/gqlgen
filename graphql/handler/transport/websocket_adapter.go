@@ -18,9 +18,12 @@ type WebsocketAcceptOptions struct {
 }
 
 // WebsocketImplementation accepts an HTTP request as a websocket connection.
-// Implementations may write an HTTP error response before returning an error.
-// If they return an error without writing a response, the transport sends a
-// JSON HTTP 500 fallback.
+//
+// Accept writes the HTTP response for every error it returns, as
+// coder/websocket's Accept and gorilla/websocket's Upgrade do; the transport
+// only logs the error. An implementation that returns an error without writing
+// a response leaves the response unwritten: with plain net/http the client gets
+// an empty 200, which it rejects as a failed handshake without learning why.
 type WebsocketImplementation interface {
 	Accept(
 		w http.ResponseWriter,

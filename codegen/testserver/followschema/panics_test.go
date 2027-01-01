@@ -59,7 +59,7 @@ func TestPanics(t *testing.T) {
 		require.EqualError(
 			t,
 			err,
-			"[{\"message\":\"presented: input: panics.argUnmarshal panic: BOOM\",\"path\":[\"panics\",\"argUnmarshal\"]}]",
+			"[{\"message\":\"presented: input:1:18: panics.argUnmarshal panic: BOOM\",\"path\":[\"panics\",\"argUnmarshal\"]}]",
 		)
 	})
 
@@ -70,7 +70,7 @@ func TestPanics(t *testing.T) {
 		require.EqualError(
 			t,
 			err,
-			"[{\"message\":\"presented: input: panics.fieldFuncMarshal panic: BOOM\",\"path\":[\"panics\",\"fieldFuncMarshal\"]}]",
+			"[{\"message\":\"presented: input:1:18: panics.fieldFuncMarshal panic: BOOM\",\"path\":[\"panics\",\"fieldFuncMarshal\"]}]",
 		)
 	})
 

@@ -52,7 +52,7 @@ func TestErrorInsideMutationArgument(t *testing.T) {
 		require.EqualError(
 			t,
 			err,
-			`[{"message":"invalid email format","path":["updateSomething","input","nesting","field"]}]`,
+			`[{"message":"invalid email format","path":["updateSomething","input","nesting","field"],"locations":[{"line":1,"column":48}]}]`,
 		)
 	})
 }

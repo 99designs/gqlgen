@@ -176,7 +176,7 @@ func TestIntegration(t *testing.T) {
 				require.EqualError(
 					t,
 					err,
-					`[{"message":"2147483648 overflows signed 32-bit integer","path":["echoIntToInt","n"]}]`,
+					`[{"message":"2147483648 overflows signed 32-bit integer","path":["echoIntToInt","n"],"locations":[{"line":1,"column":9}]}]`,
 				)
 				require.Equal(t, 0, resp.EchoIntToInt)
 				return

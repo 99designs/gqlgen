@@ -68,10 +68,11 @@ func ErrorOnPath(ctx context.Context, err error) error {
 }
 
 // AddFieldLocationToError records the source location of the current field as
-// the place a resolver error occurred, for errors that do not already carry
-// one. Called from resolveField after a resolver returns an error, it ensures
-// resolver errors include the locations field as required by the GraphQL spec
-// (https://spec.graphql.org/October2021/#sec-Errors).
+// the place an error occurred, for errors that do not already carry one, so
+// the error includes the locations entry the GraphQL spec recommends
+// (https://spec.graphql.org/October2021/#sec-Errors). AddError already does
+// this for the errors it adds, so call it only for an error that is passed on
+// in another way.
 //
 // Like ErrorOnPath, it never modifies err: a *gqlerror.Error inside err is
 // left as is and the location is applied by DefaultErrorPresenter. A
@@ -82,32 +83,65 @@ func AddFieldLocationToError(ctx context.Context, err error) error {
 	if err == nil {
 		return nil
 	}
-
-	fc := GetFieldContext(ctx)
-	if fc == nil || fc.Field.Position == nil {
+	locations := fieldLocations(ctx)
+	if locations == nil {
 		return err
 	}
-	pos := fc.Field.Position
-	if pos.Line == 0 {
-		return err
-	}
-
-	loc := gqlerror.Location{Line: pos.Line, Column: pos.Column}
-
 	if list, ok := err.(gqlerror.List); ok {
-		return positionList(list, nil, []gqlerror.Location{loc})
+		return positionList(list, nil, locations)
 	}
 	if gqlErr, ok := errors.AsType[*gqlerror.Error](err); ok {
 		if gqlErr.Locations != nil || recorded(err).locations != nil {
 			return err
 		}
-		return withOccurrence(err, nil, []gqlerror.Location{loc})
+		return withOccurrence(err, nil, locations)
 	}
-
-	// Wrap non-gqlerror errors
 	wrapped := gqlerror.WrapPath(GetPath(ctx), err)
-	wrapped.Locations = []gqlerror.Location{loc}
+	wrapped.Locations = locations
 	return wrapped
+}
+
+// fieldLocations returns the source location of the current field, or nil
+// outside a field or for a field without a position. Inside an element of a
+// list, whose context has no field, it is the location of the list's field,
+// as in graphql-js.
+func fieldLocations(ctx context.Context) []gqlerror.Location {
+	fc := GetFieldContext(ctx)
+	for fc != nil && fc.Field.Field == nil {
+		fc = fc.Parent
+	}
+	if fc == nil || fc.Field.Position == nil || fc.Field.Position.Line == 0 {
+		return nil
+	}
+	return []gqlerror.Location{{Line: fc.Field.Position.Line, Column: fc.Field.Position.Column}}
+}
+
+// atField records the current path and the current field's location as the
+// place err occurred, for errors that do not already carry them: ErrorOnPath
+// and AddFieldLocationToError in one step, so err is wrapped at most once and
+// not at all when it lacks neither. Outside a field it is ErrorOnPath.
+func atField(ctx context.Context, err error) error {
+	locations := fieldLocations(ctx)
+	if locations == nil {
+		return ErrorOnPath(ctx, err)
+	}
+	path := GetPath(ctx)
+	if list, ok := err.(gqlerror.List); ok {
+		return positionList(list, path, locations)
+	}
+	gqlErr, ok := errors.AsType[*gqlerror.Error](err)
+	if !ok {
+		wrapped := gqlerror.WrapPath(path, err)
+		wrapped.Locations = locations
+		return wrapped
+	}
+	occ := recorded(err)
+	needsPath := gqlErr.Path == nil && occ.path == nil && path != nil
+	needsLocations := gqlErr.Locations == nil && occ.locations == nil
+	if !needsPath && !needsLocations {
+		return err
+	}
+	return withOccurrence(err, path, locations)
 }
 
 // occurrence records where in the response an error occurred without

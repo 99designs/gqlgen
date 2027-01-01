@@ -30,7 +30,7 @@ func TestErrorLocations(t *testing.T) {
 			name:  "panic",
 			query: `{ panicking }`,
 			want: `{"data":{"panicking":null},"errors":[
-				{"message":"internal system error","path":["panicking"]}]}`,
+				{"message":"internal system error","path":["panicking"],"locations":[{"line":1,"column":3}]}]}`,
 		},
 		{
 			name:  "directive without an implementation",

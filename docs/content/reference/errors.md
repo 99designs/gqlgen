@@ -47,20 +47,25 @@ func (r Query) DoThings(ctx context.Context) (bool, error) {
 }
 ```
 
-They will be returned in the same order in the response, eg:
+They will be returned in the same order in the response. For the query `{ todo }`:
 ```json
 {
   "data": {
     "todo": null
   },
   "errors": [
-    { "message": "Error 1", "path": [ "todo" ] },
-    { "message": "zzzzzt", "path": [ "todo" ] },
-    { "message": "A descriptive error message", "path": [ "todo" ], "extensions": { "code": "10-4" } },
-    { "message": "BOOM! Headshot", "path": [ "todo" ] }
+    { "message": "Error 1", "locations": [ { "line": 1, "column": 3 } ], "path": [ "todo" ] },
+    { "message": "zzzzzt", "locations": [ { "line": 1, "column": 3 } ], "path": [ "todo" ] },
+    { "message": "A descriptive error message", "locations": [ { "line": 1, "column": 3 } ], "path": [ "todo" ], "extensions": { "code": "10-4" } },
+    { "message": "BOOM! Headshot", "locations": [ { "line": 1, "column": 3 } ], "path": [ "todo" ] }
   ]
 }
 ```
+
+An error that a resolver returns or adds gets the path of its field and the
+field's `locations`, where the field is in the query, unless the error sets
+its own. An error for an element of a list gets the location of the list's
+field.
 
 or you can simply return multiple errors
 
@@ -100,16 +105,16 @@ func (r Query) DoThingsReturnMultipleErrors(ctx context.Context) (bool, error) {
 }
 ```
 
-They will be returned in the same order in the response, eg:
+They will be returned in the same order in the response. For the query `{ todo }`:
 ```json
 {
   "data": {
     "todo": null
   },
   "errors": [
-    { "message": "some validation failed", "path": [ "todo" ] },
-    { "message": "invalid value: invalid", "path": [ "todo" ] },
-    { "message": "A descriptive error message", "path": [ "todo" ], "extensions": { "code": "10-4" } },
+    { "message": "some validation failed", "locations": [ { "line": 1, "column": 3 } ], "path": [ "todo" ] },
+    { "message": "invalid value: invalid", "locations": [ { "line": 1, "column": 3 } ], "path": [ "todo" ] },
+    { "message": "A descriptive error message", "locations": [ { "line": 1, "column": 3 } ], "path": [ "todo" ], "extensions": { "code": "10-4" } }
   ]
 }
 ```

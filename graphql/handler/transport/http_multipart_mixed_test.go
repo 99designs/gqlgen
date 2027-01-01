@@ -17,6 +17,51 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler/transport"
 )
 
+func TestMultipartMixedSupportsAccept(t *testing.T) {
+	tests := []struct {
+		name   string
+		accept []string
+		want   bool
+	}{
+		{name: "bare", accept: []string{"multipart/mixed"}, want: true},
+		{
+			name:   "Apollo Client defer request",
+			accept: []string{"multipart/mixed;deferSpec=20220824,application/json"},
+			want:   true,
+		},
+		{
+			name:   "subscription spec parameter",
+			accept: []string{"multipart/mixed;subscriptionSpec=1.0, application/json"},
+			want:   true,
+		},
+		{name: "mixed case", accept: []string{"Multipart/Mixed"}, want: true},
+		{
+			name:   "second field line",
+			accept: []string{"application/json", "multipart/mixed"},
+			want:   true,
+		},
+		{name: "no Accept", accept: nil, want: false},
+		{
+			name:   "zero weight is not acceptable",
+			accept: []string{"multipart/mixed;deferSpec=20220824;q=0, application/json"},
+			want:   false,
+		},
+		{name: "other multipart subtype", accept: []string{"multipart/form-data"}, want: false},
+		{name: "subtype wildcard", accept: []string{"multipart/*"}, want: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/graphql", http.NoBody)
+			req.Header.Set("Content-Type", "application/json")
+			for _, accept := range tc.accept {
+				req.Header.Add("Accept", accept)
+			}
+
+			assert.Equal(t, tc.want, transport.MultipartMixed{}.Supports(req))
+		})
+	}
+}
+
 func TestMultipartMixed(t *testing.T) {
 	initialize := func() *testserver.TestServer {
 		h := testserver.New()

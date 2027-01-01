@@ -2,6 +2,7 @@ package transport
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -52,6 +53,46 @@ func determineResponseContentType(
 	}
 
 	return acceptApplicationGraphqlResponseJson
+}
+
+// acceptsMediaType reports whether the Accept header, given as all of its field
+// lines, lists mediaType with a weight above zero. mediaType must be a lowercase
+// type/subtype literal such as "text/event-stream".
+//
+// Type and subtype match in any letter case (RFC 9110 section 8.3.1), and every
+// field line counts, because a client may split Accept across several (RFC 9110
+// section 5.3). An entry weighted q=0 means "not acceptable" (RFC 9110 section
+// 12.4.2), so it does not count. Wildcards such as */* deliberately do not match:
+// a streaming transport must be asked for by name, or every client that sends
+// */* would be routed to it ahead of POST.
+func acceptsMediaType(accept []string, mediaType string) bool {
+	for _, line := range accept {
+		for entry := range strings.SplitSeq(line, ",") {
+			// Comparing with the one wanted literal, instead of calling
+			// parseMediaType, allocates nothing. Supports runs on every request.
+			typ, params, _ := strings.Cut(entry, ";")
+			if strings.EqualFold(strings.TrimSpace(typ), mediaType) && !weightIsZero(params) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// weightIsZero reports whether the parameters of one Accept entry, the text
+// after its first ";", carry a q weight of zero or less. The first q parameter
+// decides. An entry with no q, or a q that is not a number, keeps the default
+// weight of 1, as Supports treated every entry before weights were read.
+func weightIsZero(params string) bool {
+	for param := range strings.SplitSeq(params, ";") {
+		name, value, _ := strings.Cut(param, "=")
+		if !strings.EqualFold(strings.TrimSpace(name), "q") {
+			continue
+		}
+		q, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+		return err == nil && q <= 0
+	}
+	return false
 }
 
 // writeResponseHeaders writes the configured response headers and exactly one

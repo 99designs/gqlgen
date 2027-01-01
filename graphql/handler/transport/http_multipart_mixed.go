@@ -7,7 +7,6 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -30,10 +29,11 @@ type MultipartMixed struct {
 
 var _ graphql.Transport = MultipartMixed{}
 
-// Supports checks if the request supports the multipart/mixed spec
-// Might be worth check the spec required, but Apollo Client mislabel the spec in the headers.
+// Supports reports whether r is a JSON POST whose Accept header asks for
+// multipart/mixed; see acceptsMediaType for how Accept is matched. It ignores
+// the deferSpec parameter, because Apollo Client mislabels the spec it wants.
 func (t MultipartMixed) Supports(r *http.Request) bool {
-	if !strings.Contains(r.Header.Get("Accept"), "multipart/mixed") {
+	if !acceptsMediaType(r.Header.Values("Accept"), "multipart/mixed") {
 		return false
 	}
 	mediaType, err := parseMediaType(r.Header.Get("Content-Type"))

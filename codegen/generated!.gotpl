@@ -18,10 +18,11 @@
 {{ reserveImport "github.com/99designs/gqlgen/graphql/introspection" }}
 
 {{ range $object := .Objects -}}
-	{{ if $object.HasResolvers }}
+	{{ if $object.HasResolversIn $.SchemaDirectory }}
 		type {{ucFirst $object.Name}}Resolver interface {
 		{{ range $field := $object.Fields -}}
-			{{- if $field.IsBatch }}
+			{{- if ne $field.SchemaDirectory $.SchemaDirectory }}
+			{{- else if $field.IsBatch }}
 				{{- $field.GoFieldName}}{{ $field.ShortBatchResolverDeclaration }}
 			{{- else if $field.IsResolver }}
 				{{- $field.GoFieldName}}{{ $field.ShortResolverDeclaration }}
@@ -32,10 +33,11 @@
 {{- end }}
 
 {{ range $object := .Inputs -}}
-	{{ if $object.HasResolvers }}
+	{{ if $object.HasResolversIn $.SchemaDirectory }}
 		type {{$object.Name}}Resolver interface {
 		{{ range $field := $object.Fields -}}
-			{{- if $field.IsResolver }}
+			{{- if ne $field.SchemaDirectory $.SchemaDirectory }}
+			{{- else if $field.IsResolver }}
 				{{- $field.GoFieldName}}{{ $field.ShortResolverDeclaration }}
 			{{- end }}
 		{{ end }}

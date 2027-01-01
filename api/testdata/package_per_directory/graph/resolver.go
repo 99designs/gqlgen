@@ -1,5 +1,3 @@
 package graph
 
-type Resolver struct {
-	DirectoryResolvers
-}
+type Resolver struct{}

@@ -257,11 +257,14 @@ graph/
     schema.graphqls
     todo/todo.graphqls
     user/user.graphqls
-  resolver.go                 # yours, embeds DirectoryResolvers
-  directory_resolvers.go      # generated, calls the packages below
+  generated/
+    generated.go
+    todo/resolvers.generated.go   # generated, the resolver interfaces of todo
+    user/resolvers.generated.go
+  resolver.go                     # yours, the dependencies of the root resolvers
   schema.resolvers.go
   todo/
-    resolver.go               # yours, the dependencies of the todo resolvers
+    resolver.go                   # yours, the dependencies of the todo resolvers
     todo.resolvers.go
   user/
     resolver.go
@@ -272,58 +275,61 @@ The schema root is the deepest directory that contains all of your `schema` patt
 directories belong to the first directory below the root. Resolvers for files in the root itself, and for
 schemas that plugins add, stay in the root package.
 
-A type can have fields in more than one directory. Each package then has a resolver type for its own
-fields, and the root package connects them.
+Each directory package implements the interfaces in its package below the exec package. It does not
+import the exec package, so a change in the schema of one directory does not compile the resolvers of the
+others again. A type can have fields in more than one directory: each package then implements the fields
+of its own directory.
 
-Each package has its own `Resolver` for its dependencies. Set them through the root resolver:
+The exec package takes the resolver of each package in a `Resolvers` struct. Set one for each directory
+where you create the server:
 
 ```go
-resolver := &graph.Resolver{
-	DirectoryResolvers: graph.DirectoryResolvers{
-		User: user.Resolver{Users: userStore},
+srv := handler.New(generated.NewExecutableSchema(generated.Config{
+	Resolvers: generated.Resolvers{
+		ResolverRoot: &graph.Resolver{},
+		Todo:         &todo.Resolver{Todos: todoStore},
+		User:         &user.Resolver{Users: userStore},
 	},
-}
+}))
 ```
 
-Keep the generated code and the models in packages of their own, as shown above. The models, and the types
-that you bind with `models` or `@goModel`, must not be in the root resolver package. If the generated code is
-there, most of the speedup is lost.
+`NewExecutableSchema` panics if the resolver of a directory is missing. After you add or rename a schema
+directory, add or rename its field here too.
 
-The option does not work with `resolver_template`, `preserve_resolver` or an unexported resolver `type`. In the
-root package, the file `directory_resolvers.go` and the type `DirectoryResolvers` belong to gqlgen. Keep
-`directory_resolvers.go` when you rename a schema directory: it records the old package that the resolvers
-move out of.
+Types that the resolvers of a directory use must not be in the exec package or in the root resolver
+package, because the package of interfaces would then import a package that imports it. Keep the models
+in a package of their own, as shown above.
+
+The option does not work with `resolver_template`, `preserve_resolver` or an unexported resolver `type`.
 
 ### Turning it on in an existing project
 
 1. Commit your work, because `gqlgen generate` is going to move code.
-2. Set `package_per_directory: true` and embed `DirectoryResolvers` in your root resolver:
-
-   ```go
-   type Resolver struct {
-   	DirectoryResolvers
-   }
-   ```
-
-3. Run `gqlgen generate`. It moves each resolver, with its comments and imports, to the package of its
-   directory. Other code in your resolver files stays where it is. If a resolver cannot move safely, for
-   example out of a file with cgo or a build constraint, you get an error and no resolver moves.
-   If a resolver file needs a build tag, set it in `go_build_tags` first. Without it, `gqlgen generate` does
-   not see the file.
-4. Fix the compile errors that `gqlgen generate` reports after the move. Resolvers that use fields of the
-   root `Resolver`, or helper functions of the root package, need those in their new package.
+2. Set `package_per_directory: true` and run `gqlgen generate`. It moves each resolver, with its comments
+   and imports, to the package of its directory. Other code in your resolver files stays where it is. If a
+   resolver cannot move safely, for example out of a file with cgo or a build constraint, you get an error
+   and no resolver moves. If a resolver file needs a build tag, set it in `go_build_tags` first. Without
+   it, `gqlgen generate` does not see the file.
+3. Set the resolver of each directory in `generated.Resolvers`, as shown above.
+4. Fix the compile errors that are left after the move. Resolvers that use fields of the root `Resolver`,
+   or helper functions of the root package, need those in their new package.
 5. Move code that stayed in a `*.resolvers.go` file of the root package to a file with another name. gqlgen
    can generate that file again, and then it does not keep other code.
 
+When you rename a schema directory, `gqlgen generate` moves the resolvers from the package of the old
+name, which it finds by its import of the old interfaces.
+
 ### Turning it off
 
-`gqlgen generate` does not move resolvers back into the root package. It stops with an error while
-`directory_resolvers.go` is still there. If you can, revert the commit that turned the option on. Otherwise:
+`gqlgen generate` does not move resolvers back into the root package. It stops with an error while a
+package below the root resolver package imports the resolver interfaces. If you can, revert the commit
+that turned the option on. Otherwise:
 
-1. Remove `package_per_directory`, delete `directory_resolvers.go`, and remove `DirectoryResolvers` from
-   your root resolver.
-2. Run `gqlgen generate`. The root package gets a new resolver for each field, with `panic` as its body.
-3. Copy your code from the directory packages into these resolvers, then delete the directory packages.
+1. Remove `package_per_directory`, and pass the root resolver itself as `Resolvers` again.
+2. Copy your code out of the directory packages, then delete them and their interface packages below the
+   exec package.
+3. Run `gqlgen generate`. The root package gets a new resolver for each field, with `panic` as its body.
+   Paste your code into these resolvers.
 
 ## Batch resolvers
 

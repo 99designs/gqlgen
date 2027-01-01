@@ -41,6 +41,13 @@ type Data struct {
 	AugmentedSources []AugmentedSource
 	Plugins          []any
 
+	// ResolverDirectories has the schema directories that package_per_directory generates
+	// resolver packages for.
+	ResolverDirectories []*ResolverDirectory
+	// SchemaDirectory is the directory whose resolver interfaces a template renders, or "" for
+	// the exec package.
+	SchemaDirectory string
+
 	// allBatchFieldTypes is the schema-wide result of collectBatchFieldTypes. Like
 	// AllDirectives it is set when a schema is split into one Data instance per schema
 	// file, because each instance then holds only the objects declared in its own file
@@ -536,6 +543,11 @@ func BuildData(cfg *config.Config, plugins ...any) (*Data, error) {
 	sort.Slice(s.Inputs, func(i, j int) bool {
 		return s.Inputs[i].Name < s.Inputs[j].Name
 	})
+
+	s.ResolverDirectories, err = linkResolverDirectories(cfg, slices.Concat(s.Objects, s.Inputs))
+	if err != nil {
+		return nil, err
+	}
 
 	if b.Binder.SawInvalid {
 		// if we have a syntax error, show it

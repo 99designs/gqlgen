@@ -5,7 +5,7 @@
 	)
 {{ end }}
 
-type executableSchema graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot]
+type executableSchema graphql.ExecutableSchemaState[{{ .ResolversType }}, DirectiveRoot, ComplexityRoot]
 
 func (e *executableSchema) Schema() *ast.Schema {
 	if e.SchemaData != nil {
@@ -204,7 +204,7 @@ func (e *executableSchema) ExecWithEventContext(ctx context.Context) graphql.Res
 {{- end }}
 
 type executionContext struct {
-	*graphql.ExecutionContextState[ResolverRoot, DirectiveRoot, ComplexityRoot]
+	*graphql.ExecutionContextState[{{ .ResolversType }}, DirectiveRoot, ComplexityRoot]
 }
 
 func newExecutionContext(
@@ -213,9 +213,9 @@ func newExecutionContext(
 	deferredResults chan graphql.DeferredResult,
 ) *executionContext {
 	return &executionContext{
-		ExecutionContextState: graphql.NewExecutionContextState[ResolverRoot, DirectiveRoot, ComplexityRoot](
+		ExecutionContextState: graphql.NewExecutionContextState[{{ .ResolversType }}, DirectiveRoot, ComplexityRoot](
 			opCtx,
-			(*graphql.ExecutableSchemaState[ResolverRoot, DirectiveRoot, ComplexityRoot])(execSchema),
+			(*graphql.ExecutableSchemaState[{{ .ResolversType }}, DirectiveRoot, ComplexityRoot])(execSchema),
 			parsedSchema,
 			deferredResults,
 		),

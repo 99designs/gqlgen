@@ -103,13 +103,6 @@ func warnIgnoredFiles(pkg *packages.Package) {
 	}
 }
 
-// Ignore makes the Rewriter act as if the package had no file with this base name.
-func (r *Rewriter) Ignore(basename string) {
-	r.pkg.Syntax = slices.DeleteFunc(r.pkg.Syntax, func(f *ast.File) bool {
-		return filepath.Base(r.pkg.Fset.Position(f.Pos()).Filename) == basename
-	})
-}
-
 func (r *Rewriter) getSource(start, end token.Pos) string {
 	startPos := r.pkg.Fset.Position(start)
 	endPos := r.pkg.Fset.Position(end)
@@ -168,6 +161,16 @@ func (r *Rewriter) GetStruct(name string) *ast.StructType {
 		}
 	}
 	return nil
+}
+
+// MethodSource returns the source of the method from its func keyword to its closing brace, or
+// "" if the package has no such method. Unlike GetPrevDecl it does not mark the method as copied.
+func (r *Rewriter) MethodSource(structname, methodname string) string {
+	d := r.findMethod(structname, methodname)
+	if d == nil {
+		return ""
+	}
+	return r.getSource(d.Pos(), d.End())
 }
 
 // MethodFilename returns the file that declares the method, or "" if the package has no such
@@ -327,8 +330,8 @@ func (r *Rewriter) MarkStructCopied(name string) {
 	}
 }
 
-// MarkConstructorCopied marks the struct and the generated method that returns it. Another method
-// with the same name belongs to the user.
+// MarkConstructorCopied marks the generated method that returns the struct. Another method with
+// the same name belongs to the user.
 func (r *Rewriter) MarkConstructorCopied(receiver, name, structname string) {
 	for _, f := range r.pkg.Syntax {
 		for _, d := range f.Decls {
@@ -339,7 +342,6 @@ func (r *Rewriter) MarkConstructorCopied(receiver, name, structname string) {
 			body := strings.TrimSpace(r.getSource(d.Body.Pos()+1, d.Body.End()-1))
 			if body == "return &"+structname+"{r}" {
 				r.copied[d] = true
-				r.MarkStructCopied(structname)
 			}
 		}
 	}

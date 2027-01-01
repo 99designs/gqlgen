@@ -133,7 +133,7 @@
           "default": false
         },
         "package_per_directory": {
-          "description": "Generate the resolvers of each directory below the schema root into a Go package of their own. Needs layout: follow-schema, and the models in a different package than the resolvers.",
+          "description": "Generate the resolvers of each directory below the schema root into a Go package of their own, and their interfaces into a package below the exec package. The exec Config then takes a Resolvers struct with the resolver of each directory. Needs layout: follow-schema.",
           "type": "boolean",
           "default": false
         },

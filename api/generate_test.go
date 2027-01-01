@@ -457,7 +457,7 @@ func TestValidateModules(t *testing.T) {
 				},
 				GoBuildTags: tt.tags,
 			}
-			err := validate(cfg)
+			err := validate(cfg, nil)
 			if tt.wantErr == "" {
 				require.NoError(t, err)
 				return

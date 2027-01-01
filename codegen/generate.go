@@ -1,9 +1,12 @@
 package codegen
 
 import (
+	"bytes"
 	"embed"
 	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -18,6 +21,9 @@ var rootTemplateFS embed.FS
 
 //go:embed args.gotpl field.gotpl input.gotpl interface.gotpl object.gotpl type.gotpl generated!.gotpl directives_.gotpl
 var schemaTemplateFS embed.FS
+
+//go:embed generated!.gotpl resolver_directory.gotpl
+var resolverDirectoryTemplateFS embed.FS
 
 //go:embed api!.gotpl internal!.gotpl args.gotpl field.gotpl input.gotpl interface.gotpl object.gotpl type.gotpl generated!.gotpl directives_.gotpl
 var singleFileTemplateFS embed.FS
@@ -244,6 +250,107 @@ func addReferencedTypes(data *Data, builds *map[string]*Data) error {
 		}
 
 		build.ReferencedTypes[k] = rt
+	}
+	return nil
+}
+
+// resolverInterfacesFile is the file in the package of a schema directory that declares its
+// resolver interfaces.
+const resolverInterfacesFile = "resolvers.generated.go"
+
+// GenerateResolverInterfaces writes the package of resolver interfaces for each schema directory
+// of package_per_directory, and removes the ones of directories that have no resolvers now. It
+// has to run before the plugins, because the resolver packages that resolvergen writes import
+// these packages.
+func GenerateResolverInterfaces(data *Data) error {
+	if !data.Config.Resolver.PackagePerDirectory {
+		return nil
+	}
+	current := map[string]bool{}
+	for _, dir := range data.ResolverDirectories {
+		filename := filepath.Join(dir.Dir, resolverInterfacesFile)
+		if err := checkOnlyFile(dir.Dir, resolverInterfacesFile); err != nil {
+			return fmt.Errorf(
+				"package_per_directory cannot generate the resolver interfaces of the schema "+
+					"directory %s: %w",
+				dir.Name, err,
+			)
+		}
+		build := *data
+		build.SchemaDirectory = dir.Name
+		err := templates.Render(templates.Options{
+			PackageName:     dir.Package,
+			Filename:        filename,
+			Data:            &build,
+			GeneratedHeader: true,
+			Packages:        data.Config.Packages,
+			TemplateFS:      resolverDirectoryTemplateFS,
+			PruneOptions:    data.Config.GetPruneOptions(),
+		})
+		if err != nil {
+			return err
+		}
+		current[dir.Dir] = true
+	}
+	return removeStaleResolverInterfaces(data.Config.Exec.Dir(), current)
+}
+
+// checkOnlyFile returns an error if the directory has a Go file other than the named one, because
+// a generated package would then be mixed with code that gqlgen did not write.
+func checkOnlyFile(dir, name string) error {
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		if entry.Name() != name && strings.HasSuffix(entry.Name(), ".go") {
+			return fmt.Errorf("%s has %s, which gqlgen did not generate", dir, entry.Name())
+		}
+	}
+	return nil
+}
+
+// removeStaleResolverInterfaces removes the generated resolver interfaces in the directories below
+// execDir that are not current, and each directory that is empty then.
+func removeStaleResolverInterfaces(execDir string, current map[string]bool) error {
+	entries, err := os.ReadDir(execDir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		dir := filepath.Join(execDir, entry.Name())
+		if !entry.IsDir() || current[dir] {
+			continue
+		}
+		filename := filepath.Join(dir, resolverInterfacesFile)
+		content, err := os.ReadFile(filename)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if !bytes.HasPrefix(content, []byte(templates.GeneratedCodeHeader)) {
+			continue
+		}
+		if err := os.Remove(filename); err != nil {
+			return err
+		}
+		left, err := os.ReadDir(dir)
+		if err != nil {
+			return err
+		}
+		if len(left) == 0 {
+			if err := os.Remove(dir); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

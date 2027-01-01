@@ -135,11 +135,6 @@ func TestPackagePerDirectoryCheck(t *testing.T) {
 			},
 			wantErr: "exported resolver type",
 		},
-		"models in the resolver package": {
-			resolver: ResolverConfig{Layout: LayoutFollowSchema, DirName: "graph"},
-			model:    PackageConfig{Filename: "graph/models_gen.go"},
-			wantErr:  "models in a different package",
-		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

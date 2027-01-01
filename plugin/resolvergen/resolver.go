@@ -152,14 +152,13 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 	copy(objects, data.Objects)
 	copy(objects[len(data.Objects):], data.Inputs)
 
-	pkgs, err := newResolverPackages(data.Config, objects)
+	pkgs, err := newResolverPackages(data.Config, data.ResolverDirectories)
 	if err != nil {
 		return err
 	}
 
 	files := map[string]*File{}
-	fileFor := func(source string) *File {
-		pkg := pkgs.forSource(source)
+	fileFor := func(pkg *resolverPackage, source string) *File {
 		fnCase := gqlToResolverName(pkg.dir, source, data.Config.Resolver.FilenameTemplate)
 		fn := strings.ToLower(fnCase)
 		if files[fn] == nil {
@@ -170,28 +169,23 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 		}
 		return files[fn]
 	}
-	directoryResolvers := &File{
-		name: filepath.Join(pkgs.root.dir, directoryResolversFile),
-		pkg:  pkgs.root,
-	}
 
 	var allImports []string
 	for _, o := range objects {
 		structName := templates.LcFirst(o.Name) + templates.UcFirst(data.Config.Resolver.Type)
-		if o.HasResolvers() {
-			rootFile := directoryResolvers
-			if pkgs.isRootSource(o.Position.Src.Name) {
-				rootFile = fileFor(o.Position.Src.Name)
-			}
-			rootFile.Objects = append(rootFile.Objects, o)
-		}
-		declaredIn := map[*resolverPackage]bool{pkgs.root: true}
+		// Each package with a resolver of the object declares the object, in the object's own
+		// schema file if that belongs to the package.
+		declaredIn := map[*resolverPackage]bool{}
 		for _, f := range o.Fields {
 			if !f.IsResolver {
 				continue
 			}
-			file := fileFor(f.Position.Src.Name)
-			previous, movedFrom := pkgs.implementation(file, structName, f.GoFieldName)
+			pkg := pkgs.forField(f)
+			file := fileFor(pkg, f.Position.Src.Name)
+			previous, movedFrom, err := pkgs.implementation(file, structName, f.GoFieldName)
+			if err != nil {
+				return err
+			}
 			rewriter := previous.rewriter
 			if movedFrom != "" {
 				if err := rewriter.CheckMovable(movedFrom); err != nil {
@@ -232,37 +226,30 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 			}
 			file.Resolvers = append(file.Resolvers, &resolver)
 
-			if file.pkg != pkgs.root {
-				directoryResolvers.Resolvers = append(
-					directoryResolvers.Resolvers,
-					pkgs.forward(file.pkg, o, f),
-				)
-			}
-			if !declaredIn[file.pkg] {
-				declaredIn[file.pkg] = true
-				if pkgs.forSource(o.Position.Src.Name) == file.pkg {
-					file = fileFor(o.Position.Src.Name)
+			if !declaredIn[pkg] {
+				declaredIn[pkg] = true
+				if pkgs.forSource(o.Position.Src.Name) == pkg {
+					file = fileFor(pkg, o.Position.Src.Name)
 				}
-				file.Objects = append(file.Objects, file.pkg.localObject(o, structName))
+				file.Objects = append(file.Objects, pkg.object(o))
 			}
 		}
 		if o.HasResolvers() {
 			caser := cases.Title(language.English, cases.NoLower)
 			for _, pkg := range pkgs.sources() {
-				// Methods that stay in a package without a new declaration still need the old one.
-				if !declaredIn[pkg] && pkg.rewriter.HasUncopiedMethods(structName) {
-					continue
-				}
 				if data.Config.Resolver.PackagePerDirectory {
 					pkg.rewriter.MarkConstructorCopied(
 						data.Config.Resolver.Type,
 						templates.UcFirst(o.Name),
 						structName,
 					)
-					continue
+				} else {
+					pkg.rewriter.GetMethodBody(data.Config.Resolver.Type, caser.String(o.Name))
 				}
-				pkg.rewriter.MarkStructCopied(structName)
-				pkg.rewriter.GetMethodBody(data.Config.Resolver.Type, caser.String(o.Name))
+				// Methods that stay in a package without a new declaration still need the old one.
+				if declaredIn[pkg] || !pkg.rewriter.HasUncopiedMethods(structName) {
+					pkg.rewriter.MarkStructCopied(structName)
+				}
 			}
 		}
 	}
@@ -280,12 +267,6 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 
 	var withoutMoved map[string]string
 	if data.Config.Resolver.PackagePerDirectory {
-		if files[strings.ToLower(directoryResolvers.name)] != nil {
-			return fmt.Errorf(
-				"package_per_directory generates %s, rename the schema file with that name",
-				directoryResolvers.name,
-			)
-		}
 		withoutMoved, err = pkgs.withoutMoved(func(filename string) bool {
 			return files[strings.ToLower(filename)] != nil
 		})
@@ -346,19 +327,12 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 		if err := writeOrRemove(withoutMoved); err != nil {
 			return err
 		}
-		if err := pkgs.generateRoot(directoryResolvers); err != nil {
-			return err
-		}
 	}
 
 	for _, pkg := range pkgs.all {
 		filename := filepath.Join(pkg.dir, filepath.Base(data.Config.Resolver.Filename))
-		resolverTypeTemplate := `type {{.}} struct {}`
 		if pkg == pkgs.root {
 			filename = data.Config.Resolver.Filename
-			if data.Config.Resolver.PackagePerDirectory {
-				resolverTypeTemplate = `type {{.}} struct { ` + directoryResolversType + ` }`
-			}
 		}
 		if fileExists(filename) || data.Config.Resolver.PackagePerDirectory &&
 			pkg.rewriter.GetStruct(data.Config.Resolver.Type) != nil {
@@ -371,7 +345,7 @@ func (m *Plugin) generatePerSchema(data *codegen.Data) error {
 				//
 				// It serves as dependency injection for your app, add any dependencies you require
 				// here.`,
-			Template:     resolverTypeTemplate,
+			Template:     `type {{.}} struct {}`,
 			Filename:     filename,
 			Data:         data.Config.Resolver.Type,
 			Packages:     data.Config.Packages,

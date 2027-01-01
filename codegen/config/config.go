@@ -925,13 +925,6 @@ func (c *Config) check() error {
 			return errors.New("federation and exec must be in the same package")
 		}
 	}
-	if c.Resolver.PackagePerDirectory && c.Model.IsDefined() &&
-		c.Model.ImportPath() == c.Resolver.ImportPath() {
-		return errors.New(
-			"package_per_directory needs the models in a different package than the resolvers, " +
-				"because the resolver package imports the packages that use the models",
-		)
-	}
 
 	for importPath, pkg := range fileList {
 		for _, file1 := range pkg {

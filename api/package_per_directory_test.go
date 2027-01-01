@@ -15,7 +15,8 @@ import (
 )
 
 // newPackagePerDirectoryProject makes the working directory a module with all its resolvers in one
-// package and package_per_directory on.
+// package and package_per_directory on. Its main package already sets the resolvers of the
+// directory packages that generate creates.
 func newPackagePerDirectoryProject(t *testing.T) {
 	t.Helper()
 	repo, err := filepath.Abs("..")
@@ -47,7 +48,8 @@ func newPackagePerDirectoryProject(t *testing.T) {
 
 // TestGeneratePackagePerDirectory turns package_per_directory on in a project that has all its
 // resolvers in one package, and then renames a schema directory. Two of its files use the name str
-// for different packages. The server has to give the same answer after each step.
+// for different packages. The server has to give the same answer after each step, once main sets
+// the resolver of each directory.
 func TestGeneratePackagePerDirectory(t *testing.T) {
 	const want = `{"users":[` +
 		`{"name":"ANN","todos":[{"text":"ann-1","owner":{"name":"ANN"}}]},` +
@@ -80,15 +82,46 @@ func TestGeneratePackagePerDirectory(t *testing.T) {
 	deps, err := exec.Command("go", "list", "-deps", "./graph/user", "./graph/todo").
 		CombinedOutput()
 	require.NoError(t, err, string(deps))
-	require.NotContains(t, string(deps), "example.com/app/graph/generated")
+	require.Contains(t, string(deps), "example.com/app/graph/generated/user\n")
+	require.NotContains(t, strings.Split(string(deps), "\n"), "example.com/app/graph/generated",
+		"a directory package must not import the exec package")
+
+	editMain := func(t *testing.T, replacements ...string) {
+		t.Helper()
+		old, err := os.ReadFile("main.go")
+		require.NoError(t, err)
+		edited := strings.NewReplacer(replacements...).Replace(string(old))
+		require.NoError(t, os.WriteFile("main.go", []byte(edited), 0o644))
+	}
+
+	editMain(t,
+		"\t\tUser:         &user.Resolver{},\n", "",
+		`"example.com/app/graph/user"`, `_ "example.com/app/graph/user"`,
+	)
+	got, err := exec.Command("go", "run", ".").CombinedOutput()
+	require.Error(t, err)
+	require.Contains(t, string(got), "Resolvers.User is nil")
+	editMain(t,
+		"\tTodo:", "\tUser: &user.Resolver{},\n\t\tTodo:",
+		`_ "example.com/app/graph/user"`, `"example.com/app/graph/user"`,
+	)
 
 	require.NoError(t, os.Rename("graph/schema/todo", "graph/schema/go-tasks"))
 	require.NoError(t, os.Mkdir("graph/go-tasks", 0o755))
 	require.NoError(t, os.WriteFile("graph/go-tasks/doc.go", []byte("package tasks\n"), 0o644))
+	editMain(t,
+		`"example.com/app/graph/todo"`, `tasks "example.com/app/graph/go-tasks"`,
+		"Todo:         &todo.Resolver{}", "GoTasks: &tasks.Resolver{}",
+	)
 	generateAndQuery(t)
 	require.NoFileExists(t, "graph/todo/todo.resolvers.go")
+	require.NoDirExists(t, "graph/generated/todo", "the old interface package must go")
 
 	require.NoError(t, os.Rename("graph/schema/go-tasks", "graph/schema/tasks"))
+	editMain(t,
+		`tasks "example.com/app/graph/go-tasks"`, `"example.com/app/graph/tasks"`,
+		"GoTasks:", "Tasks:",
+	)
 	generateAndQuery(t)
 	require.NoFileExists(t, "graph/go-tasks/todo.resolvers.go")
 	moved, err = os.ReadFile("graph/tasks/todo.resolvers.go")
@@ -161,12 +194,9 @@ func TestGenerateAfterPackagePerDirectoryIsTurnedOff(t *testing.T) {
 	require.ErrorContains(t, Generate(cfg), "generate does not move resolvers back")
 	require.NoFileExists(t, "graph/todo.resolvers.go", "generate must stop before it writes")
 
-	require.NoError(t, os.Remove("graph/directory_resolvers.go"))
-	resolver, err := os.ReadFile("graph/resolver.go")
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile("graph/resolver.go", []byte(
-		strings.Replace(string(resolver), "DirectoryResolvers", "", 1),
-	), 0o644))
+	for _, dir := range []string{"graph/todo", "graph/user", "graph/generated/todo", "graph/generated/user"} {
+		require.NoError(t, os.RemoveAll(dir))
+	}
 	cfg, err = config.LoadConfigFromDefaultLocations()
 	require.NoError(t, err)
 	cfg.Resolver.PackagePerDirectory = false
@@ -213,12 +243,7 @@ extend type Query {
 }
 
 type User {`},
-			"uses a type of the root resolver package",
-		},
-		"file with the name of the generated file": {
-			"graph/directory_resolvers.go",
-			[]string{"", "package graph\n"},
-			"move the code that is in it now",
+			"uses a type of example.com/app/graph, which would import that package",
 		},
 	}
 	for name, tt := range tests {
@@ -240,6 +265,100 @@ type User {`},
 			require.Equal(t, edited, string(got))
 			require.NoDirExists(t, "graph/todo")
 			require.NoDirExists(t, "graph/user")
+		})
+	}
+}
+
+func TestGeneratePackagePerDirectoryRefusesDirectoryNames(t *testing.T) {
+	tests := map[string]struct {
+		renames map[string]string
+		files   map[string]string
+		wantErr string
+	}{
+		"package name main": {
+			renames: map[string]string{"todo": "main"},
+			wantErr: `cannot use "main" as a package name`,
+		},
+		"directory of the exec package": {
+			renames: map[string]string{"todo": "generated"},
+			wantErr: "because that is the exec package",
+		},
+		"two directories with one field": {
+			renames: map[string]string{"todo": "a-b", "user": "a_b"},
+			wantErr: "both become Resolvers.AB",
+		},
+		"user code where the interfaces go": {
+			files:   map[string]string{"graph/generated/todo/mine.go": "package todo\n"},
+			wantErr: "mine.go, which gqlgen did not generate",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			newPackagePerDirectoryProject(t)
+			for from, to := range tt.renames {
+				require.NoError(t, os.Rename("graph/schema/"+from, "graph/schema/"+to))
+			}
+			for filename, content := range tt.files {
+				require.NoError(t, os.MkdirAll(filepath.Dir(filename), 0o755))
+				require.NoError(t, os.WriteFile(filename, []byte(content), 0o644))
+			}
+
+			cfg, err := config.LoadConfigFromDefaultLocations()
+			require.NoError(t, err)
+			require.ErrorContains(t, Generate(cfg), tt.wantErr)
+			require.FileExists(t, "graph/todo.resolvers.go", "generate must stop before it writes")
+		})
+	}
+}
+
+// TestGeneratePackagePerDirectoryLeftoverCopy has a resolver in its directory package and a copy in
+// the root package, as an interrupted generate can leave it.
+func TestGeneratePackagePerDirectoryLeftoverCopy(t *testing.T) {
+	tests := map[string]struct {
+		edit    func(method string) string
+		wantErr string
+	}{
+		"same copy": {
+			edit: func(method string) string { return method },
+		},
+		"different copy": {
+			edit: func(method string) string {
+				return strings.Replace(method, "store.Users()", "nil", 1)
+			},
+			wantErr: "found queryResolver.Users in both",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			newPackagePerDirectoryProject(t)
+			cfg, err := config.LoadConfigFromDefaultLocations()
+			require.NoError(t, err)
+			require.NoError(t, Generate(cfg))
+
+			moved, err := os.ReadFile("graph/user/user.resolvers.go")
+			require.NoError(t, err)
+			start := strings.Index(string(moved), "func (r *queryResolver) Users(")
+			require.GreaterOrEqual(t, start, 0)
+			end := start + strings.Index(string(moved[start:]), "\n}\n") + len("\n}\n")
+			root, err := os.ReadFile("graph/schema.resolvers.go")
+			require.NoError(t, err)
+			require.NoError(t, os.WriteFile(
+				"graph/schema.resolvers.go",
+				append(root, "\n"+tt.edit(string(moved[start:end]))...),
+				0o644,
+			))
+
+			cfg, err = config.LoadConfigFromDefaultLocations()
+			require.NoError(t, err)
+			err = Generate(cfg)
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			got, err := os.ReadFile("graph/schema.resolvers.go")
+			require.NoError(t, err)
+			require.NotContains(t, string(got), "queryResolver) Users(")
 		})
 	}
 }

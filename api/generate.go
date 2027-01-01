@@ -205,6 +205,11 @@ func generate(
 		return fmt.Errorf("merging type systems failed: %w", err)
 	}
 
+	// The resolver packages that plugins write import the packages of resolver interfaces.
+	if err = codegen.GenerateResolverInterfaces(data); err != nil {
+		return fmt.Errorf("generating resolver interfaces failed: %w", err)
+	}
+
 	for _, p := range plugins {
 		if mut, ok := p.(plugin.CodeGenerator); ok {
 			err := mut.GenerateCode(data)
@@ -231,7 +236,7 @@ func generate(
 		}
 	}
 	if !cfg.SkipValidation {
-		if err := validate(cfg); err != nil {
+		if err := validate(cfg, data.ResolverDirectories); err != nil {
 			return fmt.Errorf("validation failed: %w", err)
 		}
 	}
@@ -250,13 +255,17 @@ func generate(
 // the only thing that evaluates build constraints.
 //
 // Packages beneath the output directories are not built: they are not gqlgen's output.
-func validate(cfg *config.Config) error {
+func validate(cfg *config.Config, resolverDirectories []*codegen.ResolverDirectory) error {
 	dirs := []string{cfg.Exec.Dir()}
 	if cfg.Model.IsDefined() {
 		dirs = append(dirs, cfg.Model.Dir())
 	}
 	if cfg.Resolver.IsDefined() {
 		dirs = append(dirs, cfg.Resolver.Dir())
+	}
+	// The root resolver package does not import the packages of schema directories.
+	for _, dir := range resolverDirectories {
+		dirs = append(dirs, dir.ResolverDir)
 	}
 	roots := make([]string, 0, len(dirs))
 	for _, dir := range dirs {

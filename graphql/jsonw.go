@@ -1,6 +1,7 @@
 package graphql
 
 import (
+	"bytes"
 	"context"
 	"io"
 )
@@ -43,6 +44,9 @@ type Unmarshaler interface {
 	UnmarshalGQL(v any) error
 }
 
+// ContextMarshaler writes a value like Marshaler, but with ctx, and can fail.
+// Generated code runs it through WrapContextMarshaler when the field is resolved,
+// possibly on the field's own goroutine, not when the response is written.
 type ContextMarshaler interface {
 	MarshalGQLContext(ctx context.Context, w io.Writer) error
 }
@@ -51,30 +55,28 @@ type ContextUnmarshaler interface {
 	UnmarshalGQLContext(ctx context.Context, v any) error
 }
 
-type contextMarshalerAdapter struct {
-	Context context.Context
-	ContextMarshaler
-}
-
-// WrapContextMarshaler returns a Marshaler that writes m with ctx, and records the
-// error m returns, if any, in ctx while writing null in place of the value.
-// Null is returned as is.
+// WrapContextMarshaler marshals m with ctx now, while the field is resolved, and
+// returns the bytes it wrote. It does not wait for the response to be written
+// because the executor propagates a null before it writes anything: an error m
+// reports then could no longer null a non-null field's parent or a list of
+// non-null elements. So if m returns an error, the bytes it wrote are discarded,
+// the error is recorded on ctx's path and Null is returned, which ResolveField
+// turns into RequiredNull for a field marked with MarkNonNull.
+//
+// Null and RequiredNull are returned as is, because the executor compares results
+// to them by identity.
 func WrapContextMarshaler(ctx context.Context, m ContextMarshaler) Marshaler {
-	// Null is not wrapped because the executor compares results to Null by
-	// identity to propagate the null of a non-null field or element, or of a field
-	// marked with MarkNonNull. Wrapped, the null would be written but not propagated.
-	if m == Null {
+	if m == Null || m == RequiredNull {
+		return m.(Marshaler)
+	}
+	var buf bytes.Buffer
+	if err := m.MarshalGQLContext(ctx, &buf); err != nil {
+		AddError(ctx, err)
 		return Null
 	}
-	return contextMarshalerAdapter{Context: ctx, ContextMarshaler: m}
-}
-
-func (a contextMarshalerAdapter) MarshalGQL(w io.Writer) {
-	err := a.MarshalGQLContext(a.Context, w)
-	if err != nil {
-		AddError(a.Context, err)
-		Null.MarshalGQL(w)
-	}
+	// A pointer, as Null is: lit holds a slice, so a lit value would make
+	// comparing two Marshalers panic.
+	return &lit{b: buf.Bytes()}
 }
 
 type WriterFunc func(writer io.Writer)

@@ -53,6 +53,9 @@ func TestInfiniteFloat(t *testing.T) {
 		v := math.Inf(-1)
 		return &v, nil
 	}
+	resolvers.QueryResolver.InfiniteList = func(ctx context.Context) ([]float64, error) {
+		return []float64{1, math.NaN()}, nil
+	}
 	srv := newServer(resolvers, DirectiveRoot{})
 
 	t.Run("nullable field", func(t *testing.T) {
@@ -63,14 +66,14 @@ func TestInfiniteFloat(t *testing.T) {
 
 	t.Run("non-null field", func(t *testing.T) {
 		got := post(t, srv, `{ infinite }`)
-		// KNOWN BUG: Float is a context marshaler, whose error is added when the response
-		// is written, after null propagation, so the non-null field is written as null
-		// and its parent is not nulled.
-		// Expected: data null, because a non-null field that cannot be marshaled
-		// propagates null to its parent, as for any other field error.
-		// Issue: https://github.com/99designs/gqlgen/issues/4462
-		require.JSONEq(t, `{"data":{"infinite":null},"errors":[
+		require.JSONEq(t, `{"data":null,"errors":[
 			{"message":"cannot marshal infinite no NaN float values","path":["infinite"]}]}`, got)
+	})
+
+	t.Run("non-null element", func(t *testing.T) {
+		got := post(t, srv, `{ infiniteList }`)
+		require.JSONEq(t, `{"data":{"infiniteList":null},"errors":[
+			{"message":"cannot marshal infinite no NaN float values","path":["infiniteList",1]}]}`, got)
 	})
 }
 

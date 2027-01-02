@@ -80,6 +80,9 @@ type Config struct {
 	Sources          []*ast.Source  `yaml:"-"`
 	Packages         *code.Packages `yaml:"-"`
 	Schema           *ast.Schema    `yaml:"-"`
+
+	// schemaRoot is the deepest directory that holds everything the schema patterns can match.
+	schemaRoot string
 }
 
 // boolOrFalse returns the value of a *bool pointer, or false if nil.
@@ -268,6 +271,7 @@ func CompleteConfig(config *Config) error {
 	}
 
 	preGlobbing := config.SchemaFilename
+	config.schemaRoot = schemaRoot(preGlobbing)
 	config.SchemaFilename = StringList{}
 	for _, f := range preGlobbing {
 		var matches []string
@@ -808,6 +812,49 @@ func (a *StringList) UnmarshalYAML(unmarshal func(any) error) error {
 
 	*a = multi
 	return nil
+}
+
+// schemaRoot returns the deepest directory that contains the fixed part of every pattern.
+func schemaRoot(patterns []string) string {
+	var root []string
+	for i, pattern := range patterns {
+		dir := strings.Split(filepath.ToSlash(filepath.Dir(pattern)), "/")
+		if glob := slices.IndexFunc(dir, func(elem string) bool {
+			return strings.ContainsAny(elem, "*?[")
+		}); glob >= 0 {
+			dir = dir[:glob]
+		}
+		if i == 0 {
+			root = dir
+			continue
+		}
+		common := 0
+		for common < min(len(root), len(dir)) && root[common] == dir[common] {
+			common++
+		}
+		root = root[:common]
+	}
+	if len(root) == 0 {
+		return "."
+	}
+	return strings.TrimRight(strings.Join(root, "/"), "/") + "/"
+}
+
+// SchemaDirectory returns the name of the directory directly below the schema root that contains
+// the schema source. It returns "" for a source in the schema root itself, and for a source that
+// does not come from the configured schema files, such as one that a plugin adds.
+func (c *Config) SchemaDirectory(source string) string {
+	if !slices.ContainsFunc(c.SchemaFilename, func(filename string) bool {
+		return filepath.ToSlash(filename) == source
+	}) {
+		return ""
+	}
+	rel, err := filepath.Rel(c.schemaRoot, source)
+	dir, _, nested := strings.Cut(filepath.ToSlash(rel), "/")
+	if err != nil || !nested || dir == ".." {
+		return ""
+	}
+	return dir
 }
 
 func (a StringList) Has(file string) bool {

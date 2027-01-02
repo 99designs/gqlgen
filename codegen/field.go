@@ -12,8 +12,6 @@ import (
 	"strings"
 
 	"github.com/vektah/gqlparser/v2/ast"
-	"golang.org/x/text/cases"
-	"golang.org/x/text/language"
 
 	"github.com/99designs/gqlgen/codegen/config"
 	"github.com/99designs/gqlgen/codegen/templates"
@@ -45,6 +43,9 @@ type Field struct {
 	// option, resolved once at build time so UsesSubscriptionContext and the methods
 	// that depend on it stay nullary instead of threading the flag through the call chain.
 	SubscriptionContextField bool
+	// Directory is the schema directory whose package has the resolver, or nil if the resolver is
+	// in the root resolver package.
+	Directory *ResolverDirectory
 }
 
 func (b *builder) buildField(obj *Object, field *ast.FieldDefinition) (*Field, error) {
@@ -768,11 +769,10 @@ func (f *Field) GoNameUnexported() string {
 }
 
 func (f *Field) ShortInvocation() string {
-	caser := cases.Title(language.English, cases.NoLower)
 	if f.Object.Kind == ast.InputObject {
-		return fmt.Sprintf("%s().%s(ctx, &it, data)", caser.String(f.Object.Name), f.GoFieldName)
+		return fmt.Sprintf("%s.%s(ctx, &it, data)", f.ResolverGetter(), f.GoFieldName)
 	}
-	return fmt.Sprintf("%s().%s(%s)", caser.String(f.Object.Name), f.GoFieldName, f.CallArgs())
+	return fmt.Sprintf("%s.%s(%s)", f.ResolverGetter(), f.GoFieldName, f.CallArgs())
 }
 
 func (f *Field) ArgsFunc() string {

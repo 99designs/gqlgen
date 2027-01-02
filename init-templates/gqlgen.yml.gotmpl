@@ -60,6 +60,9 @@ resolver:
   # Speeds up compilation on large schemas. Turning this on is source-breaking for existing
   # resolver bodies: dependencies are reached as r.r.myService instead of r.myService.
   # omit_resolver_embedding: false
+  # Optional: turn on to generate the resolvers of each directory below the schema root into a Go
+  # package of their own. See https://gqlgen.com/reference/resolvers/
+  # package_per_directory: false
   # Optional: the name of the resolver struct type (default: Resolver)
   # type: Resolver
 

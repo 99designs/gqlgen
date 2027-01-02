@@ -1,0 +1,14 @@
+{{/* Context object: codegen.Data of one schema directory */}}
+// Resolvers has the resolvers of the schema directory {{ $.SchemaDirectory }}.
+type Resolvers interface {
+{{- range $object := .Objects }}
+	{{- if $object.HasResolversIn $.SchemaDirectory }}
+	{{ ucFirst $object.Name }}() {{ ucFirst $object.Name }}Resolver
+	{{- end }}
+{{- end }}
+{{- range $object := .Inputs }}
+	{{- if $object.HasResolversIn $.SchemaDirectory }}
+	{{ ucFirst $object.Name }}() {{ ucFirst $object.Name }}Resolver
+	{{- end }}
+{{- end }}
+}

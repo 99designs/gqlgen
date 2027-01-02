@@ -68,7 +68,7 @@ func {{$.FuncReceiver}}_{{$object.Name}}_{{$field.Name}}(ctx context.Context, {{
 
 {{- if and $field.IsBatch (not $object.Root) }}
 func (ec *executionContext) resolveBatch_{{$object.Name}}_{{$field.Name}}(ctx context.Context, field graphql.CollectedField, obj {{$object.Reference | ref}}) (any, error) {
-	resolver := ec.Resolvers.{{ ucFirst $object.Name }}()
+	resolver := ec.Resolvers.{{ $field.ResolverGetter }}
 	{{- if $field.BatchUsesFieldContextArgs }}
 	fc := graphql.GetFieldContext(ctx)
 	{{- end }}

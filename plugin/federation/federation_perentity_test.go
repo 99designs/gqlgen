@@ -228,11 +228,12 @@ func TestPerEntityErrors(t *testing.T) {
 		{
 			name: "key field of union type",
 			schema: `
-				type Ship @key(fields: "owner") { owner: Owner! }
+				type Ship @key(fields: "owner { __typename }") { owner: Owner! }
 				type Person { id: ID! }
 				union Owner = Person`,
-			err: `schema.graphql:5:16: @key(fields: "owner") on "Ship" selects owner: Ship.owner has union ` +
-				`type Owner!; a key field cannot have an interface or union type`,
+			err: `schema.graphql:5:16: @key(fields: "owner { __typename }") on "Ship" selects ` +
+				`owner.__typename: Ship.owner has union type Owner!; a key field cannot have an ` +
+				`interface or union type`,
 		},
 		{
 			name: "preloaded @requires through an inline fragment",
@@ -265,16 +266,17 @@ func TestPerEntityErrors(t *testing.T) {
 			schema: `
 				type Ship @key(fields: "owner") { owner: Owner! }
 				type Owner { id: ID! }`,
-			err: `schema.graphql:5:16: @key(fields: "owner") on "Ship" selects owner: Ship.owner has object ` +
-				`type Owner!; select its fields`,
+			err: `schema.graphql:5:16: @key(fields: "owner") on "Ship": Field "owner" of type "Owner!" ` +
+				`must have a selection of subfields. Did you mean "owner { ... }"?`,
 		},
 		{
 			name: "key field of interface type",
 			schema: `
-				type Ship @key(fields: "owner") { owner: Owner! }
+				type Ship @key(fields: "owner { __typename }") { owner: Owner! }
 				interface Owner { id: ID! }`,
-			err: `schema.graphql:5:16: @key(fields: "owner") on "Ship" selects owner: Ship.owner has ` +
-				`interface type Owner!; a key field cannot have an interface or union type`,
+			err: `schema.graphql:5:16: @key(fields: "owner { __typename }") on "Ship" selects ` +
+				`owner.__typename: Ship.owner has interface type Owner!; a key field cannot have an ` +
+				`interface or union type`,
 		},
 		{
 			name: "key through an interface field",

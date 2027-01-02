@@ -12,6 +12,8 @@ import (
 
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
+	"github.com/vektah/gqlparser/v2/validator"
+	"github.com/vektah/gqlparser/v2/validator/rules"
 
 	"github.com/99designs/gqlgen/codegen"
 	"github.com/99designs/gqlgen/codegen/config"
@@ -1019,8 +1021,9 @@ func entityResolverBool(schemaType *ast.Definition, name string) (value, ok bool
 // Ensures:  each resolver is named from its key fields' GraphQL names, as
 // before; resolvers of this entity whose Go names would collide are named
 // from their key fields' bound Go names (see goFieldName) instead; a Go name
-// still shared is a positioned error. A per-entity entity generates none of
-// these names, so they are left as built and never collide.
+// still shared, or a key without key fields, is a positioned error. A
+// per-entity entity generates none of these names, so they are left as built
+// and never collide.
 func buildResolvers(
 	schemaType *ast.Definition,
 	schema *ast.Schema,
@@ -1031,6 +1034,13 @@ func buildResolvers(
 	resolvers := make([]*EntityResolver, 0, len(keys))
 	counts := make(map[string]int, len(keys))
 	for _, key := range keys {
+		if len(key.Fields) == 0 {
+			return nil, gqlerror.ErrorPosf(
+				key.Directive.Position,
+				"@key(fields: %q) on %q selects no field to look %s up by",
+				key.Raw, schemaType.Name, schemaType.Name,
+			)
+		}
 		resolver := &EntityResolver{KeyFields: key.Fields, ReturnTypeName: schemaType.Name}
 		resolver.ResolverName, resolver.InputTypeName = resolverNames(
 			schemaType.Name, key.Fields, fieldset.Field.ToGo, multi)
@@ -1107,7 +1117,7 @@ func extractFields(
 type entityKey struct {
 	Directive *ast.Directive
 	Raw       string      // the fields argument as written
-	Fields    []*KeyField // one per leaf of Raw, in document order
+	Fields    []*KeyField // one per leaf of Raw but __typename, in document order
 	// Resolvable is the directive's resolvable argument: false when the
 	// router never asks this subgraph to resolve the entity by this key.
 	Resolvable bool
@@ -1136,23 +1146,24 @@ func buildKeys(
 			)
 		}
 		raw, err := extractFields(dir)
-		var paths []fieldset.Path
+		var set ast.SelectionSet
 		if err == nil {
-			paths, err = fieldset.Parse(raw)
+			set, err = fieldset.ParseSelection(raw)
 		}
 		if err != nil {
 			// api.generate prefixes plugin errors with "federation: ", so the
 			// messages here omit that prefix to avoid duplicating it.
 			return nil, gqlerror.ErrorPosf(dir.Position, "@key on %q: %s", schemaType.Name, err)
 		}
-		fields := make([]*KeyField, 0, len(paths))
-		for _, path := range paths {
-			field, err := keyField(schema, schemaType, version, path)
-			if err != nil {
-				return nil, gqlerror.ErrorPosf(
-					dir.Position, "@key(fields: %q) on %q %s", raw, schemaType.Name, err)
-			}
-			fields = append(fields, field)
+		if err := validateKeySelection(schema, schemaType, set); err != nil {
+			return nil, gqlerror.ErrorPosf(
+				dir.Position, "@key(fields: %q) on %q: %s", raw, schemaType.Name, err)
+		}
+		walker := keyFieldWalker{schema: schema, version: version}
+		fields, err := walker.appendFields(nil, schemaType, nil, set)
+		if err != nil {
+			return nil, gqlerror.ErrorPosf(
+				dir.Position, "@key(fields: %q) on %q %s", raw, schemaType.Name, err)
 		}
 		assignKeyFieldGoNames(fields)
 		resolvable := dir.Arguments.ForName(dirArgResolvable)
@@ -1166,78 +1177,147 @@ func buildKeys(
 	return keys, nil
 }
 
-// keyField looks up path, one path of a @key on schemaType, in a schema
-// for the given federation version.
+// validateKeySelection checks set, the selections of a @key on schemaType, by
+// the rules of GraphQL for a selection set on that type.
 //
-// Requires: path came from fieldset.Parse.
-// Ensures:  a KeyField whose Definition is the last step's field, renamed to
-// path's private Go name; or an error naming the first step that breaks a
-// rule of GraphQL or of federation composition for keys (see the cases).
-func keyField(
+// Requires: set came from fieldset.ParseSelection.
+// Ensures:  nil; or the first error of GraphQL validation, which also annotates
+// each selection in set with the definitions it selects.
+func validateKeySelection(
 	schema *ast.Schema,
 	schemaType *ast.Definition,
-	version int,
-	path fieldset.Path,
-) (*KeyField, error) {
-	field := path.Field()
-	selects := field.Join(".")
-	parent := schemaType
-	var def *ast.FieldDefinition
-	for i, step := range path {
-		// A fragment on the type it is in selects nothing different; any
-		// other would make the key depend on the value's type.
-		if step.TypeCondition != "" && step.TypeCondition != parent.Name {
-			return nil, fmt.Errorf(
-				"selects %s: %s is inside an inline fragment on %s; "+
-					"a key selects fields of %s itself",
-				selects, step.Name, step.TypeCondition, parent.Name)
-		}
-		def = parent.Fields.ForName(step.Name)
-		if def == nil {
-			return nil, fmt.Errorf(
-				"selects %s: %s is not a field of %s", selects, step.Name, parent.Name)
-		}
-		if len(def.Arguments) > 0 { // KEY_FIELDS_HAS_ARGS
-			return nil, fmt.Errorf(
-				"selects %s: %s.%s takes arguments; a key field cannot",
-				selects, parent.Name, step.Name)
-		}
-		if step.HasArguments {
-			return nil, fmt.Errorf(
-				"selects %s: %s is passed arguments, which %s.%s does not define",
-				selects, step.Name, parent.Name, step.Name)
-		}
-		fieldType := schema.Types[def.Type.Name()]
-		if isAbstract(fieldType) && (version == 2 || i == 0) {
-			// KEY_FIELDS_SELECT_INVALID_TYPE. Federation 2 checks every
-			// field, through lists; Federation 1 only the top-level fields.
-			return nil, fmt.Errorf(
-				"selects %s: %s.%s has %s type %s; a key field cannot have an "+
-					"interface or union type",
-				selects, parent.Name, step.Name,
-				strings.ToLower(string(fieldType.Kind)), def.Type.String())
-		}
-		isLast := i == len(path)-1
-		if def.Type.Elem != nil && !isLast {
-			// Federation allows this, but generated code reads each
-			// nested key field from a map, not from a list of them.
-			return nil, fmt.Errorf(
-				"selects %s: %s.%s has list type %s; gqlgen cannot look up a key "+
-					"field through a list",
-				selects, parent.Name, step.Name, def.Type.String())
-		}
-		isLeaf := fieldType.Kind == ast.Scalar || fieldType.Kind == ast.Enum
-		if !isLeaf && isLast {
-			return nil, fmt.Errorf(
-				"selects %s: %s.%s has %s type %s; select its fields",
-				selects, parent.Name, step.Name,
-				strings.ToLower(string(fieldType.Kind)), def.Type.String())
-		}
-		parent = fieldType
+	set ast.SelectionSet,
+) error {
+	doc := &ast.QueryDocument{Fragments: ast.FragmentDefinitionList{{
+		Name:          "Key",
+		TypeCondition: schemaType.Name,
+		SelectionSet:  set,
+	}}}
+	errs := validator.ValidateWithRules(schema, doc, rules.NewRules(
+		rules.FieldsOnCorrectTypeRule,
+		rules.FragmentsOnCompositeTypesRule,
+		rules.KnownArgumentNamesRule,
+		rules.KnownTypeNamesRule,
+		rules.PossibleFragmentSpreadsRule,
+		rules.ProvidedRequiredArgumentsRule,
+		rules.ScalarLeafsRule,
+	))
+	if len(errs) > 0 {
+		return errors.New(errs[0].Message)
 	}
-	keyDef := *def // shallow copy
-	keyDef.Name = field.ToGoPrivate()
-	return &KeyField{Definition: &keyDef, Field: field}, nil
+	return nil
+}
+
+// keyFieldWalker finds the key fields of a @key in a schema for a federation
+// version.
+type keyFieldWalker struct {
+	schema  *ast.Schema
+	version int
+}
+
+// appendFields appends to fields a KeyField for each leaf of set but
+// __typename, each after prefix; parent is the type whose fields set selects,
+// whatever the type conditions of the inline fragments around them.
+//
+// Requires: validateKeySelection accepted set.
+// Ensures:  fields in document order, each Definition the field as parent gives
+// it (which can be narrower than an interface's), renamed to the path's private
+// Go name; or an error naming the first selection that breaks a rule of
+// federation composition for keys, or that gqlgen cannot generate (see the
+// cases).
+func (w keyFieldWalker) appendFields(
+	fields []*KeyField,
+	parent *ast.Definition,
+	prefix fieldset.Field,
+	set ast.SelectionSet,
+) ([]*KeyField, error) {
+	var err error
+	for _, selection := range set {
+		switch selection := selection.(type) {
+		case *ast.InlineFragment:
+			// A fragment on the type it is in, or on an interface that type
+			// implements, applies to every value; GraphQL also allows one on a
+			// union with the type, which would make the key depend on the value.
+			condition := selection.TypeCondition
+			if condition != "" && condition != parent.Name &&
+				!slices.Contains(parent.Interfaces, condition) {
+				leaf := firstLeaf(prefix, selection.SelectionSet)
+				return nil, fmt.Errorf(
+					"selects %s: %s is inside an inline fragment on %s; "+
+						"a key selects fields of %s itself",
+					leaf.Join("."), leaf[len(leaf)-1], condition, parent.Name)
+			}
+			fields, err = w.appendFields(fields, parent, prefix, selection.SelectionSet)
+		case *ast.Field:
+			// __typename is not a value to look an entity up by.
+			if selection.Name == "__typename" {
+				continue
+			}
+			fields, err = w.appendField(fields, parent, prefix, selection)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	return fields, nil
+}
+
+// appendField is appendFields for one field of parent.
+func (w keyFieldWalker) appendField(
+	fields []*KeyField,
+	parent *ast.Definition,
+	prefix fieldset.Field,
+	selection *ast.Field,
+) ([]*KeyField, error) {
+	field := append(slices.Clip(prefix), selection.Name)
+	selects := firstLeaf(field, selection.SelectionSet).Join(".")
+	// Composition checks a selection against the type it is written on.
+	scope, selected := selection.ObjectDefinition, selection.Definition
+	if len(selected.Arguments) > 0 { // KEY_FIELDS_HAS_ARGS
+		return nil, fmt.Errorf(
+			"selects %s: %s.%s takes arguments; a key field cannot",
+			selects, scope.Name, selection.Name)
+	}
+	selectedType := w.schema.Types[selected.Type.Name()]
+	if isAbstract(selectedType) && (w.version == 2 || len(prefix) == 0) {
+		// KEY_FIELDS_SELECT_INVALID_TYPE. Federation 2 checks every field,
+		// through lists; Federation 1 only the top-level fields.
+		return nil, fmt.Errorf(
+			"selects %s: %s.%s has %s type %s; a key field cannot have an "+
+				"interface or union type",
+			selects, scope.Name, selection.Name,
+			strings.ToLower(string(selectedType.Kind)), selected.Type.String())
+	}
+	def := parent.Fields.ForName(selection.Name)
+	if len(selection.SelectionSet) == 0 {
+		keyDef := *def // shallow copy
+		keyDef.Name = field.ToGoPrivate()
+		return append(fields, &KeyField{Definition: &keyDef, Field: field}), nil
+	}
+	if def.Type.Elem != nil {
+		// Federation allows this, but generated code reads each nested key
+		// field from a map, not from a list of them.
+		return nil, fmt.Errorf(
+			"selects %s: %s.%s has list type %s; gqlgen cannot look up a key "+
+				"field through a list",
+			selects, parent.Name, selection.Name, def.Type.String())
+	}
+	return w.appendFields(fields, w.schema.Types[def.Type.Name()], field, selection.SelectionSet)
+}
+
+// firstLeaf returns the path of the first leaf of set after prefix, to name a
+// selection in an error. It is longer than prefix, because the parser rejects
+// an empty selection set.
+func firstLeaf(prefix fieldset.Field, set ast.SelectionSet) fieldset.Field {
+	for _, selection := range set {
+		switch selection := selection.(type) {
+		case *ast.Field:
+			return firstLeaf(append(slices.Clip(prefix), selection.Name), selection.SelectionSet)
+		case *ast.InlineFragment:
+			return firstLeaf(prefix, selection.SelectionSet)
+		}
+	}
+	return prefix
 }
 
 // isAbstract reports whether def is an interface or a union.

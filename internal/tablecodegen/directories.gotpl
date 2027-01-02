@@ -1,0 +1,26 @@
+{{- /* See codegen/resolver_directory.gotpl. The operation roots always have an interface, so that
+   two branches that each add the first field of Query to the directory do not both write it.
+   Context object: directoryData */ -}}
+{{ reserveImport "context" }}
+{{- $name := .Name }}
+{{- range $object := .Types }}
+{{ template "tableAbsent" $object }}
+{{- if not (or $object.Root ($object.HasResolversIn $name)) }}
+{{- else if eq $object.Kind "INPUT_OBJECT" }}
+{{- template "inputResolver" (dict "Object" $object "SchemaDirectory" $name) }}
+{{- else }}
+{{- template "objectResolver" (dict "Object" $object "SchemaDirectory" $name) }}
+{{- end }}
+{{ end }}
+
+// Resolvers has the resolvers of the schema directory {{ $name }}.
+type Resolvers interface {
+{{- range $object := .Types }}
+{{- template "tableAbsent" $object }}
+{{- if $object.HasResolversIn $name }}
+	{{ ucFirst $object.Name }}() {{ ucFirst $object.Name }}Resolver
+{{- end }}
+{{- if $object.Kind }}
+{{ end }}
+{{- end }}
+}

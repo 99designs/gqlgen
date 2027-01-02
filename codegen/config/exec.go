@@ -11,6 +11,8 @@ import (
 )
 
 type ExecConfig struct {
+	// Mode selects the executor. Table mode is experimental.
+	Mode    string     `yaml:"mode,omitempty"`
 	Package string     `yaml:"package,omitempty"`
 	Layout  ExecLayout `yaml:"layout,omitempty"` // Default: single-file
 
@@ -39,6 +41,9 @@ var (
 )
 
 func (r *ExecConfig) Check() error {
+	if err := r.CheckMode(); err != nil {
+		return err
+	}
 	if r.Layout == "" {
 		r.Layout = ExecLayoutSingleFile
 	}
@@ -106,4 +111,13 @@ func (r *ExecConfig) Pkg() *types.Package {
 
 func (r *ExecConfig) IsDefined() bool {
 	return r.Filename != "" || r.DirName != ""
+}
+
+func (r ExecConfig) CheckMode() error {
+	switch r.Mode {
+	case "", "functions", "table":
+		return nil
+	default:
+		return fmt.Errorf("invalid exec.mode %q (expected functions or table)", r.Mode)
+	}
 }

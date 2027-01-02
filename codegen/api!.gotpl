@@ -14,6 +14,7 @@
 {{ reserveImport "github.com/vektah/gqlparser/v2" "gqlparser" }}
 {{ reserveImport "github.com/vektah/gqlparser/v2/ast" }}
 {{ reserveImport "github.com/99designs/gqlgen/graphql" }}
+{{- block "apiImports" . }}{{end}}
 
 // NewExecutableSchema creates an ExecutableSchema from the {{ .ResolversType }} {{ if .ResolverDirectories -}}
 	struct. It panics if the resolver of a schema directory is missing.
@@ -21,12 +22,13 @@
 	interface.
 {{- end }}
 func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
+	{{- block "resolverDirectoryChecks" . }}
 	{{- range $dir := .ResolverDirectories }}
-	if cfg.Resolvers.{{ $dir.Field }} == nil {
-		panic({{ printf "Resolvers.%s is nil, set it to the resolver of the schema directory %s" $dir.Field $dir.Name | quote }})
-	}
+	{{- template "resolverDirectoryCheck" $dir }}
 	{{- end }}
-	return &executableSchema{SchemaData: cfg.Schema, Resolvers: cfg.Resolvers, Directives: cfg.Directives, ComplexityRoot: cfg.Complexity}
+	{{- end }}
+	{{- block "newExecutableSchema" . }}
+	return &executableSchema{SchemaData: cfg.Schema, Resolvers: cfg.Resolvers, Directives: cfg.Directives, ComplexityRoot: cfg.Complexity}{{end}}
 }
 
 {{- if .ResolverDirectories }}
@@ -34,8 +36,10 @@ func NewExecutableSchema(cfg Config) graphql.ExecutableSchema {
 // Resolvers holds the resolvers of the root resolver package and of each schema directory.
 type Resolvers struct {
 	ResolverRoot
+	{{- block "resolverDirectoryFields" . }}
 	{{- range $dir := .ResolverDirectories }}
 	{{ $dir.Field }} {{ lookupImport $dir.ImportPath }}.Resolvers
+	{{- end }}
 	{{- end }}
 }
 {{- end }}
@@ -43,6 +47,7 @@ type Resolvers struct {
 type Config = graphql.Config[{{ .ResolversType }}, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
+{{- block "resolverRootMethods" . }}
 {{- range $object := .Objects -}}
 	{{ if $object.HasResolversIn "" -}}
 		{{ucFirst $object.Name}}() {{ucFirst $object.Name}}Resolver
@@ -53,16 +58,20 @@ type ResolverRoot interface {
 		{{ucFirst $object.Name}}() {{ucFirst $object.Name}}Resolver
 	{{ end }}
 {{- end }}
+{{- end }}
 }
 
 type DirectiveRoot struct {
+{{- block "directiveRootFields" . }}
 {{ range $directive := .UserDirectives }}
 	{{- $directive.Declaration }}
 {{ end }}
+{{- end }}
 }
 
 type ComplexityRoot struct {
 {{- if not .Config.OmitComplexity }}
+{{- block "complexityFields" . }}
 {{ range $object := .Objects }}
 	{{ if not $object.IsReserved -}}
 		{{ ucFirst $object.Name }} struct {
@@ -76,4 +85,11 @@ type ComplexityRoot struct {
 	{{- end }}
 {{ end }}
 {{- end }}
+{{- end }}
 }
+
+{{- define "resolverDirectoryCheck" }}
+	if cfg.Resolvers.{{ .Field }} == nil {
+		panic({{ printf "Resolvers.%s is nil, set it to the resolver of the schema directory %s" .Field .Name | quote }})
+	}
+{{- end }}

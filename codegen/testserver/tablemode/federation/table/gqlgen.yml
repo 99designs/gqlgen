@@ -1,0 +1,17 @@
+schema:
+  - ../schema.graphql
+skip_validation: true
+exec:
+  mode: table
+  filename: generated.go
+  package: table
+federation:
+  filename: federation.go
+  package: table
+  version: 2
+model:
+  filename: models_gen.go
+  package: table
+autobind:
+  - github.com/99designs/gqlgen/codegen/testserver/tablemode/federation/model
+call_argument_directives_with_null: true

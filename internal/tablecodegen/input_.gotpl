@@ -1,0 +1,13 @@
+{{/* See codegen/input.gotpl. */ -}}
+{{- /* input_.gotpl holds what table mode generates for the inputs as the functions mode does,
+   copied from codegen/input.gotpl. */}}
+
+{{- define "typedInputUnmarshaler" }}
+
+	// Unmarshal{{ .Name }} unmarshals raw into {{ .Name }}. ctx must come from a gqlgen request.
+	func Unmarshal{{ .Name }}(ctx context.Context, raw any) ({{ if .PointersInUnmarshalInput }}*{{ end }}{{.Type | ref}}, error) {
+		var out {{ if .PointersInUnmarshalInput }}*{{ end }}{{.Type | ref}}
+		err := graphql.UnmarshalNamedInputFromContext(ctx, {{ .Name | quote }}, raw, &out)
+		return out, err
+	}
+{{- end }}

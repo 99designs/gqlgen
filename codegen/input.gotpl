@@ -1,3 +1,4 @@
+{{/* Keep internal/tablecodegen/input_.gotpl in sync. */ -}}
 {{- range $input := .Inputs }}
 	{{- if not .HasUnmarshal }}
 	{{- $it := "it" }}

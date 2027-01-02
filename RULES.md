@@ -188,6 +188,34 @@ unit-tested and that every reader has to execute in their head.
   duplicated generated logic → a `graphql` runtime helper.* Keep the template a thin seam
   between the two.
 
+### Generated code must merge
+
+Users commit generated code, and several branches often change one schema in parallel. In
+table mode, when Git merges two changes to a schema, it must also merge the code generated for
+them. `TestMergeEveryPairOfChanges` checks this for every pair of small changes to a schema, and
+`TestMergeEveryPairOfFiles` for changes to a schema of several files.
+In `internal/tablecodegen`:
+
+- **Refer to fields and types by name.** A number, an index or a count changes the code of
+  others when one is added.
+- **Do not treat the first or the last element of a list differently.** Give the list a fixed
+  line instead, such as `_ = iota`.
+- **Keep a line for what a list leaves out**, with the `tableAbsent` template. A list of types
+  has a line for everything that the schema declares, such as an enum, the start of an
+  `extend type` and those of the start and the end of a schema file: see `tablePlaces`.
+- **Follow the order of the schema** in the code of a schema file, not that of the names.
+- **Spread the schema files over a list**, by a hash of their paths. A list for several files has
+  lines at fixed places, which keep two new files apart: see `tableSlots`.
+- **Put the code of a type with the rest of its code**, such as the check that it implements an
+  interface, not in a list of the interface, whose file others change.
+- **Surround the entry of a type with fixed lines**, such as a line with its name and an empty
+  line, whatever the type has. End the code of a type with a declaration that it always has.
+- **Do not add code or an import with the first use of a type.** Git merges a change that
+  removes the only use with one that adds another, and the code is gone.
+
+When the test fails, change the generated code. Add to its known conflicts only what both
+branches cannot avoid, with the reason.
+
 ______________________________________________________________________
 
 ## 4. Error Handling
@@ -416,6 +444,8 @@ ______________________________________________________________________
       `var`s, `init()` side effects, or singletons.
 - [ ] The diff contains only the intended change — no unrelated reformatting or renames.
 - [ ] No generated file was hand-edited; the fix lives in templates/generator/config.
+- [ ] A change to the generated code of table mode passes `TestMergeEveryPairOfChanges`
+      and `TestMergeEveryPairOfFiles`.
 - [ ] Breaking changes (resolver signatures, config schema, CLI flags, exported runtime API)
       have a proposal issue and target the `next` branch, per CONTRIBUTING.md.
 - [ ] Exported additions have doc comments; non-obvious decisions have a *why* comment.

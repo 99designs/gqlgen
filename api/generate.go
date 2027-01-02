@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -18,6 +19,10 @@ import (
 	"github.com/99designs/gqlgen/plugin/federation"
 	"github.com/99designs/gqlgen/plugin/modelgen"
 	"github.com/99designs/gqlgen/plugin/resolvergen"
+)
+
+var errTableDisabled = errors.New(
+	"exec.mode: table requires gqlgen built with -tags gqlgen_table; run go run -tags gqlgen_table github.com/99designs/gqlgen",
 )
 
 // federationLinkPrefix starts the url that links a schema to the federation spec, followed by
@@ -95,11 +100,6 @@ func generate(
 	incrementalOpts *codegen.IncrementalOptions,
 	option ...Option,
 ) error {
-	_ = syscall.Unlink(cfg.Exec.Filename)
-	if cfg.Model.IsDefined() {
-		_ = syscall.Unlink(cfg.Model.Filename)
-	}
-
 	plugins := []plugin.Plugin{}
 	if cfg.Model.IsDefined() {
 		plugins = append(plugins, modelgen.New())
@@ -124,6 +124,20 @@ func generate(
 		o(cfg, &plugins)
 	}
 
+	if err := cfg.Exec.CheckMode(); err != nil {
+		return err
+	}
+	if cfg.Exec.Mode == "table" && !tableEnabled {
+		return errTableDisabled
+	}
+	_ = syscall.Unlink(cfg.Exec.Filename)
+	if cfg.Model.IsDefined() {
+		_ = syscall.Unlink(cfg.Model.Filename)
+	}
+
+	// Options select the executor before loading packages. Plugins must not
+	// change the selection after the output files have been removed.
+	mode := cfg.Exec.Mode
 	if cfg.LocalPrefix != "" {
 		imports.LocalPrefix = cfg.LocalPrefix
 	}
@@ -195,6 +209,14 @@ func generate(
 		}
 	}
 
+	if cfg.Exec.Mode != mode {
+		return fmt.Errorf(
+			"a plugin changed exec.mode from %q to %q after executor selection",
+			mode,
+			cfg.Exec.Mode,
+		)
+	}
+
 	// Merge again now that the generated models have been injected into the typemap
 	dataPlugins := make([]any, len(plugins))
 	for index := range plugins {
@@ -204,9 +226,13 @@ func generate(
 	if err != nil {
 		return fmt.Errorf("merging type systems failed: %w", err)
 	}
+	executor, err := prepareExecutor(data)
+	if err != nil {
+		return fmt.Errorf("preparing the executor failed: %w", err)
+	}
 
 	// The resolver packages that plugins write import the packages of resolver interfaces.
-	if err = codegen.GenerateResolverInterfaces(data); err != nil {
+	if err = executor.resolverInterfaces(); err != nil {
 		return fmt.Errorf("generating resolver interfaces failed: %w", err)
 	}
 
@@ -219,15 +245,8 @@ func generate(
 		}
 	}
 
-	// Use incremental generation if options provided, otherwise full generation
-	if incrementalOpts != nil {
-		if err = codegen.GenerateCodeIncremental(data, *incrementalOpts); err != nil {
-			return fmt.Errorf("generating core failed: %w", err)
-		}
-	} else {
-		if err = codegen.GenerateCode(data); err != nil {
-			return fmt.Errorf("generating core failed: %w", err)
-		}
+	if err = executor.code(incrementalOpts); err != nil {
+		return fmt.Errorf("generating core failed: %w", err)
 	}
 
 	if !cfg.SkipModTidy {
@@ -285,4 +304,29 @@ func validate(cfg *config.Config, resolverDirectories []*codegen.ResolverDirecto
 	// FastValidation uses -gcflags="-N -l" to disable compiler
 	// optimizations, making cold cache validation ~2x faster.
 	return code.ValidateWithBuild(cfg.GetFastValidation(), cfg.GoBuildTags, roots...)
+}
+
+// executor generates the code that executes the schema.
+type executor struct {
+	// resolverInterfaces writes the packages of resolver interfaces of package_per_directory.
+	resolverInterfaces func() error
+	// code writes the executor, after the plugins generated their code: incrementally when it
+	// is given the options of the incremental generation.
+	code func(*codegen.IncrementalOptions) error
+}
+
+// prepareExecutor returns the executor of the configured mode for data.
+func prepareExecutor(data *codegen.Data) (*executor, error) {
+	if data.Config.Exec.Mode == "table" {
+		return prepareTableExecutor(data)
+	}
+	return &executor{
+		resolverInterfaces: func() error { return codegen.GenerateResolverInterfaces(data) },
+		code: func(incrementalOpts *codegen.IncrementalOptions) error {
+			if incrementalOpts != nil {
+				return codegen.GenerateCodeIncremental(data, *incrementalOpts)
+			}
+			return codegen.GenerateCode(data)
+		},
+	}, nil
 }

@@ -80,6 +80,15 @@ the Go channel returned by the resolver. The initial handshake and the structure
 payloads are defined by one of two protocols: `graphql-ws` or `graphql-transport-ws`. Which
 one is used is negotiated by the client, defaulting to [`graphql-ws`][graphql-ws].
 
+If the browser connects from a different origin (for example, a UI on a different host or port),
+configuring HTTP CORS middleware alone is not enough. The WebSocket handshake checks the request's
+`Origin` separately; configure the adapter's allowed origins rather than disabling its origin check.
+
+Use `handler.New` as in the example above when customizing the WebSocket transport.
+`NewDefaultServer` already registers a WebSocket transport, and `AddTransport` appends rather than
+replaces transports. The server selects the first transport that supports a request, so appending
+another WebSocket transport leaves the original configuration in effect.
+
 By default, gqlgen uses [`github.com/coder/websocket`][coder-websocket] to upgrade
 the HTTP connection. Use the `Implementation` field to plug in a different
 adapter or to configure accept options such as allowed origins and subprotocols:

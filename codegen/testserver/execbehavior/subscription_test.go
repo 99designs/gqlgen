@@ -2,8 +2,11 @@ package execbehavior
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"sync"
 	"testing"
 	"testing/synctest"
 
@@ -343,6 +346,106 @@ func subscribe(t *testing.T, es graphql.ExecutableSchema, query string) string {
 		return errors.New("internal system error")
 	})
 	return exectest.Subscribe(t, exec, query)
+}
+
+// Errors added after the resolver has returned its channel are sent once.
+func TestSubscriptionErrorsAfterStart(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		resolvers := &Stub{}
+		resolvers.SubscriptionResolver.Events = func(
+			ctx context.Context, to int,
+		) (<-chan graphql.Event[int], error) {
+			ch := make(chan graphql.Event[int])
+			go func() {
+				defer close(ch)
+				synctest.Wait() // the subscription has started
+				graphql.RegisterExtension(ctx, "from", "resolver")
+				graphql.AddError(ctx, errors.New("lagging"))
+				ch <- graphql.Event[int]{Context: ctx, Value: 1}
+				ch <- graphql.Event[int]{Context: ctx, Value: 2}
+				own := graphql.WithFreshResponseContext(ctx)
+				graphql.AddError(own, errors.New("partial"))
+				ch <- graphql.Event[int]{Context: own, Value: 3}
+				synctest.Wait() // the event is sent
+				graphql.AddError(ctx, errors.New("upstream broke"))
+			}()
+			return ch, nil
+		}
+		es := NewExecutableSchema(Config{Resolvers: resolvers})
+		require.JSONEq(t, `[
+			{"errors":[{"message":"lagging","path":["events"]}],"data":{"events":1},
+				"extensions":{"from":"resolver"}},
+			{"data":{"events":2},"extensions":{"from":"resolver"}},
+			{"errors":[{"message":"partial","path":["events"]}],"data":{"events":3}},
+			{"errors":[{"message":"upstream broke","path":["events"]}],"data":null}
+		]`, subscribe(t, es, `subscription { events(to: 3) }`))
+	})
+}
+
+// A nil event of a non-null field reports the null, also when its context comes from the
+// resolver, unless the resolver has added an error that explains it.
+func TestSubscriptionNilEventWithResolverContext(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		resolvers := &Stub{}
+		resolvers.SubscriptionResolver.NilAnimalEvents = func(
+			ctx context.Context,
+		) (<-chan graphql.Event[Animal], error) {
+			ch := make(chan graphql.Event[Animal])
+			go func() {
+				defer close(ch)
+				ch <- graphql.Event[Animal]{Context: ctx}
+				synctest.Wait() // the event is sent
+				graphql.AddError(ctx, errors.New("no animal"))
+				ch <- graphql.Event[Animal]{Context: ctx}
+			}()
+			return ch, nil
+		}
+		es := NewExecutableSchema(Config{Resolvers: resolvers})
+		require.JSONEq(t, `[
+			{"errors":[{"message":"cannot return null for non-null field `+
+			`Subscription.nilAnimalEvents (Animal!): the subscription event was nil",
+				"path":["nilAnimalEvents"]}],"data":null},
+			{"errors":[{"message":"no animal","path":["nilAnimalEvents"]}],"data":null}
+		]`, subscribe(t, es, `subscription { nilAnimalEvents { name } }`))
+	})
+}
+
+// Errors that other goroutines add until the channel is closed are sent once each,
+// whichever response they go to.
+func TestSubscriptionErrorsFromGoroutines(t *testing.T) {
+	const n = 50
+	resolvers := &Stub{}
+	resolvers.SubscriptionResolver.Count = func(ctx context.Context, to int) (<-chan int, error) {
+		ch := make(chan int)
+		go func() {
+			defer close(ch)
+			ch <- 0 // once received, the subscription has started
+			var wg sync.WaitGroup
+			defer wg.Wait()
+			for i := range n {
+				wg.Go(func() { graphql.AddErrorf(ctx, "error %d", i) })
+			}
+			for i := range to {
+				ch <- i
+			}
+		}()
+		return ch, nil
+	}
+	es := NewExecutableSchema(Config{Resolvers: resolvers})
+	var responses []graphql.Response
+	require.NoError(t, json.Unmarshal(
+		[]byte(subscribe(t, es, `subscription { count(to: 10) }`)), &responses))
+
+	var got, want []string
+	for _, resp := range responses {
+		for _, err := range resp.Errors {
+			got = append(got, err.Message)
+		}
+	}
+	for i := range n {
+		want = append(want, fmt.Sprintf("error %d", i))
+	}
+	require.ElementsMatch(t, want, got)
 }
 
 func TestSubscriptionEndsWithContext(t *testing.T) {

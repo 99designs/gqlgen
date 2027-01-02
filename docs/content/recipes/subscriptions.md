@@ -251,6 +251,18 @@ func (r *subscriptionResolver) CurrentTime(ctx context.Context) (<-chan *model.T
 }
 ```
 
+### Returning errors after the stream has started
+
+After returning the channel, the resolver can still call `graphql.AddError(ctx, err)`. The error
+is sent once, with the next response the server writes. That can be the event sent just before
+the call, or a last response without data if the channel is closed.
+
+Add the error before you close the channel, or it may be lost. An error added before the server
+has started to read the channel ends the subscription, like one that the resolver returns.
+
+`transport.AddSubscriptionError` works only with WebSocket: it sends an `error` message in place
+of `complete` once the channel is closed.
+
 ## Trying it out
 
 To try out your new subscription visit your GraphQL playground. This is exposed on

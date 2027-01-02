@@ -38,7 +38,8 @@ func ResolveField[T any](
 
 // ResolveFieldStream resolves a subscription field. The function it returns
 // yields one marshaler for each event sent on the field's channel, and nil once
-// the channel is closed or the context is canceled.
+// the channel is closed or the context is canceled. Errors that the resolver
+// adds meanwhile go to the next response, or to a last one with null data.
 //
 // When the subscription cannot start, because the resolver failed, panicked or
 // produced no channel, ResolveFieldStream records an error for the field and
@@ -74,12 +75,14 @@ func ResolveFieldStream[T any](
 				return nilStreamResult(ctx, fc, nonNull)
 			}
 			efc := eventFieldContext(fc)
+			startCtx := ctx
 			return func(ctx context.Context) Marshaler {
 				select {
 				case v, ok := <-res:
 					if !ok {
-						return nil
+						return lastResponse(ctx, startCtx)
 					}
+					moveErrors(ctx, startCtx)
 					return marshalEvent(withEventFieldContext(ctx, efc), field, nonNull, marshal, v)
 				case <-ctx.Done():
 					return nil
@@ -126,15 +129,17 @@ func ResolveFieldStreamWithEventContext[T any](
 				return nilEventStreamResult(ctx, fc, nonNull)
 			}
 			efc := eventFieldContext(fc)
+			startCtx := ctx
 			return func(ctx context.Context) (context.Context, Marshaler) {
 				select {
 				case ev, ok := <-res:
 					if !ok {
-						return ctx, nil
+						return ctx, lastResponse(ctx, startCtx)
 					}
-					eventCtx := ev.Context
-					if eventCtx == nil {
-						eventCtx = ctx
+					moveErrors(ctx, startCtx)
+					eventCtx := ctx
+					if ev.Context != nil {
+						eventCtx = withEventResponse(ctx, ev.Context)
 					}
 					ctx = withEventFieldContext(ctx, efc)
 					return eventCtx, marshalEvent(ctx, field, nonNull, marshal, ev.Value)
@@ -185,6 +190,15 @@ func marshalEvent[T any](
 		value.MarshalGQL(w)
 		w.Write([]byte{'}'})
 	})
+}
+
+// lastResponse returns what a stream yields once its channel is closed: null if the resolver
+// has added errors that are not sent yet, and nil otherwise.
+func lastResponse(ctx, startCtx context.Context) Marshaler {
+	if moveErrors(ctx, startCtx) {
+		return Null
+	}
+	return nil
 }
 
 func resolveField[T, R any](

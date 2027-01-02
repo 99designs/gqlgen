@@ -662,6 +662,7 @@ func keySelectionSchema(key, external string) string {
 		interface Pet { name: String }
 		type Dog implements Pet { name: String }
 		union Owner = Dog
+		union Keyed = P | Dog
 		type Home implements Place { city: String pet: Pet }`,
 		key, external)
 }
@@ -710,22 +711,22 @@ func TestKeySelection(t *testing.T) {
 		},
 		"undefined field": {
 			fields: "nope",
-			err:    `@key(fields: "nope") on "P" selects nope: nope is not a field of P`,
+			err:    `@key(fields: "nope") on "P": Cannot query field "nope" on type "P".`,
 		},
 		"inline fragment narrowing a field's type": {
 			fields: "home { ... on Dog { name } }",
-			err: `@key(fields: "home { ... on Dog { name } }") on "P" selects home.name: ` +
-				`name is inside an inline fragment on Dog; a key selects fields of Home itself`,
+			err: `@key(fields: "home { ... on Dog { name } }") on "P": ` +
+				`Fragment cannot be spread here as objects of type "Home" can never be of type "Dog".`,
 		},
 		"inline fragment on an interface the entity does not implement": {
 			fields: "... on Place { id }",
-			err: `@key(fields: "... on Place { id }") on "P" selects id: ` +
-				`id is inside an inline fragment on Place; a key selects fields of P itself`,
+			err: `@key(fields: "... on Place { id }") on "P": ` +
+				`Cannot query field "id" on type "Place".`,
 		},
 		"inline fragment on an interface without the field": {
 			fields: "... on Node { tags }",
-			err: `@key(fields: "... on Node { tags }") on "P" selects tags: ` +
-				`tags is not a field of Node`,
+			err: `@key(fields: "... on Node { tags }") on "P": ` +
+				`Cannot query field "tags" on type "Node".`,
 		},
 		"interface field of an inline fragment": {
 			fields: "... on Friendly { friend { name } }",
@@ -739,18 +740,17 @@ func TestKeySelection(t *testing.T) {
 		},
 		"__typename of a scalar": {
 			fields: "id { __typename }",
-			err: `@key(fields: "id { __typename }") on "P" selects id.__typename: ` +
-				`__typename is not a field of ID`,
+			err: `@key(fields: "id { __typename }") on "P": ` +
+				`Field "id" must not have a selection since type "ID" has no subfields.`,
 		},
 		"__typename passed arguments": {
 			fields: "__typename(x: 1) id",
-			err: `@key(fields: "__typename(x: 1) id") on "P" selects __typename: ` +
-				`__typename is not a field of P`,
+			err: `@key(fields: "__typename(x: 1) id") on "P": ` +
+				`Unknown argument "x" on field "P.__typename".`,
 		},
 		"field passed arguments it does not define": {
 			fields: "id(x: 1)",
-			err: `@key(fields: "id(x: 1)") on "P" selects id: ` +
-				`id is passed arguments, which P.id does not define`,
+			err:    `@key(fields: "id(x: 1)") on "P": Unknown argument "x" on field "P.id".`,
 		},
 		"field that takes arguments": {
 			fields: "count",
@@ -778,14 +778,34 @@ func TestKeySelection(t *testing.T) {
 				`P.homes has list type [Home!]; gqlgen cannot look up a key field through a list`,
 		},
 		"union field": {
-			fields: "owner",
-			err: `@key(fields: "owner") on "P" selects owner: ` +
+			fields: "owner { __typename }",
+			err: `@key(fields: "owner { __typename }") on "P" selects owner.__typename: ` +
 				`P.owner has union type Owner; ` + abstract,
 		},
 		"object field without its fields": {
 			fields: "home",
-			err: `@key(fields: "home") on "P" selects home: ` +
-				`P.home has object type Home; select its fields`,
+			err: `@key(fields: "home") on "P": ` +
+				`Field "home" of type "Home" must have a selection of subfields.`,
+		},
+		"nested inline fragment on an interface the entity does not implement": {
+			fields: "... on Place { ... on Node { id } }",
+			err: `@key(fields: "... on Place { ... on Node { id } }") on "P": ` +
+				`Fragment cannot be spread here as objects of type "Place" can never be of type "Node".`,
+		},
+		"nested inline fragment on another type": {
+			fields: "... on Dog { ... on Node { id } }",
+			err: `@key(fields: "... on Dog { ... on Node { id } }") on "P": ` +
+				`Fragment cannot be spread here as objects of type "Dog" can never be of type "Node".`,
+		},
+		"inline fragment on a union with the entity": {
+			fields: "... on Keyed { id }",
+			err: `@key(fields: "... on Keyed { id }") on "P": ` +
+				`Cannot query field "id" on type "Keyed".`,
+		},
+		"inline fragment on a union with the entity, inside the entity": {
+			fields: "... on Keyed { ... on P { id } }",
+			err: `@key(fields: "... on Keyed { ... on P { id } }") on "P" selects id: ` +
+				`id is inside an inline fragment on Keyed; a key selects fields of P itself`,
 		},
 		"field":                               {fields: "id"},
 		"nested field":                        {fields: "home { city }"},
@@ -830,8 +850,8 @@ func TestKeySelectionFederation1(t *testing.T) {
 				`P.pet has interface type Pet; a key field cannot have an interface or union type`,
 		},
 		"union field": {
-			fields: "owner",
-			err: `@key(fields: "owner") on "P" selects owner: ` +
+			fields: "owner { __typename }",
+			err: `@key(fields: "owner { __typename }") on "P" selects owner.__typename: ` +
 				`P.owner has union type Owner; a key field cannot have an interface or union type`,
 		},
 		"nested interface field": {fields: "home { pet { name } }"},
@@ -870,6 +890,38 @@ func TestKeyFields(t *testing.T) {
 				got = append(got, field.Definition.Name+": "+field.Definition.Type.String())
 			}
 			require.Equal(t, want, got)
+		})
+	}
+}
+
+func TestKeyFieldTypeFromEntity(t *testing.T) {
+	// A key field selected through an interface has the type the entity gives
+	// it, which can be narrower than the interface's.
+	cases := map[string]struct {
+		key  string
+		want []string
+	}{
+		"interface field": {key: "... on N { id }", want: []string{"id: ID!"}},
+		"nested interface field": {
+			key:  "home { ... on Place { city } }",
+			want: []string{"homeCity: String!"},
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			f, _, err := injectFederation(t, fmt.Sprintf(`
+				type E implements N @key(fields: %q) { id: ID! home: Home }
+				interface N { id: ID }
+				interface Place { city: String }
+				type Home implements Place { city: String! }`, tc.key), nil)
+			require.NoError(t, err)
+			require.Len(t, f.Entities, 1)
+			require.Len(t, f.Entities[0].Resolvers, 1)
+			var got []string
+			for _, field := range f.Entities[0].Resolvers[0].KeyFields {
+				got = append(got, field.Definition.Name+": "+field.Definition.Type.String())
+			}
+			require.Equal(t, tc.want, got)
 		})
 	}
 }
@@ -1058,11 +1110,11 @@ func TestKeyFieldUndeclared(t *testing.T) {
 	require.Error(t, err)
 
 	// A structured, positioned error — not a panic — naming the entity, the
-	// offending field path, and the original @key(fields:) string.
+	// undeclared field, and the original @key(fields:) string.
 	var gerr *gqlerror.Error
 	require.ErrorAs(t, err, &gerr)
 	require.Contains(t, gerr.Message, "TestEnt")
-	require.Contains(t, gerr.Message, "order.id")
+	require.Contains(t, gerr.Message, `Cannot query field "order"`)
 	require.Contains(t, gerr.Message, "id order { id }")
 	require.NotEmpty(t, gerr.Locations)
 	require.Positive(t, gerr.Locations[0].Line)

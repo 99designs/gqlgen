@@ -214,19 +214,20 @@ gqlgen generates an entity resolver for each `@key`, except a key marked
 by that key. An entity with no resolvable key, or whose fields are all
 `@external`, gets no resolvers.
 
-`gqlgen generate` rejects a `@key` whose fields federation composition would
-reject, with an error at the directive:
+`gqlgen generate` checks the fields of each `@key` as a GraphQL selection on
+its type, and reports the first GraphQL error at the directive, such as a field
+the type does not define, an object field without its fields (`home` instead of
+`home { city }`), or an inline fragment that can never apply. It also
+rejects a `@key` that federation composition would reject:
 
 - an alias, a fragment spread or a directive, such as `id @skip(if: true)`;
-- a field the type does not define, or a field that takes arguments;
+- a field that takes arguments;
 - a field of interface or union type. With `version: 2` this applies at any
   depth and through lists, so `pets { name }` with `pets: [Pet]` is rejected;
   with federation 1 it applies only to the key's top-level fields;
-- an object or interface field without its fields, such as `home` instead of
-  `home { city }`;
-- an inline fragment on another type. A fragment on the type it is in, such as
-  `... on Product { id }`, or on an interface that type implements, selects the
-  same fields and is accepted.
+- an inline fragment on another type, such as a union that includes the type.
+  A fragment on the type it is in, such as `... on Product { id }`, or on an
+  interface that type implements, selects the same fields and is accepted.
 
 `__typename` is accepted in a key, but it is not passed to the entity resolver.
 A key that a resolver is generated for needs at least one other field.

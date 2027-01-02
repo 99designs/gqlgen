@@ -178,7 +178,7 @@ func TestParse(t *testing.T) {
 		},
 		"arguments are not part of the name": {
 			raw:  "baz(limit: 4) { id }",
-			want: []Path{{{Name: "baz", HasArguments: true}, {Name: "id"}}},
+			want: []Path{{{Name: "baz"}, {Name: "id"}}},
 		},
 		"union members and __typename": {
 			raw: "gender { __typename ... on Male { description } ... on Female { description } }",
@@ -241,4 +241,30 @@ func TestParseErrors(t *testing.T) {
 func TestNewDropsTypeConditions(t *testing.T) {
 	set := New("gender { __typename ... on Male { description } }", []string{"p"})
 	require.Equal(t, Set{{"p", "gender", "__typename"}, {"p", "gender", "description"}}, set)
+}
+
+func TestParseSelection(t *testing.T) {
+	cases := map[string]struct {
+		raw  string
+		want []string // the top-level selections: field names, or "..." for a fragment
+	}{
+		"blank":           {raw: " ", want: nil},
+		"fields":          {raw: "id home { city }", want: []string{"id", "home"}},
+		"inline fragment": {raw: "... on Node { id } tags", want: []string{"...", "tags"}},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			set, err := ParseSelection(tc.raw)
+			require.NoError(t, err)
+			var got []string
+			for _, selection := range set {
+				if field, isField := selection.(*ast.Field); isField {
+					got = append(got, field.Name)
+				} else {
+					got = append(got, "...")
+				}
+			}
+			require.Equal(t, tc.want, got)
+		})
+	}
 }

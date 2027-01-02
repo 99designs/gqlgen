@@ -28,9 +28,6 @@ type Step struct {
 	// TypeCondition is the type named by the innermost inline fragment that
 	// selects the field, or "" when the field is selected directly.
 	TypeCondition string
-	// HasArguments reports whether the selection passes the field any
-	// arguments. Only that fact is kept; the argument values are dropped.
-	HasArguments bool
 }
 
 // Path is the steps from a FieldSet's root to one of its leaves.
@@ -51,9 +48,23 @@ func (p Path) Field() Field {
 //
 // Requires: raw is a selection set without its enclosing braces.
 // Ensures: one Path per leaf field, in document order, or none when raw is
-// blank; or an error when raw is not a selection set, or uses an alias, a
-// fragment spread or a directive, which a FieldSet cannot.
+// blank; or an error when ParseSelection rejects raw.
 func Parse(raw string) ([]Path, error) {
+	set, err := ParseSelection(raw)
+	if err != nil {
+		return nil, err
+	}
+	return appendPaths(nil, nil, "", set), nil
+}
+
+// ParseSelection parses a FieldSet into its selection set, for callers that
+// validate it against a schema.
+//
+// Requires: raw is a selection set without its enclosing braces.
+// Ensures: the selections of raw, or nil when raw is blank; or an error when
+// raw is not a selection set, or uses an alias, a fragment spread or a
+// directive, which a FieldSet cannot.
+func ParseSelection(raw string) (ast.SelectionSet, error) {
 	if strings.TrimSpace(raw) == "" {
 		return nil, nil
 	}
@@ -66,63 +77,70 @@ func Parse(raw string) ([]Path, error) {
 	if len(doc.Operations) != 1 || len(doc.Fragments) != 0 {
 		return nil, fmt.Errorf("invalid field set %q: unbalanced braces", raw)
 	}
-	paths, err := appendPaths(nil, nil, "", doc.Operations[0].SelectionSet)
-	if err != nil {
+	set := doc.Operations[0].SelectionSet
+	if err := checkFieldSet(set); err != nil {
 		return nil, fmt.Errorf("invalid field set %q: %w", raw, err)
 	}
-	return paths, nil
+	return set, nil
 }
 
-// appendPaths appends to paths a Path for each leaf of set, each starting with
-// prefix; typeCondition is the condition of the inline fragment set is in.
-func appendPaths(
-	paths []Path,
-	prefix Path,
-	typeCondition string,
-	set ast.SelectionSet,
-) ([]Path, error) {
-	var err error
+// checkFieldSet returns an error for the first selection in set that a
+// FieldSet cannot have: an alias, a fragment spread or a directive.
+func checkFieldSet(set ast.SelectionSet) error {
 	for _, selection := range set {
 		switch selection := selection.(type) {
 		case *ast.Field:
 			if selection.Alias != selection.Name {
-				return nil, fmt.Errorf("alias %q is not allowed", selection.Alias)
+				return fmt.Errorf("alias %q is not allowed", selection.Alias)
 			}
 			if err := checkNoDirectives(selection.Directives); err != nil {
-				return nil, err
+				return err
 			}
+			if err := checkFieldSet(selection.SelectionSet); err != nil {
+				return err
+			}
+		case *ast.InlineFragment:
+			if err := checkNoDirectives(selection.Directives); err != nil {
+				return err
+			}
+			if err := checkFieldSet(selection.SelectionSet); err != nil {
+				return err
+			}
+		case *ast.FragmentSpread:
+			return fmt.Errorf("fragment spread %q is not allowed", selection.Name)
+		default:
+			return errors.New("unknown selection")
+		}
+	}
+	return nil
+}
+
+// appendPaths appends to paths a Path for each leaf of set, each starting with
+// prefix; typeCondition is the condition of the inline fragment set is in.
+//
+// Requires: checkFieldSet accepts set.
+func appendPaths(paths []Path, prefix Path, typeCondition string, set ast.SelectionSet) []Path {
+	for _, selection := range set {
+		switch selection := selection.(type) {
+		case *ast.Field:
 			path := append(
 				slices.Clip(prefix),
-				Step{
-					Name:          selection.Name,
-					TypeCondition: typeCondition,
-					HasArguments:  len(selection.Arguments) > 0,
-				},
+				Step{Name: selection.Name, TypeCondition: typeCondition},
 			)
 			if len(selection.SelectionSet) == 0 {
 				paths = append(paths, path)
 				continue
 			}
-			paths, err = appendPaths(paths, path, "", selection.SelectionSet)
+			paths = appendPaths(paths, path, "", selection.SelectionSet)
 		case *ast.InlineFragment:
-			if err := checkNoDirectives(selection.Directives); err != nil {
-				return nil, err
-			}
 			condition := selection.TypeCondition
 			if condition == "" {
 				condition = typeCondition
 			}
-			paths, err = appendPaths(paths, prefix, condition, selection.SelectionSet)
-		case *ast.FragmentSpread:
-			err = fmt.Errorf("fragment spread %q is not allowed", selection.Name)
-		default:
-			err = errors.New("unknown selection")
-		}
-		if err != nil {
-			return nil, err
+			paths = appendPaths(paths, prefix, condition, selection.SelectionSet)
 		}
 	}
-	return paths, nil
+	return paths
 }
 
 // checkNoDirectives returns an error naming the first of directives, if any.

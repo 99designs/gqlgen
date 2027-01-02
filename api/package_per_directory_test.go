@@ -86,11 +86,14 @@ func TestGeneratePackagePerDirectory(t *testing.T) {
 	require.NotContains(t, strings.Split(string(deps), "\n"), "example.com/app/graph/generated",
 		"a directory package must not import the exec package")
 
+	// editMain changes main.go as a user would. Git can check it out with CRLF line endings, as on
+	// Windows, and the replacements use LF.
 	editMain := func(t *testing.T, replacements ...string) {
 		t.Helper()
 		old, err := os.ReadFile("main.go")
 		require.NoError(t, err)
-		edited := strings.NewReplacer(replacements...).Replace(string(old))
+		edited := strings.NewReplacer(replacements...).
+			Replace(strings.ReplaceAll(string(old), "\r\n", "\n"))
 		require.NoError(t, os.WriteFile("main.go", []byte(edited), 0o644))
 	}
 
